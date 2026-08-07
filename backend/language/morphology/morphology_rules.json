@@ -1,0 +1,89 @@
+{
+  "languages": {
+    "it": {
+      "name": "Italian",
+      "noun_rules": {
+        "pluralization": [
+          { "pattern": "o$", "replacement": "i", "description": "Maschile singolare -> plurale", "confidence": 0.9 },
+          { "pattern": "a$", "replacement": "e", "description": "Femminile singolare -> plurale", "confidence": 0.85 },
+          { "pattern": "e$", "replacement": "i", "description": "Singolare in -e -> plurale", "confidence": 0.8 },
+          { "pattern": "ca$", "replacement": "che", "description": "Nomi in -ca -> -che", "confidence": 0.75 },
+          { "pattern": "ga$", "replacement": "ghe", "description": "Nomi in -ga -> -ghe", "confidence": 0.7 },
+          { "pattern": "cia$", "replacement": "ce", "description": "Nomi in -cia -> -ce (senza accento)", "confidence": 0.6 },
+          { "pattern": "gia$", "replacement": "ge", "description": "Nomi in -gia -> -ge (senza accento)", "confidence": 0.6 },
+          { "pattern": "co$", "replacement": "chi", "description": "Nomi in -co -> -chi", "confidence": 0.7 },
+          { "pattern": "go$", "replacement": "ghi", "description": "Nomi in -go -> -ghi", "confidence": 0.7 }
+        ],
+        "gender_rules": [
+          { "pattern": "o$", "gender": "masculine", "confidence": 0.85 },
+          { "pattern": "a$", "gender": "feminine", "confidence": 0.85 },
+          { "pattern": "e$", "gender": "both", "confidence": 0.5 },
+          { "pattern": "ione$", "gender": "feminine", "confidence": 0.8 },
+          { "pattern": "zione$", "gender": "feminine", "confidence": 0.9 },
+          { "pattern": "ore$", "gender": "masculine", "confidence": 0.85 },
+          { "pattern": "tà$", "gender": "feminine", "confidence": 0.95 },
+          { "pattern": "ista$", "gender": "both", "confidence": 0.7 }
+        ]
+      },
+      "verb_rules": {
+        "conjugation": {
+          "-are": {
+            "presente": { "io": "o", "tu": "i", "lui/lei": "a", "noi": "iamo", "voi": "ate", "loro": "ano" },
+            "imperfetto": { "io": "avo", "tu": "avi", "lui/lei": "ava", "noi": "avamo", "voi": "avate", "loro": "avano" },
+            "futuro": { "io": "erò", "tu": "erai", "lui/lei": "erà", "noi": "eremo", "voi": "erete", "loro": "eranno" },
+            "passato_prossimo": { "io": "ho [participio]", "tu": "hai [participio]", "lui/lei": "ha [participio]", "noi": "abbiamo [participio]", "voi": "avete [participio]", "loro": "hanno [participio]" }
+          },
+          "-ere": {
+            "presente": { "io": "o", "tu": "i", "lui/lei": "e", "noi": "iamo", "voi": "ete", "loro": "ono" },
+            "imperfetto": { "io": "evo", "tu": "evi", "lui/lei": "eva", "noi": "evamo", "voi": "evate", "loro": "evano" },
+            "futuro": { "io": "erò", "tu": "erai", "lui/lei": "erà", "noi": "eremo", "voi": "erete", "loro": "eranno" }
+          },
+          "-ire": {
+            "presente": { "io": "o", "tu": "i", "lui/lei": "e", "noi": "iamo", "voi": "ite", "loro": "ono" },
+            "imperfetto": { "io": "ivo", "tu": "ivi", "lui/lei": "iva", "noi": "ivamo", "voi": "ivate", "loro": "ivano" },
+            "futuro": { "io": "irò", "tu": "irai", "lui/lei": "irà", "noi": "iremo", "voi": "irete", "loro": "iranno" }
+          }
+        },
+        "participio_passato": [
+          { "pattern": "-are$", "replacement": "-ato", "confidence": 0.9 },
+          { "pattern": "-ere$", "replacement": "-uto", "confidence": 0.7 },
+          { "pattern": "-ire$", "replacement": "-ito", "confidence": 0.85 }
+        ]
+      },
+      "adjective_rules": {
+        "agreement": [
+          { "description": "Aggettivo maschile singolare", "default_ending": "o", "confidence": 0.85 },
+          { "description": "Aggettivo femminile singolare", "default_ending": "a", "confidence": 0.85 },
+          { "description": "Aggettivo maschile plurale", "default_ending": "i", "confidence": 0.85 },
+          { "description": "Aggettivo femminile plurale", "default_ending": "e", "confidence": 0.85 }
+        ]
+      }
+    },
+    "en": {
+      "name": "English",
+      "noun_rules": {
+        "pluralization": [
+          { "pattern": "(s|x|ch|sh|o)$", "replacement": "$1es", "description": "Nomi che terminano in s/x/ch/sh/o", "confidence": 0.8 },
+          { "pattern": "(f|fe)$", "replacement": "ves", "description": "Nomi che terminano in f/fe", "confidence": 0.6 },
+          { "pattern": "(consonant)y$", "replacement": "ies", "description": "Nomi che terminano in consonante+y", "confidence": 0.75 },
+          { "pattern": ".*", "replacement": "s", "description": "Plurale regolare", "confidence": 0.85 }
+        ]
+      },
+      "verb_rules": {
+        "conjugation": {
+          "regular": {
+            "past": { "pattern": "$", "replacement": "ed", "confidence": 0.85 },
+            "third_person_s": { "pattern": "$", "replacement": "s", "confidence": 0.85 },
+            "present_participle": { "pattern": "$", "replacement": "ing", "confidence": 0.8 }
+          }
+        }
+      }
+    }
+  },
+  "metadata": {
+    "version": "1.0",
+    "description": "Morphology rules for AEON language acquisition",
+    "languages": ["it", "en"],
+    "created_at": "2025-01-01T00:00:00Z"
+  }
+}

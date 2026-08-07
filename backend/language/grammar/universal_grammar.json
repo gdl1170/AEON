@@ -1,0 +1,74 @@
+{
+  "universal_principles": [
+    {
+      "name": "compositionality",
+      "description": "The meaning of a complex expression is determined by the meanings of its parts and the rules used to combine them",
+      "confidence": 0.9
+    },
+    {
+      "name": "recursion",
+      "description": "Grammatical rules can be applied repeatedly to generate infinitely many sentences",
+      "confidence": 0.85
+    },
+    {
+      "name": "head_directionality",
+      "description": "Languages consistently place heads before or after their complements",
+      "confidence": 0.7
+    },
+    {
+      "name": "subject_predicate",
+      "description": "All languages distinguish subject and predicate in sentences",
+      "confidence": 0.9
+    },
+    {
+      "name": "argument_structure",
+      "description": "Verbs have a fixed number of arguments (subjects, objects)",
+      "confidence": 0.85
+    },
+    {
+      "name": "modification",
+      "description": "Adjectives and adverbs modify their heads in predictable ways",
+      "confidence": 0.8
+    },
+    {
+      "name": "negation",
+      "description": "All languages have a way to express negation",
+      "confidence": 0.95
+    },
+    {
+      "name": "interrogation",
+      "description": "All languages have a way to form questions",
+      "confidence": 0.95
+    },
+    {
+      "name": "reference_tracking",
+      "description": "Languages track referents through pronouns and co-reference",
+      "confidence": 0.8
+    },
+    {
+      "name": "tense_aspect",
+      "description": "Languages encode temporal and aspectual information",
+      "confidence": 0.85
+    }
+  ],
+  "universal_categories": [
+    { "name": "N", "description": "Noun", "confidence": 0.95 },
+    { "name": "V", "description": "Verb", "confidence": 0.95 },
+    { "name": "ADJ", "description": "Adjective", "confidence": 0.9 },
+    { "name": "ADV", "description": "Adverb", "confidence": 0.9 },
+    { "name": "PRON", "description": "Pronoun", "confidence": 0.9 },
+    { "name": "DET", "description": "Determiner", "confidence": 0.85 },
+    { "name": "ART", "description": "Article", "confidence": 0.85 },
+    { "name": "PREP", "description": "Preposition", "confidence": 0.9 },
+    { "name": "CONJ", "description": "Conjunction", "confidence": 0.9 },
+    { "name": "NUM", "description": "Numeral", "confidence": 0.85 },
+    { "name": "INTJ", "description": "Interjection", "confidence": 0.8 },
+    { "name": "AUX", "description": "Auxiliary verb", "confidence": 0.8 }
+  ],
+  "metadata": {
+    "version": "1.0",
+    "description": "Universal grammar principles and categories for AEON",
+    "principle_count": 10,
+    "category_count": 12
+  }
+}

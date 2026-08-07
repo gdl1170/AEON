@@ -1,0 +1,66 @@
+# =============================================================================
+# AEON — Docker Compose
+# =============================================================================
+# Usage:
+#   Development: docker compose up -d
+#   Production:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#   Build only:  docker compose build
+# =============================================================================
+
+services:
+  # ── Backend (FastAPI + Cognitive Engine) ──
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        - BUILDKIT_INLINE_CACHE=1
+    image: aeon-backend:latest
+    container_name: aeon-backend
+    restart: unless-stopped
+    ports:
+      - "${AEON_PORT:-8000}:8000"
+    environment:
+      - AEON_API_KEY=${AEON_API_KEY:-}
+      - AEON_ALLOWED_ORIGINS=${AEON_ALLOWED_ORIGINS:-http://localhost:3000}
+      - AEON_MAX_UPLOAD_SIZE=${AEON_MAX_UPLOAD_SIZE:-52428800}
+      - AEON_SCAN_TIMEOUT=${AEON_SCAN_TIMEOUT:-15}
+      - AEON_SCAN_ALLOWED_DOMAINS=${AEON_SCAN_ALLOWED_DOMAINS:-}
+      - AEON_RESET_RATE_LIMIT=${AEON_RESET_RATE_LIMIT:-3}
+      - AEON_RESET_RATE_WINDOW=${AEON_RESET_RATE_WINDOW:-300}
+      - AEON_LOG_LEVEL=${AEON_LOG_LEVEL:-INFO}
+    volumes:
+      - aeon_state:/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - aeon-network
+
+  # ── Frontend (Next.js) ──
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+    image: aeon-frontend:latest
+    container_name: aeon-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      - NEXT_PUBLIC_AEON_API_KEY=${NEXT_PUBLIC_AEON_API_KEY:-}
+    depends_on:
+      - backend
+    networks:
+      - aeon-network
+
+volumes:
+  aeon_state:
+
+networks:
+  aeon-network:
+    driver: bridge

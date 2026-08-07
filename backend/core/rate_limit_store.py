@@ -1,0 +1,84 @@
+"""Persistent store for security-critical rate limits.
+
+The reset limit (default 3 per 5 minutes) must survive a process restart,
+otherwise restarting the server trivially bypasses the protection.  It is also
+shared across workers, so running several uvicorn workers cannot race the
+counter.  Backed by SQLite (stdlib) with WAL mode.
+
+The general per-minute request budget and the short GET response cache stay
+process-local on purpose (the reference deployment is a single uvicorn worker);
+see README, "Stato condiviso tra worker".
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+import threading
+import time
+
+_DEFAULT_DB = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rate_limit.db"
+)
+
+
+class RateLimitStore:
+    def __init__(self, db_path: str | None = None):
+        self.db_path = db_path or os.environ.get("AEON_RATE_LIMIT_DB") or _DEFAULT_DB
+        os.makedirs(os.path.dirname(self.db_path) or ".", exist_ok=True)
+        self._lock = threading.Lock()
+        self._init_db()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path, timeout=5.0)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        return conn
+
+    def _init_db(self) -> None:
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS rate_limit_hits (
+                        key TEXT NOT NULL,
+                        hit_at REAL NOT NULL
+                    )
+                    """
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_rate_limit_hits_key ON rate_limit_hits(key)"
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def prune_and_count(self, key: str, window: float, now: float | None = None) -> int:
+        """Remove stale hits and return how many recent hits ``key`` has."""
+        now = now if now is not None else time.time()
+        cutoff = now - window
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute("DELETE FROM rate_limit_hits WHERE hit_at < ?", (cutoff,))
+                row = conn.execute(
+                    "SELECT COUNT(*) FROM rate_limit_hits WHERE key = ? AND hit_at >= ?",
+                    (key, cutoff),
+                ).fetchone()
+                conn.commit()
+                return int(row[0] if row else 0)
+            finally:
+                conn.close()
+
+    def record(self, key: str, now: float | None = None) -> None:
+        now = now if now is not None else time.time()
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "INSERT INTO rate_limit_hits (key, hit_at) VALUES (?, ?)", (key, now)
+                )
+                conn.commit()
+            finally:
+                conn.close()

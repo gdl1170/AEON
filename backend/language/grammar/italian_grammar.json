@@ -1,0 +1,51 @@
+{
+  "productions": [
+    { "lhs": "S", "rhs": ["NP", "VP"], "probability": 0.9, "description": "Frase dichiarativa" },
+    { "lhs": "S", "rhs": ["NP", "VP", "PP"], "probability": 0.7, "description": "Frase con complemento indiretto" },
+    { "lhs": "S", "rhs": ["NP", "VP", "NP"], "probability": 0.6, "description": "Frase transitiva" },
+    { "lhs": "S", "rhs": ["S", "CONJ", "S"], "probability": 0.5, "description": "Frase composta coordinata" },
+    { "lhs": "S", "rhs": ["CONJ-SUB", "S", "S"], "probability": 0.4, "description": "Frase complessa subordinata" },
+    { "lhs": "S", "rhs": ["V", "NP"], "probability": 0.3, "description": "Frase con verbo impersonale" },
+    { "lhs": "NP", "rhs": ["ART", "N"], "probability": 0.9, "description": "Sintagma nominale semplice" },
+    { "lhs": "NP", "rhs": ["ART", "ADJ", "N"], "probability": 0.7, "description": "Sintagma nominale con aggettivo" },
+    { "lhs": "NP", "rhs": ["N"], "probability": 0.6, "description": "Sintagma nominale senza articolo" },
+    { "lhs": "NP", "rhs": ["PRON"], "probability": 0.5, "description": "Sintagma nominale pronominale" },
+    { "lhs": "NP", "rhs": ["ART", "N", "PP"], "probability": 0.5, "description": "Sintagma nominale con complemento" },
+    { "lhs": "NP", "rhs": ["ART", "ADJ", "N", "PP"], "probability": 0.3, "description": "Sintagma nominale complesso" },
+    { "lhs": "VP", "rhs": ["V"], "probability": 0.8, "description": "Sintagma verbale intransitivo" },
+    { "lhs": "VP", "rhs": ["V", "NP"], "probability": 0.8, "description": "Sintagma verbale transitivo" },
+    { "lhs": "VP", "rhs": ["V", "PP"], "probability": 0.6, "description": "Sintagma verbale con complemento indiretto" },
+    { "lhs": "VP", "rhs": ["V", "NP", "PP"], "probability": 0.4, "description": "Sintagma verbale con doppio complemento" },
+    { "lhs": "VP", "rhs": ["V", "ADV"], "probability": 0.5, "description": "Sintagma verbale con avverbio" },
+    { "lhs": "VP", "rhs": ["VP", "CONJ", "VP"], "probability": 0.3, "description": "Sintagma verbale coordinato" },
+    { "lhs": "PP", "rhs": ["PREP", "NP"], "probability": 0.9, "description": "Sintagma preposizionale" },
+    { "lhs": "ADJP", "rhs": ["ADJ"], "probability": 0.8, "description": "Sintagma aggettivale" },
+    { "lhs": "ADVP", "rhs": ["ADV"], "probability": 0.8, "description": "Sintagma avverbiale" },
+    { "lhs": "Q", "rhs": ["ADV-INT", "S"], "probability": 0.7, "description": "Frase interrogativa" },
+    { "lhs": "Q", "rhs": ["V", "NP", "VP"], "probability": 0.5, "description": "Frase interrogativa inversa" },
+    { "lhs": "NEG", "rhs": ["ADV-NEG", "S"], "probability": 0.8, "description": "Frase negativa" },
+    { "lhs": "IMP", "rhs": ["V", "NP"], "probability": 0.6, "description": "Frase imperativa" }
+  ],
+  "rules": [
+    { "name": "subject_verb_agreement", "description": "Concordanza soggetto verbo", "confidence": 0.85, "category": "agreement" },
+    { "name": "noun_adjective_agreement", "description": "Concordanza nome aggettivo", "confidence": 0.85, "category": "agreement" },
+    { "name": "article_noun_agreement", "description": "Concordanza articolo nome", "confidence": 0.9, "category": "agreement" },
+    { "name": "verb_tense_sequence", "description": "Sequenza dei tempi verbali", "confidence": 0.7, "category": "tense" },
+    { "name": "pronoun_case", "description": "Caso del pronome", "confidence": 0.75, "category": "morphology" },
+    { "name": "preposition_selection", "description": "Selezione preposizione corretta", "confidence": 0.7, "category": "syntax" },
+    { "name": "negation_structure", "description": "Struttura della negazione", "confidence": 0.8, "category": "syntax" },
+    { "name": "question_formation", "description": "Formazione della domanda", "confidence": 0.75, "category": "syntax" },
+    { "name": "relative_clause", "description": "Costruzione frase relativa", "confidence": 0.6, "category": "syntax" },
+    { "name": "subordinate_clause", "description": "Costruzione frase subordinata", "confidence": 0.65, "category": "syntax" },
+    { "name": "passive_voice", "description": "Voce passiva", "confidence": 0.55, "category": "syntax" },
+    { "name": "conditional_sentence", "description": "Periodo ipotetico", "confidence": 0.5, "category": "syntax" },
+    { "name": "comparative_structure", "description": "Struttura comparativa", "confidence": 0.6, "category": "syntax" }
+  ],
+  "metadata": {
+    "language": "it",
+    "version": "1.0",
+    "description": "Italian grammar productions and rules for AEON",
+    "production_count": 25,
+    "rule_count": 13
+  }
+}

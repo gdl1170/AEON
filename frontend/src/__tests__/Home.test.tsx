@@ -1,0 +1,71 @@
+import '@testing-library/jest-dom';
+import { render, fireEvent, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/dom';
+import Home from '../../pages/index';
+import ThemeProvider from '../../components/ThemeProvider';
+import { LanguageProvider } from '../../contexts/LanguageContext';
+import { useAuthStore } from '../../stores/authStore';
+
+Element.prototype.scrollIntoView = jest.fn();
+
+jest.mock('next/router', () => ({
+  useRouter: () => ({ pathname: '/', query: {}, push: jest.fn() }),
+}));
+
+jest.mock('../../components/ChatInterface', () => () => <div>ChatInterface</div>);
+jest.mock('../../components/AeonInterface', () => () => <div>AeonInterface</div>);
+jest.mock('../../components/EvolutionDashboard', () => () => <div>EvolutionDashboard</div>);
+jest.mock('../../components/MemoryView', () => () => <div>MemoryView</div>);
+jest.mock('../../components/WebScanner', () => () => <div>WebScanner</div>);
+jest.mock('../../components/FileUploader', () => () => <div>FileUploader</div>);
+jest.mock('../../components/CognitiveBirthScreen', () => (props: any) => (
+  <button onClick={() => props.onEnter({ category: 'Continue', snapshotName: '' })}>
+    Enter
+  </button>
+));
+
+const renderHome = () =>
+  render(
+    <ThemeProvider>
+      <LanguageProvider>
+        <Home />
+      </LanguageProvider>
+    </ThemeProvider>
+  );
+
+const enterApp = async () => {
+  useAuthStore.setState({ user: { username: 'tester', role: 'poweruser' }, token: 'tok' });
+  renderHome();
+  fireEvent.click(screen.getByText('AEON'));
+  const enter = await waitFor(() => screen.getByText('Enter'));
+  fireEvent.click(enter);
+  await waitFor(() => expect(screen.getByText('Chat')).toBeInTheDocument());
+};
+
+describe('Home Page', () => {
+  it('renders the header with AEON title', async () => {
+    await enterApp();
+    expect(screen.getByText('AEON')).toBeInTheDocument();
+  });
+
+  it('renders all navigation tabs', async () => {
+    await enterApp();
+    expect(screen.getByText('Chat')).toBeInTheDocument();
+    expect(screen.getByText('Files')).toBeInTheDocument();
+    expect(screen.getByText('Web Scan')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Knowledge'));
+    expect(screen.getByText('Memory')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('System'));
+    expect(screen.getByText('Evolution')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Help'));
+    expect(screen.getByText('How To')).toBeInTheDocument();
+  });
+
+  it('renders the footer', async () => {
+    await enterApp();
+    expect(screen.getByText('AEON v1.0.0')).toBeInTheDocument();
+  });
+});

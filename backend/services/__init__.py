@@ -1,0 +1,1 @@
+from services.module_registry import ModuleRegistry

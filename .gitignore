@@ -1,0 +1,73 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+.venv_*/
+venv/
+*.so
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage/
+htmlcov/
+
+# ── Node ──
+node_modules/
+.next/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm/
+
+# ── Environment ──
+.env
+.env.local
+.env.production
+
+# ── IDE ──
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ── State & runtime data ──
+state.json
+state.json.bak.*
+backend/state_assets/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend/data/aeml/
+backend/data/dcf/
+backend/data/ccsf/
+
+# ── Secrets & keys ──
+*.key
+*.pem
+*.cert
+
+# ── User data ──
+backend/data/users.json
+backend/data/users.json.tmp
+backend/data/.jwt_secret
+
+# ── Uploads ──
+uploads/
+
+# ── Docker ──
+.docker/
+
+# ── OS ──
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# ── Logs ──
+*.log

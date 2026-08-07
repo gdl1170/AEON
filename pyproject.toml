@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aeon_core"
+version = "1.2.0"
+description = "Adaptive Evolutionary Ontological Network — Cognitive Core Library"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+include = ["aeon_core*"]

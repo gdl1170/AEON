@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/gdl1170/AEON/main/Logo.png" alt="AEON Logo" width="220"/>
+</p>
+
 # AEON — Adaptive Evolutionary Ontological Network
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)

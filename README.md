@@ -10,8 +10,14 @@
 ![Frontend](https://img.shields.io/badge/frontend-Next.js%2014-%23000)
 ![Docker](https://img.shields.io/badge/docker-ready-%232496ED)
 
-A self-evolving cognitive AI platform that learns from conversations, builds an
+A self-evolving cognitive **AI** platform that learns from conversations, builds an
 ontological knowledge graph and improves itself over time.
+
+> **AEON is an AI, not an LLM.** It does not rely on a large language model:
+> cognition, memory, reasoning, evolution and language generation are implemented
+> natively with deterministic symbolic engines, an ontological knowledge graph and
+> local embedding models (with a TF-IDF fallback). No external AI/LLM API is
+> required.
 
 This repository contains **only the infrastructure**: source code, build
 configuration and environment templates. No runtime data is committed or seeded.

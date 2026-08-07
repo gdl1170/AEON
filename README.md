@@ -100,6 +100,77 @@ User ──→ Frontend (Next.js :3000) ──→ Backend (FastAPI :8000)
 
 ---
 
+## Pipelines
+
+### Ask Pipeline (`POST /api/v1/ask`)
+
+```
+1. QUERY NORMALIZATION
+   ├─ Tokenization + stemming
+   ├─ Intent classification (10 types)
+   └─ SemanticQueryPlan
+        │
+        ▼
+2. COGNITIVE ROUTER
+   ├─ Cache lookup (cosine similarity > 0.92)
+   ├─ Multi-step plan:
+   │   a) Semantic neuron search
+   │   b) KACF pipeline (if new knowledge is needed)
+   │   c) Reasoning (deduction / induction / analogy)
+   │   d) Simulation ("what if")
+   │   e) Algebra engine
+   └─ Adaptive routing
+        │
+        ▼
+3. COGNITIVE ENGINE
+   ├─ Query embedding (sentence-transformers / TF-IDF fallback)
+   ├─ ThreadPoolExecutor (async)
+   ├─ Nearest-neighbor search (numpy dot product)
+   └─ Top-K chunks with context
+        │
+        ▼
+4. KNOWLEDGE GROUNDING
+   ├─ Confidence gate
+   ├─ Coherence checker
+   └─ Relevance filter
+        │
+        ▼
+5. RESPONSE BUILDER
+   ├─ StructuredResponse (answer + evidence + gaps + trace)
+   └─ global_confidence, doubt, consistency
+        │
+        ▼
+6. MEMORY UPDATE (CMC)
+   ├─ Working → Episodic → Semantic (consolidation)
+   └─ Conflict detection
+        │
+        ▼
+7. EVOLUTION TRIGGER
+   └─ Auto-training on relevant dimensions
+```
+
+### Knowledge Pipeline (KACF)
+
+```
+ACQUIRED → ANALYZED → CONCEPTUALIZED → ONTOLOGIZED
+   → VALIDATED → CONSOLIDATED → INTEGRATED → EXPERIENCED
+        │
+        ▼
+Knowledge Graph → KnowledgeState (single consolidation authority)
+        │
+        ▼
+Memory Promotion (flag-gated)
+```
+
+### Middleware stack (incoming requests)
+
+```
+catch_all_errors → auth_middleware → timing_middleware → rate_limit → router
+     (500)            (X-API-Key)        (metrics)         (429)     (endpoint)
+```
+
+---
+
 ## Project Structure
 
 ```

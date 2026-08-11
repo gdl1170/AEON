@@ -120,14 +120,17 @@ def _feed_to_knowledge_graph(
                 source="file_import_pipeline",
             )
         else:
-            nid = safe_add_node(
-                knowledge_graph,
-                label=label,
-                embed_fn=embed_fn,
-                node_type="concept",
-                confidence=0.7,
-                source="file_import_pipeline",
-            )
+            from core.knowledge_acquisition_engine import authorized_write
+
+            with authorized_write():
+                nid = safe_add_node(
+                    knowledge_graph,
+                    label=label,
+                    embed_fn=embed_fn,
+                    node_type="concept",
+                    confidence=0.7,
+                    source="file_import_pipeline",
+                )
         if nid is not None:
             node_map[label.lower()] = nid
     accepted = 0
@@ -156,17 +159,20 @@ def _feed_to_knowledge_graph(
                 provenance=prov,
             )
         else:
-            eid = safe_add_edge(
-                knowledge_graph,
-                source_label=subject,
-                target_label=obj,
-                predicate=predicate,
-                embed_fn=embed_fn,
-                confidence=confidence,
-                source="file_import_pipeline",
-                evidence=[source_sentence[:300]] if source_sentence else None,
-                provenance=prov,
-            )
+            from core.knowledge_acquisition_engine import authorized_write
+
+            with authorized_write():
+                eid = safe_add_edge(
+                    knowledge_graph,
+                    source_label=subject,
+                    target_label=obj,
+                    predicate=predicate,
+                    embed_fn=embed_fn,
+                    confidence=confidence,
+                    source="file_import_pipeline",
+                    evidence=[source_sentence[:300]] if source_sentence else None,
+                    provenance=prov,
+                )
         if eid is not None:
             accepted += 1
     return len(node_map), accepted

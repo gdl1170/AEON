@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from core.dcf.distributed_cognition_engine import DistributedCognitionEngine
 from core.dcf.config import DCFConfig
@@ -11,6 +11,11 @@ from core.dcf.config import DCFConfig
 log = logging.getLogger("aeon.api.dcf")
 
 router = APIRouter(prefix="/dcf", tags=["dcf"])
+
+# Wire-level listener: peers (NetworkManager._peer_url) POST to the bare
+# ``/dcf/message`` path (no /api/v1 prefix), so the same endpoint is also
+# exposed at the top level.
+message_router = APIRouter(tags=["dcf"])
 
 _engine: Optional[DistributedCognitionEngine] = None
 
@@ -88,7 +93,7 @@ async def disconnect_peer(
 @router.post("/share")
 async def share_artifact(
     artifact: Dict[str, Any],
-    target_peers: Optional[List[str]] = None,
+    target_peers: Optional[List[str]] = Body(None),
     engine: DistributedCognitionEngine = Depends(get_engine),
 ):
     return await engine.share_artifact(artifact, target_peers)
@@ -129,7 +134,7 @@ async def get_history(engine: DistributedCognitionEngine = Depends(get_engine)):
 
 @router.post("/sync")
 async def sync_peers(
-    peer_ids: Optional[List[str]] = None,
+    peer_ids: Optional[List[str]] = Body(None),
     engine: DistributedCognitionEngine = Depends(get_engine),
 ):
     return await engine.sync_peers(peer_ids)
@@ -194,6 +199,47 @@ async def set_profile(
         status_code=400,
         detail=f"Invalid profile. Available: {dcf_config.get_available_profiles()}",
     )
+
+
+@router.post("/message")
+async def receive_message(
+    payload: Dict[str, Any],
+    engine: DistributedCognitionEngine = Depends(get_engine),
+):
+    """Inbound DCF message listener.
+
+    Peers POST their serialized ``DCMessage`` here (see
+    ``NetworkManager.send_message``). This is the HTTP endpoint that makes
+    the DCF network bidirectional: without it, heartbeat/discovery traffic
+    from peers had nowhere to land and peers were always marked offline.
+    """
+    return await _dispatch_message(payload, engine)
+
+
+@message_router.post("/dcf/message")
+async def receive_message_wire(
+    payload: Dict[str, Any],
+    engine: DistributedCognitionEngine = Depends(get_engine),
+):
+    """Top-level alias of ``POST /dcf/message`` (wire-level peer endpoint)."""
+    return await _dispatch_message(payload, engine)
+
+
+async def _dispatch_message(
+    payload: Dict[str, Any],
+    engine: DistributedCognitionEngine,
+) -> Dict[str, Any]:
+    from core.dcf.network_manager import DCMessage
+
+    try:
+        message = DCMessage.from_dict(payload)
+    except Exception as exc:
+        log.warning("Invalid DCF message payload: %s", exc)
+        raise HTTPException(status_code=400, detail="Invalid DCF message payload")
+    reply = await asyncio.to_thread(engine._handle_network_message, message)
+    if reply is None:
+        return {}
+    return reply.to_dict()
 
 
 @router.post("/start")

@@ -71,10 +71,15 @@ class DistributedCognitionEngine:
             config, self.peer_registry, self.network_manager, self.exchange_engine, self.event_bus_dcf,
         )
 
-        ccsf_config = CCSFConfig(data_dir=os.path.join(config.data_dir, "ccsf"))
+        ccsf_config = CCSFConfig.from_env()
+        ccsf_config.data_dir = os.path.join(config.data_dir, "ccsf")
         self.ccsf: CognitiveSecurityEngine = create_ccsf_engine(
             ccsf_config, dcf_engine=self, event_bus=event_bus,
         )
+        # Restore the CCSF identity/certificates/trust at boot (not only
+        # after start): the security engine is the boot-time anchor for
+        # message verification, so its state must be available early.
+        self.ccsf.load_state()
 
         self._heartbeat_task: Optional[asyncio.Task] = None
         self._discovery_task: Optional[asyncio.Task] = None
@@ -83,7 +88,6 @@ class DistributedCognitionEngine:
         self._cleanup_task: Optional[asyncio.Task] = None
         self._monitoring_task: Optional[asyncio.Task] = None
         self._retry_task: Optional[asyncio.Task] = None
-        self._dcf_http_server: Optional[asyncio.Server] = None
 
         self._running = False
         self._retry_queue: asyncio.Queue = asyncio.Queue()
@@ -93,9 +97,32 @@ class DistributedCognitionEngine:
 
     def _setup_internal_handlers(self):
         self.network_manager.on_message(self._handle_network_message)
+        self.network_manager.set_artifact_receiver(self._receive_artifact)
+        self.network_manager.set_artifact_provider(self._provide_artifacts)
         self.event_bus_dcf.on_dcf_event("*", self._bridge_dcf_event)
 
+    def _receive_artifact(self, artifact):
+        self.exchange_engine.receive_artifact(artifact)
+
+    def _provide_artifacts(self, payload: dict) -> list:
+        from core.dcf.models import ArtifactStatus
+        types = [t for t in payload.get("artifact_types") or [] if t]
+        domain = payload.get("domain") or ""
+        limit = int(payload.get("limit") or 50)
+        artifacts = self.exchange_engine.get_received_artifacts(ArtifactStatus.ACCEPTED)
+        results = []
+        for a in artifacts:
+            if types and a.artifact_type.value not in types:
+                continue
+            if domain and a.domain != domain:
+                continue
+            results.append(a)
+            if len(results) >= limit:
+                break
+        return results
+
     def _handle_network_message(self, message):
+        reply = None
         try:
             if message.source_id and self.ccsf.running:
                 ok, replay_msg = self.ccsf.check_message_replay(
@@ -107,7 +134,7 @@ class DistributedCognitionEngine:
                 if not ok:
                     log.warning("CCSF anti-replay blocked message from %s: %s", message.source_id, replay_msg)
                     self.metrics.record_error()
-                    return
+                    return None
 
                 threat = self.ccsf.analyze_security(
                     message.source_id,
@@ -117,7 +144,7 @@ class DistributedCognitionEngine:
                 if threat.confidence > self.ccsf.threat_detector._config.threat_confidence_threshold:
                     log.warning("CCSF threat blocked message from %s (conf=%.2f)", message.source_id, threat.confidence)
                     self.metrics.record_error()
-                    return
+                    return None
 
                 self.ccsf.monitor_traffic(
                     message.source_id,
@@ -125,19 +152,17 @@ class DistributedCognitionEngine:
                     len(str(getattr(message, "payload", {}))),
                 )
 
-            reply = self.network_manager.handle_received_message(message)
+            reply = self.network_manager._process_message(message)
             self.event_bus_dcf.handle_peer_message(message)
             self.metrics.record_message_received()
 
             if message.message_type in ("dcf.heartbeat", "dcf.discovery.request", "dcf.peer.info"):
                 if message.source_id:
                     self.peer_registry.update_status(message.source_id, "online")
-
-            if reply and hasattr(reply, "source_id") and reply.source_id:
-                pass
         except Exception as exc:
             log.warning("Error handling network message: %s", exc)
             self.metrics.record_error()
+        return reply
 
     def _bridge_dcf_event(self, event: dict):
         if self._event_bus:
@@ -221,6 +246,10 @@ class DistributedCognitionEngine:
                     self.metrics.record_latency(elapsed)
                     if ok:
                         self.metrics.record_peer_online()
+                    else:
+                        # Producer for the retry queue: a peer that failed a
+                        # heartbeat is retried by _retry_loop.
+                        await self._retry_queue.put((peer.aeon_id, {"attempt": "heartbeat"}))
             except Exception as exc:
                 log.warning("Heartbeat loop error: %s", exc)
 
@@ -228,7 +257,13 @@ class DistributedCognitionEngine:
         while self._running:
             await asyncio.sleep(self._config.discovery_interval)
             try:
-                pass
+                peers = self.peer_registry.get_all_peers()
+                for peer in peers:
+                    if peer.status.value != "online" and peer.aeon_id != self._aeon_id:
+                        ok = await self.network_manager.heartbeat(peer)
+                        if ok:
+                            self.peer_registry.update_status(peer.aeon_id, "online")
+                            self.metrics.record_peer_online()
             except Exception as exc:
                 log.warning("Discovery loop error: %s", exc)
 
@@ -271,10 +306,14 @@ class DistributedCognitionEngine:
             try:
                 while not self._retry_queue.empty():
                     item = await self._retry_queue.get()
-                    peer_id, message_data = item
+                    peer_id, _data = item
                     peer = self.peer_registry.get_peer(peer_id)
                     if peer:
                         log.info("Retrying message to %s", peer_id)
+                        ok = await self.network_manager.heartbeat(peer)
+                        if ok:
+                            self.peer_registry.update_status(peer.aeon_id, "online")
+                            self.metrics.record_peer_online()
             except Exception as exc:
                 log.warning("Retry loop error: %s", exc)
 
@@ -454,8 +493,7 @@ class DistributedCognitionEngine:
             }
             with open(save_path, "w") as f:
                 json.dump(state, f, indent=2, default=str)
-            if self.ccsf.running:
-                self.ccsf.save_state()
+            self.ccsf.save_state()
             return True
         except Exception as exc:
             log.warning("Failed to save DCF state: %s", exc)
@@ -472,8 +510,7 @@ class DistributedCognitionEngine:
                 from core.dcf.models import PeerInfo
                 self.peer_registry.register(PeerInfo.from_dict(peer_data))
             self.trust_engine.import_state(state.get("trust", {}))
-            if self.ccsf.running:
-                self.ccsf.load_state()
+            self.ccsf.load_state()
             return True
         except Exception as exc:
             log.warning("Failed to load DCF state: %s", exc)

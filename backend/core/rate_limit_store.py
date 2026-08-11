@@ -12,10 +12,13 @@ see README, "Stato condiviso tra worker".
 
 from __future__ import annotations
 
+import logging
 import os
 import sqlite3
 import threading
 import time
+
+log = logging.getLogger("aeon.rate_limit")
 
 _DEFAULT_DB = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rate_limit.db"
@@ -80,5 +83,51 @@ class RateLimitStore:
                     "INSERT INTO rate_limit_hits (key, hit_at) VALUES (?, ?)", (key, now)
                 )
                 conn.commit()
+            finally:
+                conn.close()
+
+    def check_and_record(
+        self,
+        key: str,
+        window: float,
+        limit: int,
+        now: float | None = None,
+    ) -> bool:
+        """Atomically prune, count and (if under the limit) record a hit.
+
+        Runs in a single ``BEGIN IMMEDIATE`` transaction so concurrent
+        workers cannot overshoot the counter (check-then-act race). Returns
+        False when the caller is over the limit (no hit recorded); True
+        otherwise. On DB lock contention it fails OPEN (returns True) so the
+        request is never 500'ed.
+        """
+        now = now if now is not None else time.time()
+        cutoff = now - window
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute("DELETE FROM rate_limit_hits WHERE hit_at < ?", (cutoff,))
+                row = conn.execute(
+                    "SELECT COUNT(*) FROM rate_limit_hits WHERE key = ? AND hit_at >= ?",
+                    (key, cutoff),
+                ).fetchone()
+                count = int(row[0] if row else 0)
+                if count >= limit:
+                    conn.rollback()
+                    return False
+                conn.execute(
+                    "INSERT INTO rate_limit_hits (key, hit_at) VALUES (?, ?)",
+                    (key, now),
+                )
+                conn.commit()
+                return True
+            except sqlite3.OperationalError:
+                try:
+                    conn.rollback()
+                except sqlite3.OperationalError:
+                    pass
+                log.warning("RateLimitStore lock contention — failing open for %s", key)
+                return True
             finally:
                 conn.close()

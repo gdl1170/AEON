@@ -113,6 +113,7 @@ class AEONObservatory:
         self._cognitive_metrics: Dict[str, Any] = {}
         self._neural_evolution: Dict[str, Any] = {}
         self._neural_records: List[Dict[str, Any]] = []
+        self._cei_provider = None
         self._cei_weights = {
             "knowledge": 0.20, "memory": 0.15, "concepts": 0.15,
             "reasoning": 0.12, "world_model": 0.10, "autonomy": 0.10,
@@ -136,31 +137,27 @@ class AEONObservatory:
             "global_workspace": ["active_contents", "integration_level"],
         }
 
+    def set_cei_provider(self, provider: Callable) -> None:
+        """Bind a canonical CEI provider (used by state_manager) so the
+        observatory reports the same Cognitive Evolution Index as the
+        /evolution/cei endpoint instead of a divergent legacy estimate."""
+        self._cei_provider = provider
+
     def compute_cei(self, state: Dict[str, Any]) -> Dict:
-        components = state.get("components", {})
-        scores = {}
-        total = 0.0
+        if self._cei_provider is not None:
+            try:
+                total, dims = self._cei_provider()
+            except Exception:
+                log.warning("Canonical CEI provider failed — falling back", exc_info=True)
+                total, dims = self._compute_cei_legacy(state)
+        else:
+            total, dims = self._compute_cei_legacy(state)
 
-        dims = {
-            "knowledge": self._safe_val(components, "knowledge_graph", "total_nodes", 0),
-            "memory": self._safe_val(components, "evolutionary_memory", "total_items", 0) / max(1, 1000),
-            "concepts": self._safe_val(components, "ontology", "total_nodes", 0) / max(1, 500),
-            "reasoning": self._safe_val(components, "reasoning_engine", "total_traces", 0) / max(1, 500),
-            "world_model": min(1.0, self._safe_val(components, "evolutionary_memory", "consolidated", 0) / max(1, 200)),
-            "autonomy": self._safe_val(components, "goal_generator", "active", 0) / max(1, 20),
-            "identity": self._safe_val(components, "narrative_identity", "narratives", 0) / max(1, 50),
-            "capabilities": self._safe_val(components, "procedural_memory", "total_procedures", 0) / max(1, 50),
+        scores = {
+            dim: {"raw": round(raw, 3), "weighted": round(raw * w, 3), "weight": w}
+            for dim, raw, w in dims
         }
-
-        for dim, raw in dims.items():
-            raw = min(1.0, raw)
-            weight = self._cei_weights.get(dim, 0.1)
-            weighted = raw * weight
-            scores[dim] = {"raw": round(raw, 3), "weighted": round(weighted, 3),
-                           "weight": weight}
-            total += weighted
-
-        total = min(1.0, total)
+        total = min(1.0, max(0.0, float(total)))
         self._ensure_trajectory("cei")
         self.trajectories["cei"].add({"value": round(total, 4), "dimensions": scores})
         history = self.trajectories.get("cei")
@@ -177,6 +174,24 @@ class AEONObservatory:
             "trend": trend,
             "timestamp": time.time(),
         }
+
+    def _compute_cei_legacy(self, state: Dict[str, Any]) -> Tuple[float, list]:
+        """Fallback CEI when no canonical provider is bound. Uses the module
+        keys that actually appear in the observatory state (modules exposing
+        ``get_state``) so it does not silently read non-existent stores."""
+        components = state.get("components", {})
+        raw_dims = (
+            ("knowledge", self._safe_val(components, "knowledge_validation", "total_nodes", 0) / max(1, 200), 0.22),
+            ("reasoning", self._safe_val(components, "reasoning", "total_operations", 0) / max(1, 100), 0.17),
+            ("autonomy", self._safe_val(components, "goal_manager", "active_goals", 0) / max(1, 20), 0.13),
+            ("language", self._safe_val(components, "language_cognition", "vocabulary_size", 0) / max(1, 1000), 0.13),
+            ("identity", self._safe_val(components, "coherence_engine", "identity_stability_factor", 0.5), 0.13),
+            ("creativity", min(1.5, self._safe_val(components, "curiosity_engine", "curiosity_score", 0) * 1.5), 0.09),
+            ("stability", (self._safe_val(components, "coherence_engine", "identity_stability_factor", 0.5)
+                           + self._safe_val(components, "coherence_engine", "coherence", 0.5)) * 0.5, 0.13),
+        )
+        total = sum(min(1.0, raw) * weight for _, raw, weight in raw_dims)
+        return min(1.0, total), raw_dims
 
     def get_cei_history(self, limit: int = 100) -> List[Dict]:
         traj = self.trajectories.get("cei")

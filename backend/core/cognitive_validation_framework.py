@@ -541,11 +541,23 @@ class CognitiveValidationFramework:
                     autonomy_score: float = 0.0,
                     language_score: float = 0.0,
                     identity_score: float = 0.0,
-                    creativity_score: float = 0.0) -> float:
-        w = {"K": 0.25, "R": 0.20, "A": 0.15, "L": 0.15, "I": 0.15, "C": 0.10}
-        cei = (w["K"] * knowledge_score + w["R"] * reasoning_score
-               + w["A"] * autonomy_score + w["L"] * language_score
-               + w["I"] * identity_score + w["C"] * creativity_score)
+                    creativity_score: float = 0.0,
+                    stability_score: Optional[float] = None) -> float:
+        if stability_score is None:
+            # Legacy 6-dimensional CEI (K,R,A,L,I,C).
+            w = {"K": 0.25, "R": 0.20, "A": 0.15, "L": 0.15, "I": 0.15, "C": 0.10}
+            cei = (w["K"] * knowledge_score + w["R"] * reasoning_score
+                   + w["A"] * autonomy_score + w["L"] * language_score
+                   + w["I"] * identity_score + w["C"] * creativity_score)
+        else:
+            # 7-dimensional CEI including stability: used by the evolution
+            # endpoint, which reports a stability component that must be
+            # reflected in the composite (previously computed but dropped).
+            w = {"K": 0.22, "R": 0.17, "A": 0.13, "L": 0.13, "I": 0.13, "C": 0.09, "S": 0.13}
+            cei = (w["K"] * knowledge_score + w["R"] * reasoning_score
+                   + w["A"] * autonomy_score + w["L"] * language_score
+                   + w["I"] * identity_score + w["C"] * creativity_score
+                   + w["S"] * float(stability_score))
         return round(float(np.clip(cei, 0.0, 1.0)), 4)
 
     def _compute_report(self, t0: ValidationSnapshot, t1: ValidationSnapshot) -> CognitiveReport:

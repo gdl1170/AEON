@@ -27,19 +27,27 @@ class NetworkManager:
         self._pending_responses: Dict[str, asyncio.Future] = {}
         self._message_handlers: Dict[str, List[Callable]] = {}
         self._on_message: List[Callable] = []
+        self._artifact_receiver: Optional[Callable] = None
+        self._artifact_provider: Optional[Callable] = None
         self._running = False
 
         self._stats = {"sent": 0, "received": 0, "errors": 0, "bytes_sent": 0, "bytes_received": 0}
 
+    async def _ensure_client(self) -> httpx.AsyncClient:
+        if self._http_client is None:
+            self._http_client = httpx.AsyncClient(
+                timeout=httpx.Timeout(
+                    connect=self._config.message_timeout,
+                    read=self._config.message_timeout * 2,
+                    write=self._config.message_timeout,
+                    pool=self._config.message_timeout,
+                ),
+                verify=self._config.tls_cert_path if self._config.tls_enabled else False,
+            )
+        return self._http_client
+
     async def start(self):
-        self._http_client = httpx.AsyncClient(
-            timeout=httpx.Timeout(
-                connect=self._config.message_timeout,
-                read=self._config.message_timeout * 2,
-                write=self._config.message_timeout,
-            ),
-            verify=self._config.tls_cert_path if self._config.tls_enabled else False,
-        )
+        await self._ensure_client()
         self._running = True
         log.info("NetworkManager started")
 
@@ -61,7 +69,8 @@ class NetworkManager:
 
         url = self._peer_url(peer)
         try:
-            response = await self._http_client.post(
+            client = await self._ensure_client()
+            response = await client.post(
                 f"{url}/dcf/message",
                 content=message.to_json(),
                 headers={"Content-Type": "application/json"},
@@ -134,7 +143,17 @@ class NetworkManager:
     def on_message(self, handler: Callable):
         self._on_message.append(handler)
 
-    def handle_received_message(self, message: DCMessage) -> Optional[DCMessage]:
+    def set_artifact_receiver(self, receiver: Callable):
+        self._artifact_receiver = receiver
+
+    def set_artifact_provider(self, provider: Callable):
+        self._artifact_provider = provider
+
+    def _process_message(self, message: DCMessage) -> Optional[DCMessage]:
+        """Core inbound processing: stats, signature verification and reply
+        generation. Does NOT dispatch ``_on_message`` handlers (those are
+        invoked by ``handle_received_message``); handler-callers must use
+        this directly to avoid self-recursion."""
         self._stats["received"] += 1
         self._stats["bytes_received"] += len(message.to_json())
 
@@ -150,12 +169,6 @@ class NetworkManager:
                     correlation_id=message.message_id,
                 )
 
-        for handler in self._on_message:
-            try:
-                handler(message)
-            except Exception:
-                log.warning("Message handler error", exc_info=True)
-
         if message.message_type == MessageType.HEARTBEAT:
             return DCMessage(
                 message_type=MessageType.HEARTBEAT_RESPONSE,
@@ -166,12 +179,35 @@ class NetworkManager:
             )
 
         if message.message_type == MessageType.ARTIFACT_SHARE:
+            if self._artifact_receiver:
+                for artifact in message.artifacts:
+                    try:
+                        self._artifact_receiver(artifact)
+                    except Exception:
+                        log.warning("Artifact receiver error for %s", getattr(artifact, "artifact_id", "?"),
+                                    exc_info=True)
             return DCMessage(
                 message_type=MessageType.ARTIFACT_ACK,
                 source_id=self._own_id,
                 target_id=message.source_id,
                 correlation_id=message.message_id,
                 payload={"artifact_id": message.payload.get("artifact_id", "")},
+            )
+
+        if message.message_type == MessageType.ARTIFACT_REQUEST:
+            artifacts = []
+            if self._artifact_provider:
+                try:
+                    artifacts = self._artifact_provider(message.payload)
+                except Exception:
+                    log.warning("Artifact provider error", exc_info=True)
+            return DCMessage(
+                message_type=MessageType.ARTIFACT_RESPONSE,
+                source_id=self._own_id,
+                target_id=message.source_id,
+                artifacts=artifacts,
+                correlation_id=message.message_id,
+                payload={"count": len(artifacts)},
             )
 
         if message.message_type == MessageType.DISCOVERY_REQUEST:
@@ -187,6 +223,17 @@ class NetworkManager:
             )
 
         return None
+
+    def handle_received_message(self, message: DCMessage) -> Optional[DCMessage]:
+        reply = self._process_message(message)
+
+        for handler in self._on_message:
+            try:
+                handler(message)
+            except Exception:
+                log.warning("Message handler error", exc_info=True)
+
+        return reply
 
     async def heartbeat(self, peer: PeerInfo) -> bool:
         message = DCMessage(

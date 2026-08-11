@@ -4,6 +4,7 @@ sys.path.insert(0, '.')
 import numpy as np
 
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
+from core.knowledge_acquisition_engine import authorized_write
 from core.semantic_learning_layer import SemanticLearningLayer
 from core.semantic_memory import SemanticMemorySystem
 
@@ -46,7 +47,8 @@ class TestSelfMemoryView:
     def test_code_examples_detection(self):
         sm, g = _build()
         n = g.find_node("Python")
-        g.add_example(n.id, "def f():\n    return 1")
+        with authorized_write():
+            g.add_example(n.id, "def f():\n    return 1")
         view = sm.get("Python")
         assert any("def f()" in c for c in view.code_examples)
 

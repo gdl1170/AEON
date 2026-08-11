@@ -139,8 +139,8 @@ if [ "$MODE" == "--prod" ]; then
     echo "  Start production servers:"
     echo "    make start"
     echo ""
-    echo "  Or manually:"
-    echo "    cd backend && .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4"
+    echo "  Or manually (single worker — AEON persistence/rate-limit state is in-process):"
+    echo "    cd backend && .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1"
     echo "    cd frontend && npm run start"
 else
     echo "  Start development servers:"

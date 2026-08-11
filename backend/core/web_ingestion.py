@@ -46,6 +46,53 @@ def _web_source(source: str) -> str:
     return f"web:{s}"
 
 
+def _enrich_via_orchestrator(content: str, confidence: float, source: str) -> None:
+    """Run the scanned content through the InteractionOrchestrator so web
+    perception also feeds the cognitive cycle (episodic experience,
+    curiosity, goals), not only the knowledge pipeline."""
+    gs = _state()
+    orchestrator = getattr(gs, "interaction_orchestrator", None)
+    if orchestrator is None:
+        return
+    try:
+        from core.experience_object import SourceType
+
+        exp = orchestrator.create_experience(
+            raw_input=content[:500],
+            source_type=SourceType.WEB_PAGE,
+            source_name=source,
+            context={
+                "full_content": content[:2000],
+                "confidence": confidence,
+                "truncated": len(content) > 500,
+            },
+        )
+        exp.epistemic.confidence = confidence
+        orchestrator.process(
+            exp=exp,
+            engine=getattr(gs, "engine", None),
+            memory=getattr(gs, "memory", None),
+            ontology=getattr(gs, "ontology", None),
+            reasoning=getattr(gs, "reasoning", None),
+            simulation=getattr(gs, "simulation", None),
+            meta_cognition=getattr(gs, "meta_cognition", None),
+            curiosity_engine=getattr(gs, "curiosity_engine", None),
+            goal_manager=getattr(gs, "goal_manager", None),
+            motivation=getattr(gs, "motivation", None),
+            self_model=getattr(gs, "self_model", None),
+            world_model=getattr(gs, "world_model", None),
+            exploration=getattr(gs, "exploration", None),
+            autonomy=getattr(gs, "autonomy", None),
+            identity=getattr(gs, "identity", None),
+            progression=getattr(gs, "progression", None),
+            evaluator=getattr(gs, "evaluator", None),
+            budget=getattr(gs, "budget", None),
+            user_model=getattr(gs, "user_model", None),
+        )
+    except Exception:
+        log.debug("Orchestrator web processing failed", exc_info=True)
+
+
 def store_web_knowledge(
     content: str,
     embedding: Any,
@@ -88,6 +135,7 @@ def store_web_knowledge(
                         log.debug("validate_candidate(%s) failed", cid,
                                   exc_info=True)
             if summary.get("candidates_submitted") or summary.get("nodes_ingested"):
+                _enrich_via_orchestrator(content, confidence, web_source)
                 return
         except Exception:
             log.exception("Web extraction via KAE failed — falling back to statement")
@@ -103,12 +151,14 @@ def store_web_knowledge(
             )
             if candidate is not None and hasattr(acquisition, "validate_candidate"):
                 acquisition.validate_candidate(candidate.id)
+                _enrich_via_orchestrator(content, confidence, web_source)
                 return
         except Exception:
             log.exception("Web ingestion via KAE failed — falling back to memory")
 
     # 3) Fallback: legacy evolutionary-memory path (KAE not wired).
     _store_to_memory(gs, content, embedding, confidence, source)
+    _enrich_via_orchestrator(content, confidence, web_source)
 
 
 def _store_to_memory(

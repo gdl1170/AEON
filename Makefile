@@ -115,7 +115,7 @@ start: start-backend start-frontend
 
 start-backend:
 	@echo "$(YELLOW)Starting backend (production)...$(RESET)"
-	cd backend && .venv/bin/uvicorn main:app --host 0.0.0.0 --port $(AEON_PORT) --workers 4 --proxy-headers
+	cd backend && .venv/bin/uvicorn main:app --host 0.0.0.0 --port $(AEON_PORT) --workers 1 --proxy-headers
 
 start-frontend:
 	@echo "$(YELLOW)Starting frontend (production)...$(RESET)"

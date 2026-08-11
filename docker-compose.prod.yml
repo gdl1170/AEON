@@ -9,7 +9,11 @@ services:
     # Use pre-built image from registry
     # image: ghcr.io/yourorg/aeon-backend:latest
     environment:
+      - AEON_ENV=${AEON_ENV:-production}
       - AEON_API_KEY=${AEON_API_KEY:?err}  # Required in production
+      - AEON_ADMIN_USER=${AEON_ADMIN_USER:?err}
+      - AEON_ADMIN_PASS=${AEON_ADMIN_PASS:?err}
+      - AEON_PERCEPTION_AUTOSTART=${AEON_PERCEPTION_AUTOSTART:-false}
     deploy:
       resources:
         limits:

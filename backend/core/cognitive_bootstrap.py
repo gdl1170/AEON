@@ -291,12 +291,18 @@ class CognitiveBootstrapEngine:
             self.bootstrap_complete = True
         elif target_level in (MaturityLevel.PROFESSIONAL, MaturityLevel.ENTERPRISE, MaturityLevel.EXPERT):
             if not self.domain_packs:
-                log.warning("No domain packs installed for %s level", target_level.value)
-            self.bootstrap_complete = True
+                log.warning("No domain packs installed for %s level — bootstrap NOT complete", target_level.value)
+                self.bootstrap_complete = False
+            else:
+                self.bootstrap_complete = True
 
         self.bootstrap_time = time.time() - start
         result = self.validate_bootstrap()
         self.validation_results.append(result)
+        # Never claim completion when the underlying validation failed: an
+        # incomplete bootstrap must be retried, not silently reported as done.
+        if not result.passed:
+            self.bootstrap_complete = False
 
         log.info("Bootstrap completed in %.2fs: passed=%s (level=%s)", self.bootstrap_time, result.passed, target_level.value)
         return result

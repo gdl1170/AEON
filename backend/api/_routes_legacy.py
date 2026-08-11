@@ -193,9 +193,6 @@ def _store_web_knowledge(content: str, embedding: np.ndarray, confidence: float,
     store_web_knowledge(content, embedding, confidence, source)
 
 
-scanner.set_store_callback(_store_web_knowledge)
-
-
 def _persist():
     _sm.persist()
 

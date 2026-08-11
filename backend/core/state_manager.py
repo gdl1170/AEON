@@ -338,7 +338,6 @@ class AEONState:
         )
         self.cognitive_transparency = CognitiveTransparency()
 
-        self._init_ethics()
 
         self.interaction_orchestrator.bootstrap(
             engine=self.engine, memory=self.memory, ontology=self.ontology,
@@ -430,6 +429,7 @@ class AEONState:
         self.meta_cognition = MetaCognitiveMonitor(embed_fn=self.engine.embed_text)
         self.value_system = ValueSystem()
         self.goal_generator = GoalGenerator(embed_fn=self.engine.embed_text)
+        self._init_ethics()
         self.decision_engine = ExecutiveDecisionEngine(embed_fn=self.engine.embed_text)
         self.creative_synthesis = CreativeSynthesis(embed_fn=self.engine.embed_text)
         self.social_cognition = SocialCognition(embed_fn=self.engine.embed_text)
@@ -437,6 +437,7 @@ class AEONState:
         self.cognitive_economy = CognitiveEconomy()
         self.global_workspace = GlobalWorkspace(embed_fn=self.engine.embed_text)
         self.observatory = AEONObservatory(embed_fn=self.engine.embed_text)
+        self.observatory.set_cei_provider(self._canonical_cei)
 
         # ── Meta-Cognitive Representation Layer (MCRL) ──
         # Osservatore evolutivo della rappresentazione dello stato cognitivo.
@@ -696,13 +697,47 @@ class AEONState:
 
         self._ethical_core = EthicalCore()
         self.ethical_router = EthicalRouter(
-            ethical_core=self._ethical_core, value_system=None,
+            ethical_core=self._ethical_core, value_system=self.value_system,
         )
         self.ethical_nudge = EthicalNudgeEngine(
-            ethical_core=self._ethical_core, value_system=None,
+            ethical_core=self._ethical_core, value_system=self.value_system,
         )
-        self.ethics_review_board = EthicsReviewBoard(value_system=None)
-        self.dilemma_resolver = DilemmaResolver(value_system=None)
+        self.ethics_review_board = EthicsReviewBoard(value_system=self.value_system)
+        self.dilemma_resolver = DilemmaResolver(value_system=self.value_system)
+
+    def _canonical_cei(self):
+        """Canonical Cognitive Evolution Index, shared with /evolution/cei."""
+        snapshot = self.validation._capture_snapshot("CEI")
+        verified = snapshot.memory.get("verified_knowledge", 0)
+        total_mem = max(snapshot.memory.get("total", 1), 1)
+        consolidated = snapshot.memory.get("consolidated_count", 0)
+        knowledge_score = max(verified / total_mem, consolidated / max(total_mem, 1) * 0.5)
+        reasoning_score = min(1.0, snapshot.reasoning.get("total_operations", 0) / 100)
+        autonomy_score = snapshot.autonomy.get("autonomy_level", 0)
+        lang_score = snapshot.language.get("semantic_coherence", 0)
+        identity_score = snapshot.identity.get("stability", 0.5)
+        creativity_score = min(1.0, snapshot.curiosity.get("curiosity_score", 0) * 1.5)
+        avg_reliability = snapshot.neural.get("avg_reliability", 0.5)
+        stability_score = float(identity_score * 0.5 + avg_reliability * 0.5)
+        value = self.validation.compute_cei(
+            knowledge_score=knowledge_score,
+            reasoning_score=reasoning_score,
+            autonomy_score=autonomy_score,
+            language_score=lang_score,
+            identity_score=identity_score,
+            creativity_score=creativity_score,
+            stability_score=stability_score,
+        )
+        dims = [
+            ("knowledge", knowledge_score, 0.22),
+            ("reasoning", reasoning_score, 0.17),
+            ("autonomy", autonomy_score, 0.13),
+            ("language", lang_score, 0.13),
+            ("identity", identity_score, 0.13),
+            ("creativity", creativity_score, 0.09),
+            ("stability", stability_score, 0.13),
+        ]
+        return value, dims
 
     def _init_router(self) -> None:
         from core.cognitive_router import CognitiveRouter

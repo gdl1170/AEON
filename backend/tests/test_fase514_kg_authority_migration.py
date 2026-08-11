@@ -514,13 +514,18 @@ def _semantic(on: bool, evidence: bool = True) -> SemanticLearningLayer:
 
 
 def test_semantic_legacy_write_guard_preserved():
-    # OFF = legacy byte-identico: la scrittura diretta fuori dal write guard
-    # solleva PermissionError come a HEAD (baseline pre-FASE 5.14).
+    # FASE 5.14: il layer semantico è un percorso di acquisizione legittimo —
+    # il suo helper interno _w_node entra in authorized_write(), quindi la
+    # scrittura riesce. La guardia resta invece attiva sul KG standalone:
+    # una mutazione diretta fuori dal contesto KAE solleva ancora.
     kg = _kg()
     layer = SemanticLearningLayer(knowledge_graph=kg, embed_fn=_embed)
+    nid = layer._w_node("Python", source="test")
+    assert nid is not None
+    assert kg.find_node("Python") is not None
     with pytest.raises(PermissionError):
-        layer._w_node("Python", source="test")
-    assert kg.find_node("Python") is None
+        kg.add_node("Go", node_type="concept", source="test")
+    assert kg.find_node("Go") is None
 
 
 def test_semantic_on_blocks_without_chain():

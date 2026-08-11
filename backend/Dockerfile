@@ -5,8 +5,9 @@ WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY aeon_core /app/aeon_core
-RUN pip install --no-cache-dir -e /app/aeon_core
+COPY pyproject.toml .
+COPY aeon_core ./aeon_core
+RUN pip install --no-cache-dir -e .
 
 COPY backend /app
 

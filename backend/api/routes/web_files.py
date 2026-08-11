@@ -9,6 +9,7 @@ import numpy as np
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 
+from api.routes import _shared as _routes_shared
 from api.routes._shared import (
     _sm,
     autonomy,
@@ -37,7 +38,6 @@ from api.routes._shared import (
     simulation,
     world_model,
 )
-from core.experience_object import SourceType
 from core.file_import_integration import (
     process_file_through_concept_learning,
     process_file_through_pipeline,
@@ -70,33 +70,6 @@ def _store_web_knowledge(content: str, embedding: np.ndarray, confidence: float,
         return
     from core.web_ingestion import store_web_knowledge
     store_web_knowledge(content, embedding, confidence, source)
-
-    # Process through InteractionOrchestrator
-    orchestrator = getattr(_sm, 'interaction_orchestrator', None)
-    if orchestrator:
-        try:
-            exp = orchestrator.create_experience(
-                raw_input=content[:500],
-                source_type=SourceType.WEB_PAGE,
-                source_name=source,
-                context={"full_content": content[:2000], "confidence": confidence, "truncated": len(content) > 500},
-            )
-            exp.epistemic.confidence = confidence
-            _, _ = orchestrator.process(
-                exp=exp,
-                engine=engine, memory=memory, ontology=ontology,
-                reasoning=reasoning, simulation=simulation,
-                meta_cognition=meta_cognition,
-                curiosity_engine=curiosity_engine,
-                goal_manager=goal_manager, motivation=motivation,
-                self_model=self_model, world_model=world_model,
-                exploration=exploration, autonomy=autonomy,
-                identity=identity, progression=progression,
-                evaluator=evaluator, budget=budget,
-                user_model=_sm.user_model,
-            )
-        except Exception as exc:
-            log.debug("Orchestrator web processing failed: %s", exc)
 
 
 scanner.set_store_callback(_store_web_knowledge)
@@ -250,6 +223,14 @@ async def web_schedule(request: WebScanScheduleRequest):
     if not valid_countries:
         valid_countries = ["IT"]
     scanner.configure_schedule(request.interval, valid_countries, request.use_custom_urls)
+    # A scheduled scan is dead without the perception loop: ensure the loop
+    # is running whenever a schedule is activated.
+    _pm = _routes_shared.perception
+    if _pm is not None and not _pm.is_running():
+        try:
+            await _pm.start()
+        except Exception:
+            log.exception("Failed to start perception loop after schedule")
     _persist()
     return {
         "status": "scheduled" if scanner.schedule and scanner.schedule.active else "manual_only",
@@ -280,6 +261,34 @@ async def web_history():
 async def web_stop():
     scanner.stop_schedule()
     return {"status": "stopped"}
+
+
+@router.post("/web/perception/start")
+async def web_perception_start():
+    """Start the perception (web scanner) background loop explicitly."""
+    perception = _routes_shared.perception
+    if perception is None:
+        raise HTTPException(status_code=503, detail="Perception manager not available")
+    await perception.start()
+    return {"status": "running", "state": perception.status()}
+
+
+@router.post("/web/perception/stop")
+async def web_perception_stop():
+    """Stop the perception background loop and deactivate the schedule."""
+    perception = _routes_shared.perception
+    if perception is None:
+        raise HTTPException(status_code=503, detail="Perception manager not available")
+    await perception.stop()
+    return {"status": "stopped", "state": perception.status()}
+
+
+@router.get("/web/perception/status")
+async def web_perception_status():
+    perception = _routes_shared.perception
+    if perception is None:
+        raise HTTPException(status_code=503, detail="Perception manager not available")
+    return perception.status()
 
 
 @router.get("/web/countries")

@@ -623,21 +623,24 @@ class KACFEngine:
                             )
                         else:
                             from core.graph_ingestion import safe_add_edge
-                            eid = safe_add_edge(
-                                self._kg,
-                                source_label=getattr(src_node, "name", src_node.id),
-                                target_label=getattr(tgt_node, "name", tgt_node.id),
-                                predicate="associated_with",
-                                embed_fn=self._embed_fn,
-                                confidence=emb_sim * 0.9,
-                                source="kacf_ontology",
-                                kind="inference",
-                                rules=["co-occorrenza per similarità semantica"],
-                                provenance=make_provenance(
+                            from core.knowledge_acquisition_engine import authorized_write
+
+                            with authorized_write():
+                                eid = safe_add_edge(
+                                    self._kg,
+                                    source_label=getattr(src_node, "name", src_node.id),
+                                    target_label=getattr(tgt_node, "name", tgt_node.id),
+                                    predicate="associated_with",
+                                    embed_fn=self._embed_fn,
+                                    confidence=emb_sim * 0.9,
                                     source="kacf_ontology",
-                                    excerpt=f"Similarità embedding {emb_sim:.3f}",
-                                ),
-                            )
+                                    kind="inference",
+                                    rules=["co-occorrenza per similarità semantica"],
+                                    provenance=make_provenance(
+                                        source="kacf_ontology",
+                                        excerpt=f"Similarità embedding {emb_sim:.3f}",
+                                    ),
+                                )
                         if eid is not None:
                             created += 1
 

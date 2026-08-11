@@ -402,7 +402,7 @@ class CognitiveRuntime:
         self._tasks.append(asyncio.create_task(self._evolution_cycle()))
         self._tasks.append(asyncio.create_task(self._heartbeat_loop()))
         for eng in (self._accf_thinking, self._accf_telling):
-            if eng is not None:
+            if eng is not None and getattr(getattr(eng, "_config", None), "enabled", True):
                 try:
                     await eng.start()
                 except Exception:

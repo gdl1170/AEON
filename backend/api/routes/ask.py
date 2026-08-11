@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import functools
+import threading
 import hashlib
 import logging
 import time
@@ -422,8 +424,11 @@ class AskResponse(BaseModel):
 # Serialized ask execution would make every /ask wait behind the slowest
 # concurrent ask (the only inference path). 2 workers give meaningful
 # throughput headroom while keeping engine-state contention low (the runtime
-# tick already mutates the engine concurrently with asks).
+# tick already mutates the engine concurrently with asks). _ask_sync mutates
+# shared engine state (memory, engine, curiosity, KG), so executions are
+# serialized through a reentrant lock even though the pool has 2 workers.
 _ask_executor = concurrent.futures.ThreadPoolExecutor(max_workers=2)
+_ask_lock = threading.RLock()
 
 
 def _store_web_knowledge(content: str, embedding: np.ndarray, confidence: float, source: str):
@@ -551,6 +556,15 @@ async def ask(request: AskRequest, background_tasks: BackgroundTasks):
     )
 
 
+def _with_ask_lock(func):
+    @functools.wraps(func)
+    def _ask_locked(q: str, ctx_raw, use_neural_lm: bool) -> dict:
+        with _ask_lock:
+            return func(q, ctx_raw, use_neural_lm)
+    return _ask_locked
+
+
+@_with_ask_lock
 def _ask_sync(q: str, ctx_raw, use_neural_lm: bool) -> dict:
     start_time = time.time()
     state.total_questions += 1
@@ -620,7 +634,7 @@ def _ask_sync(q: str, ctx_raw, use_neural_lm: bool) -> dict:
     if ctx_raw:
         ctx = [{'role': t.role, 'content': t.content} for t in ctx_raw[-6:]]
 
-    processed = engine.process_question(embedding)
+    engine.process_question(embedding)
     question_type = _detect_question_type(q)
     engine.update_neuron_specializations(question_type, embedding)
 
@@ -788,9 +802,6 @@ def _ask_sync(q: str, ctx_raw, use_neural_lm: bool) -> dict:
             )
     except Exception:
         pass
-
-    # ── Neural engine: support only (not primary answer generator) ──
-    processed = engine.process_question(embedding)
 
     # Compute reasoning/simulation outputs in parallel with other modules
     from concurrent.futures import ThreadPoolExecutor

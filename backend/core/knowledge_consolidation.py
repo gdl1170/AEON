@@ -88,7 +88,10 @@ class KnowledgeConsolidationSystem:
             reasonings=reasoning_count,
         )
         if kg is not None and getattr(node, "id", None):
-            kg.set_consolidation(node.id, score)
+            from core.knowledge_acquisition_engine import authorized_write
+
+            with authorized_write():
+                kg.set_consolidation(node.id, score)
         node.consolidation_score = score
         return self.tier_for(score)
 
@@ -96,10 +99,13 @@ class KnowledgeConsolidationSystem:
               source: Optional[str] = None,
               example: Optional[str] = None) -> MemoryTier:
         """Apply one consolidation factor and recompute the node tier."""
-        if source is not None and getattr(node, "id", None) and kg is not None:
-            kg.register_source(node.id, source)
-        if example is not None and getattr(node, "id", None) and kg is not None:
-            kg.add_example(node.id, example)
+        from core.knowledge_acquisition_engine import authorized_write
+
+        with authorized_write():
+            if source is not None and getattr(node, "id", None) and kg is not None:
+                kg.register_source(node.id, source)
+            if example is not None and getattr(node, "id", None) and kg is not None:
+                kg.add_example(node.id, example)
         return self.update_node(node, kg)
 
     def tier_stats(self, kg: Any) -> Dict[str, int]:

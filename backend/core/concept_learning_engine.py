@@ -516,20 +516,23 @@ class ConceptLearningEngine:
                         },
                     )
                 else:
-                    nid = safe_add_node(
-                        knowledge_graph,
-                        label=c.label,
-                        embed_fn=self.embed_fn,
-                        node_type="concept",
-                        confidence=c.confidence,
-                        source="concept_learning_engine",
-                        description=f"Concept: {c.label}",
-                        properties={
-                            "domain": c.properties.get("domain", "general"),
-                            "stability": c.stability,
-                            "experience_count": c.experience_count,
-                        },
-                    )
+                    from core.knowledge_acquisition_engine import authorized_write
+
+                    with authorized_write():
+                        nid = safe_add_node(
+                            knowledge_graph,
+                            label=c.label,
+                            embed_fn=self.embed_fn,
+                            node_type="concept",
+                            confidence=c.confidence,
+                            source="concept_learning_engine",
+                            description=f"Concept: {c.label}",
+                            properties={
+                                "domain": c.properties.get("domain", "general"),
+                                "stability": c.stability,
+                                "experience_count": c.experience_count,
+                            },
+                        )
                 if nid is not None:
                     node_map[c.label.lower()] = nid
                     kg_nodes += 1
@@ -551,17 +554,20 @@ class ConceptLearningEngine:
                         provenance=prov,
                     )
                 else:
-                    eid = safe_add_edge(
-                        knowledge_graph,
-                        source_label=subj,
-                        target_label=obj,
-                        predicate=pred,
-                        embed_fn=self.embed_fn,
-                        confidence=conf,
-                        source="concept_learning_engine",
-                        evidence=[str(r.get("evidence", ""))[:300]] if r.get("evidence") else None,
-                        provenance=prov,
-                    )
+                    from core.knowledge_acquisition_engine import authorized_write
+
+                    with authorized_write():
+                        eid = safe_add_edge(
+                            knowledge_graph,
+                            source_label=subj,
+                            target_label=obj,
+                            predicate=pred,
+                            embed_fn=self.embed_fn,
+                            confidence=conf,
+                            source="concept_learning_engine",
+                            evidence=[str(r.get("evidence", ""))[:300]] if r.get("evidence") else None,
+                            provenance=prov,
+                        )
                 if eid is not None:
                     kg_edges += 1
 

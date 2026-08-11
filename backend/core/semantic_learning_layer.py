@@ -176,11 +176,14 @@ class SemanticLearningLayer:
             )
         if self._kg is None:
             return None
-        return self._kg_router.write_node(
-            kg=self._kg, label=label, embed_fn=self._embed, context=context,
-            node_type=node_type, confidence=confidence, source=source,
-            description=description,
-        )["node_id"]
+        from core.knowledge_acquisition_engine import authorized_write
+
+        with authorized_write():
+            return self._kg_router.write_node(
+                kg=self._kg, label=label, embed_fn=self._embed, context=context,
+                node_type=node_type, confidence=confidence, source=source,
+                description=description,
+            )["node_id"]
 
     def _w_edge(self, source_label: str, target_label: str, predicate: str, *,
                 confidence: float = 0.5, source: str = "semantic_learning",
@@ -195,12 +198,15 @@ class SemanticLearningLayer:
             )
         if self._kg is None:
             return None
-        return self._kg_router.write_edge(
-            kg=self._kg, source_label=source_label, target_label=target_label,
-            predicate=predicate, embed_fn=self._embed, context=context,
-            confidence=confidence, source=source, evidence=evidence,
-            provenance=provenance,
-        )["edge_id"]
+        from core.knowledge_acquisition_engine import authorized_write
+
+        with authorized_write():
+            return self._kg_router.write_edge(
+                kg=self._kg, source_label=source_label, target_label=target_label,
+                predicate=predicate, embed_fn=self._embed, context=context,
+                confidence=confidence, source=source, evidence=evidence,
+                provenance=provenance,
+            )["edge_id"]
 
     def _w_fact(self, node_id: str, content: str, *, confidence: float = 0.5,
                 sources: Optional[List[Any]] = None) -> bool:
@@ -218,13 +224,19 @@ class SemanticLearningLayer:
         if self._acquisition is not None and self._kg is not None:
             self._acquisition.register_source(node_id, source)
         elif self._kg is not None:
-            self._kg.register_source(node_id, source)
+            from core.knowledge_acquisition_engine import authorized_write
+
+            with authorized_write():
+                self._kg.register_source(node_id, source)
 
     def _w_add_example(self, node_id: str, example: str) -> None:
         if self._acquisition is not None and self._kg is not None:
             self._acquisition.add_example(node_id, example)
         elif self._kg is not None:
-            self._kg.add_example(node_id, example)
+            from core.knowledge_acquisition_engine import authorized_write
+
+            with authorized_write():
+                self._kg.add_example(node_id, example)
 
     def _w_consolidate(self, node: Any, reasoning_count: int = 0) -> None:
         if self._acquisition is not None and self._kg is not None:

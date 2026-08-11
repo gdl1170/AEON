@@ -10,7 +10,7 @@ class DCFConfig:
     enabled: bool = True
     host: str = "0.0.0.0"
     port: int = 9100
-    aeon_id: str = ""
+    aeon_id: str = "AEON-001"
 
     discovery_type: str = "manual"
     discovery_interval: float = 30.0
@@ -74,7 +74,7 @@ class DCFConfig:
             enabled=os.environ.get("DCF_ENABLED", "true").lower() == "true",
             host=os.environ.get("DCF_HOST", "0.0.0.0"),
             port=int(os.environ.get("DCF_PORT", "9100")),
-            aeon_id=os.environ.get("AEON_ID", ""),
+            aeon_id=os.environ.get("AEON_ID", "AEON-001"),
             discovery_type=os.environ.get("DCF_DISCOVERY_TYPE", "manual"),
             heartbeat_interval=float(os.environ.get("DCF_HEARTBEAT_INTERVAL", "10.0")),
             sync_interval=float(os.environ.get("DCF_SYNC_INTERVAL", "60.0")),

@@ -1263,6 +1263,7 @@ async def evolution_cei():
         language_score=lang_score,
         identity_score=identity_score,
         creativity_score=creativity_score,
+        stability_score=stability_score,
     )
     return {
         "cei": cei,

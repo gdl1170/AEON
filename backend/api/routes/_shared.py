@@ -124,6 +124,12 @@ cmc = getattr(_sm, 'cmc', None)
 fabric = getattr(_sm, 'fabric', None)
 fabric_runtime = getattr(_sm, 'fabric_runtime', None)
 
+# ── Perception lifecycle owner (injected by main.py at startup) ──
+# The PerceptionManager owns the web-scanner background loop. It is created
+# in main.py (so boot stays independent from external acquisition) and
+# registered here so API routes can start it on demand (e.g. /web/schedule).
+perception = None
+
 # ── Cognitive cycle (prediction → error → learning → revision) ──
 prediction_engine = getattr(_sm, 'prediction_engine', None)
 memory_of_change = getattr(_sm, 'memory_of_change', None)

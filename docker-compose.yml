@@ -21,6 +21,7 @@ services:
     ports:
       - "${AEON_PORT:-8000}:8000"
     environment:
+      - AEON_ENV=${AEON_ENV:-development}
       - AEON_API_KEY=${AEON_API_KEY:-}
       - AEON_ALLOWED_ORIGINS=${AEON_ALLOWED_ORIGINS:-http://localhost:3000}
       - AEON_MAX_UPLOAD_SIZE=${AEON_MAX_UPLOAD_SIZE:-52428800}
@@ -29,8 +30,10 @@ services:
       - AEON_RESET_RATE_LIMIT=${AEON_RESET_RATE_LIMIT:-3}
       - AEON_RESET_RATE_WINDOW=${AEON_RESET_RATE_WINDOW:-300}
       - AEON_LOG_LEVEL=${AEON_LOG_LEVEL:-INFO}
+      - AEON_PERCEPTION_AUTOSTART=${AEON_PERCEPTION_AUTOSTART:-false}
+      - AEON_STATE_PATH=${AEON_STATE_PATH:-data/state.json}
     volumes:
-      - aeon_state:/app
+      - aeon_state:/app/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
@@ -45,13 +48,17 @@ services:
     build:
       context: frontend
       dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-}
+        - NEXT_PUBLIC_AEON_API_KEY=${NEXT_PUBLIC_AEON_API_KEY:-}
     image: aeon-frontend:latest
     container_name: aeon-frontend
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     environment:
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      - BACKEND_URL=${BACKEND_URL:-http://backend:8000}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-}
       - NEXT_PUBLIC_AEON_API_KEY=${NEXT_PUBLIC_AEON_API_KEY:-}
     depends_on:
       - backend

@@ -62,11 +62,35 @@ from core.web_scanner import ScanResult, ScanSchedule, WebScanner
 from core.world_model import WorldModel
 from core.conversation_learning import ConversationLearningEngine
 from models.neuron import Connection, Neuron, SynapticTrace
-from models.state import AutonomyPhase, LanguageState, OutputQualityMetric, ProgressionVectorAdvanced, SystemState
+from models.state import (
+    AEONNeuralState,
+    AutonomyPhase,
+    CognitiveMaturity,
+    ConceptFormationState,
+    CoherenceState,
+    CuriosityState,
+    GoalRecord,
+    LanguageState,
+    MotivationState,
+    OutputQualityMetric,
+    ProgressionVector,
+    ProgressionVectorAdvanced,
+    RealityState,
+    ReflectionOutput,
+    SelfState,
+    StabilityState,
+    SystemState,
+    WorldEntityState,
+)
 
 log = logging.getLogger("aeon")
 
-SAVE_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "state.json")
+_BASE_DIR = os.path.dirname(os.path.dirname(__file__))
+_SAVE_PATH_ENV = os.environ.get("AEON_STATE_PATH", "").strip()
+if _SAVE_PATH_ENV:
+    SAVE_PATH = _SAVE_PATH_ENV if os.path.isabs(_SAVE_PATH_ENV) else os.path.join(_BASE_DIR, _SAVE_PATH_ENV)
+else:
+    SAVE_PATH = os.path.join(_BASE_DIR, "state.json")
 
 # --- Sidecar asset store -----------------------------------------------------
 # Heavy payloads (embedding vectors, raw file contents) are persisted OUTSIDE
@@ -220,7 +244,6 @@ _ALL_MODULE_KEYS = [
 _last_full_save: float = 0.0
 _FORCE_SAVE_INTERVAL = 30.0
 _module_json_cache: Dict[str, str] = {}
-_full_state_cache: Optional[str] = None
 
 
 def mark_dirty(module_key: str) -> None:
@@ -241,6 +264,37 @@ def _from_serializable(obj):
     if isinstance(obj, dict) and obj.get("__numpy__"):
         return np.array(obj["data"], dtype=np.float64)
     return obj
+
+
+def _state_obj_to_dict(obj: Any) -> Optional[Dict[str, Any]]:
+    """Serialize a dataclass state object (or None) to a plain dict.
+
+    These state sub-objects (SelfState, GoalRecord, RealityState, ...)
+    contain only primitives, so ``asdict`` is JSON-safe once passed
+    through ``_to_serializable``.
+    """
+    if obj is None:
+        return None
+    import dataclasses
+
+    return dataclasses.asdict(obj, dict_factory=lambda items: {
+        k: _to_serializable(v) for k, v in items
+    })
+
+
+def _state_obj_from_dict(cls: Any, data: Any, default: Any = None) -> Any:
+    """Rebuild a dataclass state object from a persisted dict (or None).
+
+    Returns ``default`` when ``data`` is empty so that fields absent from
+    older state files keep the model's current default value.
+    """
+    if not data:
+        return default
+    try:
+        return cls(**dict(data))
+    except TypeError:
+        log.exception("Failed to rebuild %s state from persisted dict", cls.__name__)
+        return default
 
 
 def _neuron_to_dict(n: Neuron) -> Dict:
@@ -622,6 +676,26 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
             "exploration_level": state_obj.exploration_level,
             "total_reasoning_ops": state_obj.total_reasoning_ops,
             "total_simulations": state_obj.total_simulations,
+            "progression": _state_obj_to_dict(state_obj.progression),
+            "progression_advanced": _state_obj_to_dict(state_obj.progression_advanced),
+            "self_state": _state_obj_to_dict(state_obj.self_state),
+            "goal_state": _state_obj_to_dict(state_obj.goal_state),
+            "world_state": _state_obj_to_dict(state_obj.world_state),
+            "curiosity_state": _state_obj_to_dict(state_obj.curiosity_state),
+            "motivation_state": _state_obj_to_dict(state_obj.motivation_state),
+            "reflection_output": _state_obj_to_dict(state_obj.reflection_output),
+            "autonomy_phase_reflective": state_obj.autonomy_phase_reflective,
+            "cognitive_maturity": _state_obj_to_dict(state_obj.cognitive_maturity),
+            "stability": _state_obj_to_dict(state_obj.stability),
+            "coherence": _state_obj_to_dict(state_obj.coherence),
+            "total_experiences": state_obj.total_experiences,
+            "validated_knowledge_count": state_obj.validated_knowledge_count,
+            "active_contradictions": state_obj.active_contradictions,
+            "knowledge_nodes": state_obj.knowledge_nodes,
+            "total_concepts_formed": state_obj.total_concepts_formed,
+            "concept_formation_state": _state_obj_to_dict(state_obj.concept_formation_state),
+            "reality_state": _state_obj_to_dict(state_obj.reality_state),
+            "neural_substrate": _state_obj_to_dict(state_obj.neural_substrate),
         },
         "web_scanner": lambda: {
             "scan_history": [
@@ -853,9 +927,24 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
         return None
 
 
+def _atomic_write(payload: str, path: str) -> None:
+    """Write ``payload`` atomically to ``path``.
+
+    The temporary file is unique per process so that multiple uvicorn
+    workers writing to the same state file never interleave; ``os.replace``
+    keeps the final swap atomic.
+    """
+    tmp = f"{path}.tmp.{os.getpid()}"
+    with open(tmp, "w") as f:
+        f.write(payload)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
 def _save_incremental(kwargs: dict) -> None:
     """Save only dirty modules by caching serialized JSON per module."""
-    global _last_full_save, _full_state_cache
+    global _last_full_save
 
     now = time.time()
     is_full_save = (
@@ -888,17 +977,12 @@ def _save_incremental(kwargs: dict) -> None:
 
         full_json = "{" + ",".join(parts) + "}"
 
-        if is_full_save:
-            tmp = SAVE_PATH + ".tmp"
-            with open(tmp, "w") as f:
-                f.write(full_json)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp, SAVE_PATH)
-            _cleanup_old_backups()
-            _last_full_save = now
-        else:
-            _full_state_cache = full_json
+        # Every incremental save is written durably to disk: the JSON is
+        # cheaply reassembled from the per-module cache, and relying on an
+        # in-memory cache would silently drop state on a crash.
+        _atomic_write(full_json, SAVE_PATH)
+        _cleanup_old_backups()
+        _last_full_save = now
 
     except Exception:
         log.exception("Incremental save failed")
@@ -1546,6 +1630,26 @@ def load_state(
             state.exploration_level = ss.get("exploration_level", 0.3)
             state.total_reasoning_ops = ss.get("total_reasoning_ops", 0)
             state.total_simulations = ss.get("total_simulations", 0)
+            state.progression = _state_obj_from_dict(ProgressionVector, ss.get("progression"), state.progression)
+            state.progression_advanced = _state_obj_from_dict(ProgressionVectorAdvanced, ss.get("progression_advanced"), state.progression_advanced)
+            state.self_state = _state_obj_from_dict(SelfState, ss.get("self_state"), state.self_state)
+            state.goal_state = _state_obj_from_dict(GoalRecord, ss.get("goal_state"), state.goal_state)
+            state.world_state = _state_obj_from_dict(WorldEntityState, ss.get("world_state"), state.world_state)
+            state.curiosity_state = _state_obj_from_dict(CuriosityState, ss.get("curiosity_state"), state.curiosity_state)
+            state.motivation_state = _state_obj_from_dict(MotivationState, ss.get("motivation_state"), state.motivation_state)
+            state.reflection_output = _state_obj_from_dict(ReflectionOutput, ss.get("reflection_output"), state.reflection_output)
+            state.autonomy_phase_reflective = ss.get("autonomy_phase_reflective", False)
+            state.cognitive_maturity = _state_obj_from_dict(CognitiveMaturity, ss.get("cognitive_maturity"), state.cognitive_maturity)
+            state.stability = _state_obj_from_dict(StabilityState, ss.get("stability"), state.stability)
+            state.coherence = _state_obj_from_dict(CoherenceState, ss.get("coherence"), state.coherence)
+            state.total_experiences = ss.get("total_experiences", 0)
+            state.validated_knowledge_count = ss.get("validated_knowledge_count", 0)
+            state.active_contradictions = ss.get("active_contradictions", 0)
+            state.knowledge_nodes = ss.get("knowledge_nodes", 0)
+            state.total_concepts_formed = ss.get("total_concepts_formed", 0)
+            state.concept_formation_state = _state_obj_from_dict(ConceptFormationState, ss.get("concept_formation_state"), state.concept_formation_state)
+            state.reality_state = _state_obj_from_dict(RealityState, ss.get("reality_state"), state.reality_state)
+            state.neural_substrate = _state_obj_from_dict(AEONNeuralState, ss.get("neural_substrate"), state.neural_substrate)
 
         ws = data.get("web_scanner", {})
         if "scan_history" in ws:

@@ -37,6 +37,11 @@ perception = PerceptionManager(
     event_bus=gs.event_bus,
     observatory=gs.observatory,
 )
+# Expose the manager to the API routes so /web/schedule can start the scan
+# loop on demand (the manager is boot-idle by design).
+from api.routes import _shared as _routes_shared
+
+_routes_shared.perception = perception
 
 RATE_LIMIT = 60
 RATE_WINDOW = 60.0
@@ -50,10 +55,24 @@ _RESPONSE_CACHE_TTL = 2.0
 _RESPONSE_CACHE_MAX = 100
 
 
+def _cache_key(request: Request) -> str:
+    """Cache key = path + canonical query string.
+
+    GET endpoints are cached per-path by default; including the normalized
+    query string prevents different parameter sets from receiving stale
+    responses for a different URL (e.g. ``/peers?status=online``)."""
+    path = request.url.path
+    q = request.url.query
+    if not q:
+        return path
+    parts = sorted(q.split("&"))
+    return path + "?" + "&".join(parts)
+
+
 async def response_cache_middleware(request: Request, call_next):
     if request.method == "GET":
-        path = request.url.path
-        cached = _response_cache.get(path)
+        key = _cache_key(request)
+        cached = _response_cache.get(key)
         if cached and (time.time() - cached["time"]) < _RESPONSE_CACHE_TTL:
             metrics_collector.record_cache(True)
             return JSONResponse(content=cached["data"])
@@ -63,7 +82,7 @@ async def response_cache_middleware(request: Request, call_next):
     ):
         try:
             body = await response.json()
-            _response_cache[request.url.path] = {"data": body, "time": time.time()}
+            _response_cache[_cache_key(request)] = {"data": body, "time": time.time()}
             if len(_response_cache) > _RESPONSE_CACHE_MAX:
                 _response_cache.popitem(last=False)
         except Exception:
@@ -95,13 +114,12 @@ async def rate_limit_middleware(request: Request, call_next):
         ip = request.client.host if request.client else "unknown"
 
         if request.url.path.endswith("/reset"):
-            if reset_store.prune_and_count(ip, RESET_RATE_WINDOW) >= RESET_RATE_LIMIT:
+            if not reset_store.check_and_record(ip, RESET_RATE_WINDOW, RESET_RATE_LIMIT):
                 log.warning("Reset rate limit hit for %s", ip)
                 metrics_collector.record_reset()
                 return JSONResponse(status_code=429, content=make_error(
                     "rate_limit", "Reset limited to 3 per 5 minutes", component="main"
                 ).to_dict())
-            reset_store.record(ip)
 
         hits = _rate_hits[ip]
         cutoff = now - RATE_WINDOW
@@ -122,6 +140,7 @@ NO_AUTH_PATHS = {
     "/api/v1/auth/register",
     "/api/v1/stream/cognitive",
     "/api/v1/stream/state",
+    "/api/v1/stream/statistics",
     "/api/v1/accf/statistics",
 }
 
@@ -129,7 +148,11 @@ POWERUSER_ONLY_PATHS = {
     "/api/v1/reset",
     "/api/v1/web/scan",
     "/api/v1/web/schedule",
-    "/api/v1/web/config",
+    "/api/v1/web/stop",
+    "/api/v1/web/perception/start",
+    "/api/v1/web/perception/stop",
+    "/api/v1/web/sources",
+    "/api/v1/stream/inject",
     "/api/v1/dcf/start",
     "/api/v1/dcf/stop",
     "/api/v1/dcf/connect",
@@ -164,7 +187,7 @@ async def auth_middleware(request: Request, call_next):
             "Access-Control-Max-Age": "600",
         })
     path = request.url.path
-    if path in NO_AUTH_PATHS or path.startswith("/api/v1/stream/"):
+    if path in NO_AUTH_PATHS:
         return await call_next(request)
 
     auth_header = request.headers.get("Authorization", "")
@@ -208,28 +231,35 @@ async def periodic_save_loop():
         try:
             gs.persist()
         except Exception:
-            pass
+            log.exception("periodic_save_loop: persist failed")
+
+
+def _run_memory_consolidation() -> None:
+    if hasattr(gs, 'cmc') and gs.cmc:
+        gs.cmc.consolidate(min_importance=0.3)
+        gs.cmc.forget(threshold=0.15)
+        gs.cmc.decay_step()
+    if hasattr(gs, 'memory') and hasattr(gs.memory, 'ephemeral'):
+        to_consolidate = []
+        for item in gs.memory.ephemeral.items:
+            if item.confidence > 0.6 and item.access_count > 3:
+                to_consolidate.append(item)
+        for item in to_consolidate:
+            gs.memory.promote_to_consolidated(item.id)
+    if hasattr(gs, 'memory') and hasattr(gs.memory, 'semantic_consolidation'):
+        gs.memory.semantic_consolidation()
+    if hasattr(gs, 'conversation_learning') and gs.conversation_learning:
+        gs.conversation_learning.consolidate_knowledge()
 
 
 async def memory_consolidation_loop():
+    loop = asyncio.get_running_loop()
     while True:
         await asyncio.sleep(300)
         try:
-            if hasattr(gs, 'cmc') and gs.cmc:
-                gs.cmc.consolidate(min_importance=0.3)
-                gs.cmc.forget(threshold=0.15)
-                gs.cmc.decay_step()
-            if hasattr(gs, 'memory') and hasattr(gs.memory, 'ephemeral'):
-                to_consolidate = []
-                for item in gs.memory.ephemeral.items:
-                    if item.confidence > 0.6 and item.access_count > 3:
-                        to_consolidate.append(item)
-                for item in to_consolidate:
-                    gs.memory.promote_to_consolidated(item.id)
-            if hasattr(gs, 'memory') and hasattr(gs.memory, 'semantic_consolidation'):
-                gs.memory.semantic_consolidation()
-            if hasattr(gs, 'conversation_learning') and gs.conversation_learning:
-                gs.conversation_learning.consolidate_knowledge()
+            # Consolidation is CPU-bound: run it off the event loop so it
+            # never stalls request handling.
+            await loop.run_in_executor(None, _run_memory_consolidation)
         except Exception:
             log.exception("Memory consolidation cycle failed")
 
@@ -313,7 +343,8 @@ async def lifespan(app: FastAPI):
                 truth_engine=gs.truth_engine,
             )
             engine.load_state()
-            log.info("DCF engine initialized (start via API as poweruser)")
+            await engine.start()
+            log.info("DCF engine started (aeon_id=%s)", dcf_cfg.aeon_id or f"aeon_{os.uname().nodename}")
     except Exception:
         log.warning("DCF engine not available or disabled — skipping")
 
@@ -443,6 +474,13 @@ async def system_process_info():
 
 
 app.include_router(router, prefix="/api/v1")
+
+# Wire-level DCF listener: peers POST to the bare ``/dcf/message`` path
+# (see DCF NetworkManager._peer_url), so expose it without the /api/v1
+# prefix as well.
+from api.routes.dcf import message_router as dcf_message_wire_router
+
+app.include_router(dcf_message_wire_router)
 
 
 if __name__ == "__main__":

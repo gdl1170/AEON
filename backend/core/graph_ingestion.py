@@ -164,7 +164,7 @@ def safe_add_edge(
     if tgt_id is None:
         return None
     weight = confidence
-    edge_id = kg.add_edge(
+    return kg.add_edge(
         source_id=src_id,
         target_id=tgt_id,
         relation_type=canonical,
@@ -177,7 +177,6 @@ def safe_add_edge(
         rules=rules,
         sources=[provenance.to_dict()] if provenance is not None else None,
     )
-    return edge_id
 
 
 def safe_add_fact(

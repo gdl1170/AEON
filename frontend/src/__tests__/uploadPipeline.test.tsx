@@ -89,6 +89,9 @@ describe("stages and outcome", () => {
   });
 });
 
+// the 5 s wait in upload() needs a test limit above the default 5 s, or it can never be used
+jest.setTimeout(15000);
+
 describe("FileUploader", () => {
   const mockFetch = jest.fn();
   const json = (data: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(data), { status }));

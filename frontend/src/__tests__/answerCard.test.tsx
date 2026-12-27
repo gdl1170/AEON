@@ -280,6 +280,8 @@ describe("chat", () => {
   });
 
   it("an abstention shows no evidence", async () => {
+    // the message shows the time: at 6:15 it would look like the 15 pieces of evidence
+    const clock = jest.spyOn(Date.prototype, "toLocaleTimeString").mockReturnValue("06:00 PM");
     mockBackend({
       answer: "Non lo so.", confidence: 0.14, response_mode: "no_knowledge", cre_response_id: "abc",
       structured_answer: { evidence: Array(15).fill({ content: "estratto a caso" }) },
@@ -288,6 +290,7 @@ describe("chat", () => {
     expect(screen.queryByText(/15/)).toBeNull();
     expect(screen.queryByText(/file:bio\.pdf/)).toBeNull();
     expect(screen.getByTestId("knowledge-state").textContent).toMatch(/incomplet/i);
+    clock.mockRestore();
   });
 
   it("states that modes change presentation and persists the choice", async () => {

@@ -109,8 +109,9 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build backend image
-        uses: docker/bake-action@v4
+        uses: docker/bake-action@v7
         with:
+          source: .
           files: docker-compose.yml
           set: |
             *.cache-from=type=gha

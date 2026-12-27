@@ -69,10 +69,14 @@ interface SavedUploadState {
 // but not a page reload. This module variable tells the two apart.
 let uploadInFlight = false;
 
+let registryReads = 0;
+
 async function readRegistry(): Promise<Record<string, unknown> | null> {
   try {
-    // The query string defeats the client's short GET cache: both readings must be fresh.
-    const res = await api(`/api/v1/knowledge/what-i-learned?at=${Date.now()}`);
+    // The query string defeats the client's short GET cache: both readings must be fresh,
+    // also when they fall in the same millisecond.
+    registryReads += 1;
+    const res = await api(`/api/v1/knowledge/what-i-learned?at=${Date.now()}-${registryReads}`);
     return res.ok ? await res.json() : null;
   } catch {
     return null;

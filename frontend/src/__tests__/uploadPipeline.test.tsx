@@ -89,9 +89,6 @@ describe("stages and outcome", () => {
   });
 });
 
-// the 5 s wait in upload() needs a test limit above the default 5 s, or it can never be used
-jest.setTimeout(15000);
-
 describe("FileUploader", () => {
   const mockFetch = jest.fn();
   const json = (data: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(data), { status }));
@@ -143,6 +140,16 @@ describe("FileUploader", () => {
     const totals = await upload();
     expect(totals).toMatchObject({ submitted: 4, validated: 3, rejected: 1, consolidatedRelations: 2 });
     expect(screen.getByText("Apprese 2 nuove relazioni.")).toBeTruthy();
+  });
+
+  it("reads the graph twice even within the same millisecond", async () => {
+    const now = jest.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
+    route(OK_FILE, { ...REGISTRY_BEFORE, archi_consolidati: 9 });
+    try {
+      expect((await upload()).consolidatedRelations).toBe(2);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it("shows a refused upload as a failure", async () => {

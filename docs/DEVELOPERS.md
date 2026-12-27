@@ -242,8 +242,10 @@ I comandi seguenti si lanciano da `backend/`. Un modulo:
 Tutta la suite, cinque moduli alla volta:
 
 ```bash
-find tests -name 'test_*.py' | xargs -P5 -n1 .venv/bin/python3 -m pytest -p no:randomly -o addopts='' -q
+JOBS=5 PYTHON=.venv/bin/python3 scripts/run_tests.sh
 ```
+
+È lo stesso comando dei controlli di GitHub. Lì lo stato salvato di AEON non c'è, quindi i test elencati in `tests/saved_state.py` vengono saltati.
 
 Benchmark, su un nodo isolato:
 

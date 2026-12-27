@@ -345,6 +345,15 @@ def live_canonical_enabled() -> bool:
 
 
 def pytest_collection_modifyitems(config, items):
+    from tests.saved_state import cannot_run_on_ci
+
+    where = {
+        "ci": os.environ.get("CI") == "true",
+        "state_exists": os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "state.json")),
+    }
+    for item in items:
+        if cannot_run_on_ci(item.nodeid, **where):
+            item.add_marker(pytest.mark.skip(reason="needs the owner's saved state, which is not published"))
     if live_canonical_enabled():
         return
     skip = pytest.mark.skip(

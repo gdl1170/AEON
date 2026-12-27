@@ -21,6 +21,7 @@ jobs:
   # ── Backend ──────────────────────────────────────────────────────────────
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: backend
@@ -50,13 +51,20 @@ jobs:
       - name: Type check
         run: python -c "import py_compile; import os; [py_compile.compile(os.path.join(dp, f), doraise=True) for dp, dn, fn in os.walk('.') for f in fn if f.endswith('.py') and 'venv' not in dp]"
 
+      - name: Cache the encoder model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('backend/requirements.txt') }}
+
+      # python -m puts backend/ on the path; one process per module (see the script)
       - name: Test with pytest
-        run: pytest tests/ -v
+        run: scripts/run_tests.sh
         env:
           AEON_LOG_LEVEL: ERROR
 
       - name: S10 invariants contract (100% coverage)
-        run: pytest tests/test_s10_invariants_ci.py -p no:randomly --cov=core.invariants_contract --cov-report=term-missing --cov-fail-under=100
+        run: python -m pytest tests/test_s10_invariants_ci.py -p no:randomly --cov=core.invariants_contract --cov-report=term-missing --cov-fail-under=100
         env:
           AEON_LOG_LEVEL: ERROR
 

@@ -93,7 +93,7 @@ Con l'interruttore acceso cambiano anche tre cose nelle risposte: la frase di un
 
 | Risorsa | Licenza | Peso | Perché non è stata inclusa |
 |---|---|---|---|
-| [spaCy](https://pypi.org/project/spaCy/), [modello italiano](https://huggingface.co/spacy/it_core_news_sm) | MIT; modello **CC BY-NC-SA 3.0** | 67 MB più il modello | Il modello italiano vieta l'uso commerciale: incompatibile con la licenza GPLv3 di AEON |
+| [spaCy](https://pypi.org/project/spaCy/), [modello italiano](https://huggingface.co/spacy/it_core_news_sm) | MIT; modello **CC BY-NC-SA 3.0** | 67 MB più il modello | Il modello italiano vieta l'uso commerciale: incompatibile con la licenza AGPLv3 di AEON |
 | [spaCy, modello inglese](https://huggingface.co/spacy/en_core_web_sm) | MIT | 67 MB più il modello | Da solo non copre l'italiano |
 | [Stanza](https://huggingface.co/stanfordnlp/stanza-it) | Apache 2.0 | modelli da scaricare | I modelli vanno scaricati a parte: candidato per il futuro |
 | [Morph-it!](https://www.aclweb.org/aclwiki/Resources_for_Italian) | CC BY-SA 2.0 / LGPL | 504.906 forme | La via più utile per ampliare il dizionario italiano |

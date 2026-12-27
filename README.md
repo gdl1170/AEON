@@ -4,7 +4,7 @@
 
 # AEON — Adaptive Evolutionary Ontological Network
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20windows-lightgrey)
 ![Backend](https://img.shields.io/badge/backend-Python%203.14-%233776AB)
 ![Frontend](https://img.shields.io/badge/frontend-Next.js%2014-%23000)

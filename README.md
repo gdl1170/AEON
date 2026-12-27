@@ -264,4 +264,4 @@ Main endpoints: `GET /health`, `POST /api/v1/ask`, `GET /api/v1/state`,
 
 ## License
 
-[GNU General Public License v3.0](LICENSE)
+[GNU Affero General Public License v3.0](LICENSE)

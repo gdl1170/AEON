@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List
 
 import numpy as np
 
 from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
-from models.state import KnowledgeStatus, KnowledgeNode, TruthValue
+from models.state import KnowledgeNode, KnowledgeStatus, TruthValue
 
 
 class KnowledgeValidationEngine:

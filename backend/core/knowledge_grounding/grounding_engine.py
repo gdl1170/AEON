@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 from core.utils import safe_confidence
+
 from .answer_type_validator import AnswerTypeValidator
 from .coherence_checker import CoherenceChecker
 from .confidence_gate import ConfidenceGate
 from .models import (
-    AnswerType,
     AnswerTypeValidation,
     CoherenceVerdict,
     GroundedItem,
@@ -69,8 +69,8 @@ class GroundingEngine:
         keywords = self._extract_keywords(query)
 
         for item in items:
-            content = getattr(item, 'content', '') or ''
-            source = getattr(item, 'source', '') or ''
+            _content = getattr(item, 'content', '') or ''
+            _source = getattr(item, 'source', '') or ''
 
             # 2a. Relevance score
             relevance = self._relevance_filter.score(

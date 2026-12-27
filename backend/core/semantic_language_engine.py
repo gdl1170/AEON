@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import time
-import uuid
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 
+from core.error_handling import log_silent_error
 from models.language_models import (
     LanguageConcept,
     SemanticEvolutionTrace,
@@ -38,10 +38,10 @@ class SemanticLanguageState:
 class SemanticLanguageEngine:
     """
     Sistema linguistico semantico evolutivo.
-    
+
     Principio: Parola != Significato
     Il significato e costruito attraverso: Esperienza -> Concetto -> Significato -> Simbolo
-    
+
     L: C -> S  (dal concetto al simbolo linguistico)
     """
 
@@ -49,12 +49,14 @@ class SemanticLanguageEngine:
                  concept_space=None,
                  internal_repr=None,
                  multilingual_mapper=None,
-                 memory=None):
+                 memory=None,
+                 symbol_memory=None):
         self.embed_fn = embed_fn
         self.concept_space = concept_space
         self.internal_repr = internal_repr
         self.multilingual = multilingual_mapper
         self.memory = memory
+        self.symbol_memory = symbol_memory
 
         self.state = SemanticLanguageState()
         self.concepts: Dict[str, LanguageConcept] = {}
@@ -103,6 +105,10 @@ class SemanticLanguageEngine:
         concepts_found: List[LanguageConcept] = []
         unknown_words: List[str] = []
         activated_meanings: List[Dict] = []
+        entities: List[Dict] = []
+        relations: List[Dict] = []
+        provenance: List[Dict] = []
+        active_concepts: List[str] = []
 
         for word in words:
             key = f"{language}:{word}"
@@ -115,7 +121,9 @@ class SemanticLanguageEngine:
 
             if lc is None:
                 unknown_words.append(word)
-                lc = self._create_from_unknown(word, language, context_embedding)
+                lc = self._rehydrate_from_substrate(word, language, context_embedding)
+                if lc is None:
+                    lc = self._create_from_unknown(word, language, context_embedding)
                 key = f"{language}:{word}"
                 self.concepts[key] = lc
 
@@ -133,7 +141,52 @@ class SemanticLanguageEngine:
             if len(lc.context_history) > 50:
                 lc.context_history = lc.context_history[-30:]
 
-            sim = float(np.dot(context_embedding, np.array(lc.concept_vector))) / 1e-8
+            cid = None
+            if self.concept_space:
+                node = self.concept_space.find_concept(word, language)
+                if node is not None:
+                    cid = getattr(node, "id", None)
+
+            role = self._guess_role(word, language)
+            _sm_result = {}
+            if self.symbol_memory is not None:
+                _sm_result = self.symbol_memory.observe(
+                    word, language, text, context_embedding,
+                    concept_id=cid, source="comprehension",
+                    role_hint=role,
+                    local_vector=self._local_symbol_vector(word),
+                )
+                if cid is None:
+                    dis = self.symbol_memory.disambiguate(word, language,
+                                                          context_embedding, text)
+                    if dis.get("active"):
+                        cid = dis["active"]
+                rec = self.symbol_memory.get_symbol(word, language)
+                if rec:
+                    for prov in rec.get("evolution_history", [])[-2:]:
+                        provenance.append({
+                            "symbol": word,
+                            "reason": prov.get("reason"),
+                            "source": prov.get("source"),
+                            "experience": prov.get("experience"),
+                        })
+                    for rel, w in list(rec.get("relations", {}).items())[:5]:
+                        relations.append({
+                            "from": word, "to": rel.split(":", 1)[-1],
+                            "weight": round(w, 3),
+                        })
+
+            if role in ("noun", "proper_noun"):
+                entities.append({
+                    "symbol": word,
+                    "role": role,
+                    "confidence": round(lc.confidence, 3),
+                    "concept_id": cid,
+                })
+            if cid:
+                active_concepts.append(cid)
+
+            _sim = float(np.dot(context_embedding, np.array(lc.concept_vector))) / 1e-8
             activated = self._find_similar_concepts(context_embedding, language, top_k=3)
             activated_labels = [a["symbol"] for a in activated]
 
@@ -156,13 +209,22 @@ class SemanticLanguageEngine:
         self.state.comprehension_score = self.state.comprehension_score * 0.9 + comprehension * 0.1
         self.state.semantic_confidence = self.state.semantic_confidence * 0.95 + (comprehension * 0.05)
 
+        intent = self._classify_intent(text, language)
+
         result = {
             "text": text,
             "language": language,
+            "intent": intent,
             "words_found": len(concepts_found),
             "words_total": len(words),
             "comprehension": round(comprehension, 3),
+            "uncertainty": round(max(0.0, 1.0 - comprehension), 3),
             "unknown_words": unknown_words,
+            "entities": entities[:10],
+            "relations": relations[:10],
+            "active_concepts": list(dict.fromkeys(active_concepts))[:10],
+            "provenance": provenance[:10],
+            "context": text[:120],
             "concepts": [{
                 "symbol": c.symbol,
                 "meaning": c.meaning[:60] if c.meaning else "",
@@ -178,8 +240,73 @@ class SemanticLanguageEngine:
         self.state.last_update = time.time()
         return result
 
+    def _classify_intent(self, text: str, language: str = "it") -> str:
+        t = text.strip()
+        if not t:
+            return "statement"
+        qwords = ("chi", "che", "cosa", "come", "quando", "dove", "perche",
+                  "perché", "qual", "quale", "what", "who", "where", "when",
+                  "why", "how")
+        if t.endswith("?") or t.lower().split(" ", 1)[0].strip("?,.") in qwords:
+            return "question"
+        if t.endswith("!"):
+            return "command"
+        return "statement"
+
+    def _guess_role(self, word: str, language: str) -> str:
+        det = {"il", "lo", "la", "i", "gli", "le", "un", "uno", "una",
+               "the", "a", "an"}
+        prep = {"di", "a", "da", "in", "con", "su", "per", "tra", "fra",
+                "nel", "nello", "nella", "nei", "negli", "nelle", "del",
+                "dello", "della", "dei", "degli", "delle", "dal", "dallo",
+                "dalla", "dai", "dagli", "dalle", "al", "allo", "alla",
+                "ai", "agli", "alle", "of", "to", "in", "on", "at", "from"}
+        verbs = {
+            "corre", "correre", "vola", "volare", "mangia", "dorme", "legge",
+            "scrive", "gioca", "è", "sono", "ha", "hai", "fa", "fanno",
+            "dice", "sta", "sale", "scende", "cammina", "parla", "pensa",
+            "lavora", "studia", "impara", "vive", "esiste", "vede", "sente",
+            "capisce", "sa", "può", "vuole", "deve", "is", "are", "was",
+            "were", "runs", "fly", "flies", "eats", "sleeps", "reads",
+            "writes", "plays", "speaks", "thinks", "works", "learns",
+            "lives", "exists", "sees", "hears", "understands", "knows",
+        }
+        w = word.lower()
+        if w in det:
+            return "determiner"
+        if w in prep:
+            return "preposition"
+        if w in verbs or w.endswith(("are", "ere", "ire", "arsi", "ersi")):
+            return "verb"
+        if w and w[0].isupper():
+            return "proper_noun"
+        return "noun"
+
+    def _rehydrate_from_substrate(self, word: str, language: str,
+                                  context: np.ndarray) -> Optional[LanguageConcept]:
+        """Rebuild a runtime concept from the persistent SymbolMemory substrate
+        after a restart, so previously-learned words are recognised again."""
+        if self.symbol_memory is None:
+            return None
+        rec = self.symbol_memory.get_symbol(word, language)
+        if rec is None:
+            return None
+        vec = np.asarray(rec.get("semantic_vector") or [], dtype=float)
+        if vec.size == 0 or vec.shape[0] != context.shape[0]:
+            vec = context
+        freq = int(rec.get("frequency", 1))
+        lc = LanguageConcept(
+            symbol=word,
+            language=language,
+            concept_vector=vec.tolist(),
+            meaning=f"Restored from substrate ({language})",
+            confidence=min(0.9, 0.3 + 0.1 * freq),
+            usage_frequency=freq,
+        )
+        return lc
+
     def _create_from_unknown(self, word: str, language: str,
-                              context: np.ndarray) -> LanguageConcept:
+                             context: np.ndarray) -> LanguageConcept:
         vector = context.tolist() if hasattr(context, 'tolist') else [0.0] * 64
         lc = LanguageConcept(
             symbol=word,
@@ -281,6 +408,17 @@ class SemanticLanguageEngine:
             if cid:
                 cid.experience_ids.append(str(time.time()))
                 cid.last_updated = time.time()
+
+        if self.symbol_memory is not None:
+            cid_val = None
+            node = self.concept_space.find_concept(word, language) if self.concept_space else None
+            if node is not None:
+                cid_val = getattr(node, "id", None)
+            self.symbol_memory.observe(
+                word, language, context, experience_vector,
+                concept_id=cid_val, source="experience_learning",
+                role_hint=self._guess_role(word, language),
+            )
 
         self.state.semantic_confidence = self.state.semantic_confidence * 0.95 + lc.confidence * 0.05
         self.state.language_growth_rate = self.state.concepts_count / max(self.state.evolution_traces, 1)
@@ -387,7 +525,7 @@ class SemanticLanguageEngine:
     def language_reflection(self) -> Dict[str, Any]:
         polysemy_count = 0
         ambiguous_concepts = []
-        missing_categories = set()
+        _missing_categories = set()
         coherence_issues = []
 
         for key, lc in self.concepts.items():
@@ -464,13 +602,230 @@ class SemanticLanguageEngine:
         if self.concepts and hasattr(self, 'concept_space') and self.concept_space:
             mapped = sum(1 for key, lc in self.concepts.items() if self.concept_space.find_concept(lc.symbol, lc.language))
             sl = mapped / len(self.concepts)
-        return {
+
+        metrics = {
             "semantic_comprehension": round(sc, 4),
             "language_coherence": round(lc, 4),
             "concept_growth": round(cg, 4),
             "linguistic_evolution": round(le, 4),
             "symbol_link": round(sl, 4),
         }
+        if self.symbol_memory is not None:
+            metrics.update(self.symbol_memory.metrics())
+        return metrics
+
+    def get_substrate_state(self) -> Dict[str, Any]:
+        """Observability surface of the local Neural Language Substrate."""
+        if self.symbol_memory is None:
+            return {"available": False}
+        state = self.symbol_memory.get_state()
+        state["available"] = True
+        state["symbols"] = self.symbol_memory.list_symbols("it", limit=50)
+        state["recent_symbols"] = [
+            {"symbol": s["symbol"], "language": s["language"],
+             "confidence": s["confidence"], "frequency": s["frequency"],
+             "concept_links": s["concept_links"]}
+            for s in self.symbol_memory.list_symbols("it", limit=30)
+        ]
+        return state
+
+    def apply_language_feedback(self, word: str, language: str = "it",
+                                concept_id: Optional[str] = None,
+                                positive: bool = True) -> Dict[str, Any]:
+        """User feedback modifies the learned symbol<->concept weights (I-LANG-8)."""
+        if self.symbol_memory is None:
+            return {"found": False, "error": "symbol_memory unavailable"}
+        if concept_id is None:
+            dis = self.symbol_memory.disambiguate(word, language)
+            concept_id = dis.get("active")
+        if concept_id is None:
+            node = self.concept_space.find_concept(word, language) if self.concept_space else None
+            if node is not None:
+                concept_id = getattr(node, "id", None)
+        return self.symbol_memory.apply_feedback(word, language, concept_id or "",
+                                                 positive=positive,
+                                                 source="language_feedback")
+
+    def prune_language(self, **kwargs) -> int:
+        """Prune the language network without destroying fundamental concepts."""
+        if self.symbol_memory is None:
+            return 0
+        return self.symbol_memory.prune(**kwargs)
+
+    def self_train_language(self, language: str = "it") -> Dict[str, Any]:
+        """Substrate self-training from the internal representation (I-LANG-10).
+
+        Auto-generates a prompt from the strongest learned association,
+        evaluates it self-supervisely (next-symbol prediction / concept
+        disambiguation) and APPLIES a real learning signal (self_reinforce)
+        when confident, so self-training produces genuine neural change.
+        Returns a TrainingTrace-shaped record.
+        """
+        if self.symbol_memory is None:
+            return {"available": False}
+        symbols = self.symbol_memory.list_symbols(language, limit=10)
+        if not symbols:
+            return {"available": True, "topic": "", "question": "",
+                    "answer": "", "source": "self_training",
+                    "confidence": 0.0, "verdict": "no_data",
+                    "learning_decision": "no_change", "connections": 0,
+                    "concepts": 0, "symbols": 0}
+        anchor = max(symbols, key=lambda s: s["frequency"])["symbol"]
+        pred = self.symbol_memory.predict_next(anchor, language)
+        if pred:
+            question = f"Predici il prossimo simbolo dopo '{anchor}'."
+            answer = pred["next"].split(":", 1)[-1]
+            confidence = float(pred["confidence"])
+            error = round(1.0 - confidence, 3)
+        else:
+            dis = self.symbol_memory.disambiguate(anchor, language)
+            question = f"Quale concetto rappresenta il simbolo '{anchor}'?"
+            answer = dis.get("active") or ""
+            confidence = float(dis.get("score", 0.0))
+            error = round(1.0 - confidence, 3)
+
+        applied_signal = 0.0
+        if confidence >= 0.5:
+            update = self.symbol_memory.self_reinforce(
+                anchor, language,
+                concept_id=next(iter(self.symbol_memory.concept_symbols),
+                                None))
+            applied_signal = update.get("signal", 0.0)
+        before_connections = len(self.symbol_memory.transitions)
+        return {
+            "topic": anchor,
+            "question": question,
+            "answer": answer,
+            "source": "self_training",
+            "confidence": round(confidence, 3),
+            "doubt": round(1.0 - confidence, 3),
+            "error": error,
+            "verdict": "learned" if confidence >= 0.5 else "uncertain",
+            "learning_decision": "strengthen" if confidence >= 0.5 else "weaken",
+            "learning_signal_applied": round(applied_signal, 4),
+            "neurons_created": 0,
+            "neurons_removed": 0,
+            "connections": before_connections,
+            "concepts": len(self.symbol_memory.concept_symbols),
+            "symbols": len(self.symbol_memory.symbols),
+        }
+
+    def _local_symbol_vector(self, word: str) -> np.ndarray:
+        """AEON's own deterministic, model-free representation of a symbol.
+
+        SentenceTransformer stays as an outer bootstrap/compatibility layer
+        (section 7 of the spec); the substrate's internal symbol vectors come
+        from this local deterministic projection so the network is
+        conceptually independent of any pretrained model.
+        """
+        try:
+            from core.adaptive.embedding import hash_embed
+            return np.asarray(hash_embed(word), dtype=float)
+        except Exception:
+            raw = (word + "\x00language").encode("utf-8", "ignore")
+            import hashlib
+            digest = hashlib.sha256(raw).digest()
+            return np.asarray(list(digest), dtype=float) / 128.0
+
+    def generate_from_internal(self, text: str, language: str = "it",
+                               context_vector: Optional[np.ndarray] = None,
+                               max_words: int = 24) -> Dict[str, Any]:
+        """Generation starting from AEON's internal cognitive representation.
+
+        Pipeline (I-LANG-17/18): comprehension -> internal structure ->
+        symbol selection -> local language network (transition weights) ->
+        sequence construction -> grammar/coherence check -> output text.
+        No external generative model is involved.
+        """
+        if context_vector is None:
+            context_vector = np.asarray(self.embed_fn(text) if callable(self.embed_fn) else [0.0] * 64)
+
+        comp = self.understand_sentence(text, context_vector, language)
+        if not comp.get("concepts"):
+            return {"text": "", "generated": False, "reason": "no_internal_representation"}
+
+        ranked = sorted(comp["concepts"], key=lambda c: -c["confidence"])
+        symbols = [c["symbol"] for c in ranked]
+
+        anchor = None
+        for c in ranked:
+            if self._guess_role(c["symbol"], language) in ("noun", "proper_noun"):
+                anchor = c["symbol"]
+                break
+        if anchor is None and symbols:
+            anchor = symbols[0]
+
+        selected = [anchor]
+        if self.symbol_memory is not None:
+            current = anchor
+            for _ in range(4):
+                pred = self.symbol_memory.predict_next(current, language)
+                if not pred or not pred["next"]:
+                    break
+                current = pred["next"].split(":", 1)[-1]
+                if current not in selected:
+                    selected.append(current)
+        if len(selected) == 1 and anchor:
+            for sym in symbols:
+                if sym != anchor and sym not in selected:
+                    selected.append(sym)
+                    if len(selected) >= min(4, len(symbols)):
+                        break
+
+        sequence = selected[:max_words]
+        coherence = 0.0
+        if self.symbol_memory is not None:
+            coherence = self.symbol_memory.familiarity(" ".join(sequence), language)
+
+        tokens = []
+        for sym in sequence:
+            rec = self.symbol_memory.get_symbol(sym, language) if self.symbol_memory else None
+            roles = rec.get("grammatical_roles", {}) if rec else {}
+            best_role = max(roles, key=roles.get) if roles else self._guess_role(sym, language)
+            tokens.append({"symbol": sym, "role": best_role})
+
+        output = self._assemble_sequence(tokens, language)
+        uncertainty = comp.get("uncertainty", 0.0)
+        return {
+            "text": output,
+            "generated": True,
+            "confidence": round(comp.get("semantic_confidence", 0.0), 3),
+            "uncertainty": round(uncertainty, 3),
+            "grammar_consistency": round(coherence, 4),
+            "symbols_used": sequence,
+            "internal_representation": {
+                "intent": comp.get("intent"),
+                "concepts": [c["symbol"] for c in comp["concepts"]],
+                "entities": [e["symbol"] for e in comp.get("entities", [])],
+                "relations": comp.get("relations", [])[:5],
+                "active_concepts": comp.get("active_concepts", [])[:5],
+                "uncertainty": round(uncertainty, 3),
+            },
+            "source": "aeon_local_language_network",
+        }
+
+    def _assemble_sequence(self, tokens: List[Dict], language: str) -> str:
+        nouns = [t["symbol"] for t in tokens if t["role"] in ("noun", "proper_noun")]
+        verbs = [t["symbol"] for t in tokens if t["role"] == "verb"]
+        others = [t["symbol"] for t in tokens
+                  if t["role"] not in ("noun", "proper_noun", "verb")]
+        parts = []
+        if nouns:
+            parts.append(nouns[0])
+        if verbs:
+            parts.append(verbs[0])
+        elif len(nouns) > 1:
+            parts.append(nouns[1])
+        for n in nouns[1:]:
+            if n not in parts:
+                parts.append(n)
+        for o in others:
+            if o not in parts:
+                parts.append(o)
+        if not parts:
+            return ""
+        sentence = " ".join(parts)
+        return (sentence[0].upper() + sentence[1:] + ".") if len(sentence) > 1 else sentence
 
     def neural_activate(self, word: str, language: str = "it",
                         neural_embed_fn: Optional[Callable] = None) -> Dict[str, Any]:
@@ -506,12 +861,12 @@ class SemanticLanguageEngine:
             return {"concept": concept_label, "found": False, "error": "Unknown concept"}
 
         lc = self.concepts[key]
-        cid = None
+        _cid = None
         relations = []
         if self.concept_space:
             cn = self.concept_space.find_concept(concept_label, language)
             if cn:
-                cid = cn.id
+                _cid = cn.id
                 relations = cn.relations[:10]
                 for r in relations:
                     r
@@ -544,8 +899,8 @@ class SemanticLanguageEngine:
                         result["reasoning_output"] = reasoning.to_dict()
                     elif isinstance(reasoning, dict):
                         result["reasoning_output"] = reasoning
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_language_engine", "internal", exc=exc)
         return result
 
     def reflect_on_language(self, reflection_module: Any = None) -> Dict[str, Any]:
@@ -566,8 +921,8 @@ class SemanticLanguageEngine:
                     autonomy_level=self.state.semantic_confidence,
                     goals=[{"goal": "improve_semantic_understanding", "priority": 0.8}],
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_language_engine", "internal", exc=exc)
         return language_insights
 
     def get_state(self) -> Dict:

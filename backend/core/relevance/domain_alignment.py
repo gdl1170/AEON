@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
+from core.error_handling import log_silent_error
 from core.relevance.models import AlignmentScore
 
 log = logging.getLogger("aeon")
@@ -17,6 +18,11 @@ _DOMAIN_KEYWORDS: Dict[str, List[str]] = {
         "solar", "orbit", "asteroid", "comet", "constellation", "telescope",
         "sun", "moon", "earth", "mars", "jupiter", "saturn", "venus", "mercury",
         "neptune", "uranus", "pluto",
+        # Keywords match whole words, so the inflected forms a domain text
+        # actually uses are part of the lexicon instead of being found by
+        # substring (the substring rule is what read "startup" as "star").
+        "stelle", "pianeti", "orbite", "orbitano", "galassie", "comete",
+        "asteroidi", "meteoriti", "costellazioni",
     ],
     "technology": [
         "computer", "software", "hardware", "algoritmo", "programmazione",
@@ -36,13 +42,6 @@ _DOMAIN_KEYWORDS: Dict[str, List[str]] = {
         "ragionamento automatico", "sistema esperto", "knowledge graph",
         "reti neurali artificiali", "perceptron", "backpropagation",
         "tensorflow", "pytorch", "rete neurale artificiale",
-    ],
-    "computer_science": [
-        "programmazione", "algoritmo", "struttura dati", "complessità",
-        "linguaggio", "compilatore", "sistema operativo",
-        "programming", "data structure", "complexity",
-        "language", "compiler", "operating system",
-        "socket programming", "sorting", "graph", "tree", "hash",
     ],
     "biology": [
         "dna", "rna", "cellula", "gene", "proteina", "organismo", "evoluzione",
@@ -109,6 +108,23 @@ _DOMAIN_ALIASES: Dict[str, str] = {
     "deep learning": "artificial_intelligence",
 }
 
+# Letters that make a domain keyword part of a longer word. Keywords are words,
+# not byte sequences: without this guard "startup" is astronomy ("star") and
+# "equipaggio" is technology ("ip").
+_WORD_CHARS = r"0-9a-zàèéìòù"
+_KEYWORD_PATTERNS: Dict[str, "re.Pattern[str]"] = {}
+
+
+def _keyword_in(keyword: str, text_lower: str) -> bool:
+    """True when ``keyword`` occurs in ``text_lower`` on word boundaries."""
+    pattern = _KEYWORD_PATTERNS.get(keyword)
+    if pattern is None:
+        pattern = re.compile(
+            rf"(?<![{_WORD_CHARS}]){re.escape(keyword)}(?![{_WORD_CHARS}])"
+        )
+        _KEYWORD_PATTERNS[keyword] = pattern
+    return pattern.search(text_lower) is not None
+
 
 class DomainAlignment:
     def __init__(self, ontology=None, knowledge_graph=None):
@@ -124,7 +140,7 @@ class DomainAlignment:
             score = 0.0
             matches = 0
             for kw in keywords:
-                if kw in text_lower:
+                if _keyword_in(kw, text_lower):
                     matches += 1
                     score += 1.0
             if matches > 0:
@@ -144,8 +160,8 @@ class DomainAlignment:
                 if ont_conf > best_score:
                     best_domain = str(ont_domain).lower()
                     best_score = ont_conf
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("domain_alignment", "internal", exc=exc)
 
         return best_domain, min(1.0, best_score)
 
@@ -192,7 +208,7 @@ class DomainAlignment:
         text_lower = text.lower()
         for domain, keywords in _DOMAIN_KEYWORDS.items():
             for kw in keywords:
-                if kw in text_lower:
+                if _keyword_in(kw, text_lower):
                     if domain not in domains:
                         domains.append(domain)
                     break

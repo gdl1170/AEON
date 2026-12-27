@@ -1,6 +1,21 @@
 import time
 
+import pytest
 from fastapi.testclient import TestClient
+
+
+@pytest.fixture(autouse=True)
+def isolated_save_path(tmp_path, monkeypatch):
+    """TD-001 isolation: never write the certified baseline.
+
+    test_persistence_roundtrip calls save_state()/load_state() on the real
+    get_state(); redirecting SAVE_PATH to a temp file keeps the certified
+    baseline (28a4dc2eadffd6f0) byte-exact across the whole suite."""
+    import core.persistence as persistence
+
+    monkeypatch.setattr(persistence, "SAVE_PATH", str(tmp_path / "state.json"))
+    monkeypatch.setattr(persistence, "_ASSET_DIR", str(tmp_path / "state_assets"))
+    yield
 
 
 def test_api_response_time():

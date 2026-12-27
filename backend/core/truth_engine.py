@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time
 from typing import Any, Dict, List, Optional, Set
 
 import numpy as np
@@ -107,7 +106,7 @@ class TruthEngine:
 
     def _beta_overlap(self, a: TruthValue, b: TruthValue) -> float:
         """Approximate overlap coefficient of two Beta distributions."""
-        m = min(a.mode, b.mode)
+        _m = min(a.mode, b.mode)
         diff = abs(a.probability - b.probability)
         combined_uncertainty = (a.uncertainty + b.uncertainty) / 2.0
         return max(0.0, 1.0 - diff * (2.0 - combined_uncertainty))

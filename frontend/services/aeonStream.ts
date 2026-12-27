@@ -1,4 +1,7 @@
 import { useCognitiveStore, CognitiveEvent } from "../stores/cognitiveStore";
+import { authedFetch } from "../lib/api";
+import { openLiveStream } from "../lib/liveStream";
+import { visibleInterval } from "../lib/polling";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -9,34 +12,22 @@ const INJECT_URL = `${API_BASE}/api/v1/stream/inject`;
 const POLL_INTERVAL = 5000;
 
 export class AeonSSEService {
-  private eventSource: EventSource | null = null;
+  private closeStream: (() => void) | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private statsTimer: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
-  private reconnectAttempts = 0;
-  private maxReconnectAttempts = 20;
 
   connect(): void {
-    if (this.destroyed) return;
+    // Idempotent: the hook's effect runs again on remount, and every extra
+    // stream takes one of the browser's six connections to this host.
+    if (this.destroyed || this.closeStream) return;
     this.startSSE();
     this.startPolling();
     this.startStatsPolling();
   }
 
   private startSSE(): void {
-    if (this.destroyed) return;
-    try {
-      this.eventSource = new EventSource(SSE_URL);
-    } catch {
-      return;
-    }
-
-    this.eventSource.onopen = () => {
-      useCognitiveStore.getState().setConnected(true);
-      this.reconnectAttempts = 0;
-    };
-
-    this.eventSource.onmessage = (event: MessageEvent) => {
+    this.closeStream = openLiveStream(SSE_URL, (event) => {
       try {
         const data = JSON.parse(event.data);
         if (data.type === "connected") return;
@@ -54,29 +45,14 @@ export class AeonSSEService {
       } catch {
         /* skip malformed */
       }
-    };
-
-    this.eventSource.onerror = () => {
-      useCognitiveStore.getState().setConnected(false);
-      this.eventSource?.close();
-      this.scheduleReconnect();
-    };
-  }
-
-  private scheduleReconnect(): void {
-    if (this.destroyed || this.reconnectAttempts >= this.maxReconnectAttempts) return;
-    this.reconnectAttempts++;
-    const delay = Math.min(1000 * Math.pow(1.5, this.reconnectAttempts), 15000);
-    setTimeout(() => {
-      if (!this.destroyed) this.startSSE();
-    }, delay);
+    }, (ok) => useCognitiveStore.getState().setConnected(ok));
   }
 
   private startPolling(): void {
     const poll = async () => {
       if (this.destroyed) return;
       try {
-        const res = await fetch(STATE_URL);
+        const res = await authedFetch(STATE_URL);
         if (!res.ok) return;
         const data = await res.json();
         useCognitiveStore.getState().setMetrics(data);
@@ -86,7 +62,7 @@ export class AeonSSEService {
       }
     };
     poll();
-    this.pollTimer = setInterval(poll, POLL_INTERVAL);
+    this.pollTimer = visibleInterval(poll, POLL_INTERVAL);
   }
 
   private startStatsPolling(): void {
@@ -94,20 +70,25 @@ export class AeonSSEService {
     const poll = async () => {
       if (this.destroyed) return;
       try {
-        const res = await fetch(STATS_URL);
+        const res = await authedFetch(STATS_URL);
         if (!res.ok) return;
         const data = await res.json();
         useCognitiveStore.getState().setEventBus(data);
+        // Corrispondenza valori: metrics.events non ha producer su /stream/state;
+        // la fonte live del contatore eventi è statistics.total_events.
+        if (typeof data?.total_events === "number") {
+          useCognitiveStore.getState().setMetrics({ events: data.total_events });
+        }
       } catch {
         /* offline */
       }
     };
-    this.statsTimer = setInterval(poll, 3000);
+    this.statsTimer = visibleInterval(poll, 3000);
   }
 
   async injectTestEvent(): Promise<boolean> {
     try {
-      const res = await fetch(INJECT_URL, { method: "POST" });
+      const res = await authedFetch(INJECT_URL, { method: "POST" });
       return res.ok;
     } catch {
       return false;
@@ -116,10 +97,8 @@ export class AeonSSEService {
 
   destroy(): void {
     this.destroyed = true;
-    if (this.eventSource) {
-      this.eventSource.close();
-      this.eventSource = null;
-    }
+    this.closeStream?.();
+    this.closeStream = null;
     if (this.pollTimer) {
       clearInterval(this.pollTimer);
       this.pollTimer = null;

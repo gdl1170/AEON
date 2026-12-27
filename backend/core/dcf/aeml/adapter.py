@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import json
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
 
-from core.dcf.aeml.models import AeonExport, AeonManifest, TargetSystem
+from core.dcf.aeml.models import AeonExport, TargetSystem
 
 log = logging.getLogger("aeon.aeml.adapter")
 

@@ -18,9 +18,9 @@ function PeerCard({ peer }: { peer: PeerDTO }) {
           <div className={`w-2 h-2 rounded-full ${statusColors[peer.status] || "bg-gray-500"}`} />
           <span className="text-sm font-medium text-white">{peer.aeon_id}</span>
         </div>
-        <span className="text-[10px] font-mono text-gray-500">{peer.protocol_version || "1.0"}</span>
+        <span className="text-2xs font-mono text-gray-500">{peer.protocol_version || "1.0"}</span>
       </div>
-      <div className="grid grid-cols-2 gap-1 text-[10px] font-mono text-gray-400">
+      <div className="grid grid-cols-2 gap-1 text-2xs font-mono text-gray-400">
         <span>{peer.ip_address}:{peer.port}</span>
         <span>{peer.hostname}</span>
         <span>Trust: {(peer.trust_score * 100).toFixed(0)}%</span>
@@ -34,7 +34,7 @@ function PeerCard({ peer }: { peer: PeerDTO }) {
           .sort(([, a], [, b]) => b - a)
           .slice(0, 5)
           .map(([k, v]) => (
-            <span key={k} className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-primary/10 text-primary/80 border border-primary/20">
+            <span key={k} className="px-1.5 py-0.5 rounded text-2xs font-mono bg-primary/10 text-primary/80 border border-primary/20">
               {k}:{(v * 100).toFixed(0)}%
             </span>
           ))}
@@ -83,7 +83,7 @@ export default function PeerDashboard() {
       </div>
 
       {loading["connect"] && (
-        <div className="text-[10px] text-primary/60 animate-pulse">Connecting...</div>
+        <div className="text-2xs text-primary/60 animate-pulse">Connecting...</div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -96,7 +96,7 @@ export default function PeerDashboard() {
         <div className="flex flex-col items-center justify-center py-12 text-gray-500">
           <div className="text-3xl mb-2">◉</div>
           <p className="text-xs">No peers found</p>
-          <p className="text-[10px] text-gray-600">Add peers via the Config tab</p>
+          <p className="text-2xs text-gray-600">Add peers via the Config tab</p>
         </div>
       )}
     </div>

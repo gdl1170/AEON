@@ -1,15 +1,18 @@
 from __future__ import annotations
 
 import logging
-from typing import List, Optional
+from typing import List
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from api.routes._shared import (
-    air, contradiction_objects, feedback_learner,
-    lil_interface, uncertainty_realizer,
+    air,
+    contradiction_objects,
+    feedback_learner,
+    lil_interface,
 )
+from core.auth import require_poweruser
 
 log = logging.getLogger("aeon")
 router = APIRouter()
@@ -61,21 +64,24 @@ class ContradictionRequest(BaseModel):
 
 
 @router.post("/lil/understand")
-async def lil_understand(request: UnderstandRequest):
+async def lil_understand(request: UnderstandRequest,
+                         _user: dict = Depends(require_poweruser)):
     if lil_interface is None:
         raise HTTPException(status_code=503, detail="LIL interface not bound")
     return lil_interface.understand(request.text, request.language)
 
 
 @router.post("/lil/respond")
-async def lil_respond(request: RespondRequest):
+async def lil_respond(request: RespondRequest,
+                      _user: dict = Depends(require_poweruser)):
     if lil_interface is None:
         raise HTTPException(status_code=503, detail="LIL interface not bound")
     return lil_interface.respond(request.text, request.language)
 
 
 @router.post("/lil/express")
-async def lil_express(request: ExpressRequest):
+async def lil_express(request: ExpressRequest,
+                      _user: dict = Depends(require_poweruser)):
     if lil_interface is None:
         raise HTTPException(status_code=503, detail="LIL interface not bound")
     from models.lil_models import CommunicationGoal
@@ -109,7 +115,8 @@ async def lil_express(request: ExpressRequest):
 
 
 @router.post("/lil/proposition")
-async def lil_proposition(request: PropositionRequest):
+async def lil_proposition(request: PropositionRequest,
+                          _user: dict = Depends(require_poweruser)):
     if air is None:
         raise HTTPException(status_code=503, detail="AIR engine not bound")
     prop = air.register_proposition(
@@ -134,7 +141,8 @@ async def lil_propositions(status: str = Query("", description="supported|hypoth
 
 
 @router.post("/lil/feedback")
-async def lil_feedback(request: FeedbackRequest):
+async def lil_feedback(request: FeedbackRequest,
+                       _user: dict = Depends(require_poweruser)):
     if feedback_learner is None:
         raise HTTPException(status_code=503, detail="Feedback learner not bound")
     from models.lil_models import LinguisticFeedbackType
@@ -156,7 +164,8 @@ async def lil_strategies(language: str = "it", limit: int = 10):
 
 
 @router.post("/lil/contradictions")
-async def lil_contradictions_create(request: ContradictionRequest):
+async def lil_contradictions_create(request: ContradictionRequest,
+                                    _user: dict = Depends(require_poweruser)):
     if contradiction_objects is None:
         raise HTTPException(status_code=503, detail="Contradiction engine not bound")
     return contradiction_objects.create_from_claims(
@@ -183,7 +192,8 @@ async def lil_contradictions_list(status: str = Query(""), contradiction_type: s
 
 
 @router.post("/lil/contradictions/explain")
-async def lil_contradiction_explain(contradiction_id: str = Query(...), language: str = "it"):
+async def lil_contradiction_explain(contradiction_id: str = Query(...), language: str = "it",
+                                    _user: dict = Depends(require_poweruser)):
     if contradiction_objects is None:
         raise HTTPException(status_code=503, detail="Contradiction engine not bound")
     explanation = contradiction_objects.explain(contradiction_id, language)
@@ -195,7 +205,8 @@ async def lil_contradiction_explain(contradiction_id: str = Query(...), language
 @router.post("/lil/contradictions/resolve")
 async def lil_contradiction_resolve(contradiction_id: str = Query(...),
                                     resolution_strategy: str = Query(""),
-                                    preferred_claim: str = Query("")):
+                                    preferred_claim: str = Query(""),
+                                    _user: dict = Depends(require_poweruser)):
     if contradiction_objects is None:
         raise HTTPException(status_code=503, detail="Contradiction engine not bound")
     ok = contradiction_objects.resolve(contradiction_id, resolution_strategy, preferred_claim)

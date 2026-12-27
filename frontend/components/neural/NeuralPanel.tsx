@@ -22,7 +22,7 @@ export function Panel({
           {icon && <span className="text-sm">{icon}</span>}
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-onglass truncate">{title}</h3>
-            {subtitle && <p className="text-[10px] text-gray-400 truncate">{subtitle}</p>}
+            {subtitle && <p className="text-2xs text-gray-400 truncate">{subtitle}</p>}
           </div>
         </div>
         {right}
@@ -45,7 +45,7 @@ export function Stat({
 }) {
   return (
     <div className="rounded-xl bg-subtle border border-subtle px-3 py-2.5 text-center">
-      <div className="text-[10px] text-gray-400 uppercase tracking-wider truncate">{label}</div>
+      <div className="text-2xs text-gray-400 uppercase tracking-wider truncate">{label}</div>
       <div className={`text-xl font-bold font-mono ${accent} truncate`}>
         {typeof value === "number" ? value.toLocaleString() : value}
         {unit && <span className="text-xs font-normal text-gray-400"> {unit}</span>}

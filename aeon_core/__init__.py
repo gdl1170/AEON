@@ -40,6 +40,8 @@ from .knowledge.knowledge_models import KnowledgeSourceExperience, SourceMetadat
 
 from . import import_engine
 
+from .core import AeonCore, create_default_core
+
 AEON = {
     "version": "1.2.0",
     "name": "Adaptive Evolutionary Ontological Network",

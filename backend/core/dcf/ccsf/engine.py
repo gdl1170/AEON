@@ -5,26 +5,32 @@ import json
 import logging
 import os
 import time
-from threading import Lock, Thread
+from threading import Lock
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from core.dcf.ccsf.config import CCSFConfig
-from core.dcf.ccsf.identity import PKIManager
-from core.dcf.ccsf.signing import SigningService
 from core.dcf.ccsf.anti_replay import AntiReplayProtection
 from core.dcf.ccsf.artifact_security import ArtifactSecurityPipeline
-from core.dcf.ccsf.trust import TrustEngine
-from core.dcf.ccsf.sandbox import SecuritySandbox
-from core.dcf.ccsf.threat import ThreatDetector
-from core.dcf.ccsf.ids import IntrusionDetectionSystem
 from core.dcf.ccsf.audit import AuditService
-from core.dcf.ccsf.policy import PolicyEnforcer
+from core.dcf.ccsf.config import CCSFConfig
+from core.dcf.ccsf.identity import PKIManager
+from core.dcf.ccsf.ids import IntrusionDetectionSystem
 from core.dcf.ccsf.models import (
-    CCSFIdentity, SecurityArtifact, ThreatEvent, IntrusionEvent,
-    TrustEvaluation, SandboxEntry, AuditEntry, AuditEventType,
-    ArtifactSecurityStatus, ThreatSeverity, ThreatStatus, SandboxStatus,
+    ArtifactSecurityStatus,
+    AuditEventType,
+    CCSFIdentity,
+    IntrusionEvent,
     IntrusionStatus,
+    SandboxEntry,
+    SecurityArtifact,
+    ThreatEvent,
+    ThreatStatus,
 )
+from core.dcf.ccsf.policy import PolicyEnforcer
+from core.dcf.ccsf.sandbox import SecuritySandbox
+from core.dcf.ccsf.signing import SigningService
+from core.dcf.ccsf.threat import ThreatDetector
+from core.dcf.ccsf.trust import TrustEngine
+from core.state_artifacts import write_state_artifact
 
 log = logging.getLogger("aeon.ccsf.engine")
 
@@ -208,9 +214,11 @@ class CognitiveSecurityEngine:
             "saved_at": time.time(),
         }
         try:
-            os.makedirs(os.path.dirname(filepath), exist_ok=True)
-            with open(filepath, "w") as f:
-                json.dump(state, f, indent=2)
+            outcome = write_state_artifact(filepath, state, indent=2, artifact="ccsf_state.json")
+            if not outcome.written:
+                log.warning("CCSF state write refused: %s (%s)",
+                            outcome.reason, outcome.path)
+                return False
             log.info("CCSF state saved to %s", filepath)
         except Exception as exc:
             log.error("Failed to save CCSF state: %s", exc)

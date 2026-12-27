@@ -7,17 +7,14 @@ Verifies that count queries respect:
 """
 
 import math
-import re
-from typing import Any, Dict, List, Optional
 
 import numpy as np
-import pytest
 
 from core.evolutionary_memory import KnowledgeItem
+from core.knowledge_acquisition_engine import authorized_write
 from core.query_normalizer import QueryNormalizer
 from core.utils import safe_confidence
-from models.query_intent import IntentType, IntentResult, NormalizedQuery, SemanticQueryPlan
-
+from models.query_intent import IntentResult, IntentType, SemanticQueryPlan
 
 # ── safe_confidence unit tests ──
 
@@ -246,22 +243,24 @@ class TestKnowledgeGraphCounting:
 
     def test_kg_with_typed_nodes(self):
         """KG with typed 'planet' nodes should return correct count."""
-        from core.cognitive_router import CognitiveRouter
-        from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
         import numpy as np
 
+        from core.cognitive_router import CognitiveRouter
+        from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
+
         kg = EnhancedKnowledgeGraph()
-        # Create the Solar System node
-        ss_id = kg.add_node("Sistema Solare", node_type="system",
-                            embedding=np.zeros(384), confidence=0.99)
-        # Add planet nodes
-        planet_names = ["Mercurio", "Venere", "Terra", "Marte",
-                        "Giove", "Saturno", "Urano", "Nettuno"]
-        for name in planet_names:
-            nid = kg.add_node(name, node_type="planet",
-                              embedding=np.zeros(384), confidence=0.95)
-            kg.add_edge(ss_id, nid, relation_type="contains",
-                        weight=1.0, confidence=0.95)
+        with authorized_write("knowledge_acquisition_engine"):
+            # Create the Solar System node
+            ss_id = kg.add_node("Sistema Solare", node_type="system",
+                                embedding=np.zeros(384), confidence=0.99)
+            # Add planet nodes
+            planet_names = ["Mercurio", "Venere", "Terra", "Marte",
+                            "Giove", "Saturno", "Urano", "Nettuno"]
+            for name in planet_names:
+                nid = kg.add_node(name, node_type="planet",
+                                  embedding=np.zeros(384), confidence=0.95)
+                kg.add_edge(ss_id, nid, relation_type="contains",
+                            weight=1.0, confidence=0.95)
 
         router = CognitiveRouter(knowledge_graph=kg)
         plan = SemanticQueryPlan(
@@ -285,8 +284,9 @@ class TestKnowledgeGraphCounting:
         from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 
         kg = EnhancedKnowledgeGraph()
-        kg.add_node("Sistema Solare", node_type="system",
-                    embedding=np.zeros(384))
+        with authorized_write("knowledge_acquisition_engine"):
+            kg.add_node("Sistema Solare", node_type="system",
+                        embedding=np.zeros(384))
         # No planet nodes
 
         router = CognitiveRouter(knowledge_graph=kg)
@@ -382,14 +382,15 @@ class TestCountPlanetsIntegration:
         from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 
         kg = EnhancedKnowledgeGraph()
-        ss_id = kg.add_node("Sistema Solare", node_type="system",
-                            embedding=np.zeros(384), confidence=0.99)
-        for name in ["Mercurio", "Venere", "Terra", "Marte",
-                      "Giove", "Saturno", "Urano", "Nettuno"]:
-            nid = kg.add_node(name, node_type="planet",
-                              embedding=np.zeros(384), confidence=0.95)
-            kg.add_edge(ss_id, nid, relation_type="contains",
-                        weight=1.0, confidence=0.95)
+        with authorized_write("knowledge_acquisition_engine"):
+            ss_id = kg.add_node("Sistema Solare", node_type="system",
+                                embedding=np.zeros(384), confidence=0.99)
+            for name in ["Mercurio", "Venere", "Terra", "Marte",
+                          "Giove", "Saturno", "Urano", "Nettuno"]:
+                nid = kg.add_node(name, node_type="planet",
+                                  embedding=np.zeros(384), confidence=0.95)
+                kg.add_edge(ss_id, nid, relation_type="contains",
+                            weight=1.0, confidence=0.95)
 
         router = CognitiveRouter(knowledge_graph=kg)
         plan = SemanticQueryPlan(
@@ -480,13 +481,14 @@ class TestCountElementsDifference:
         from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 
         kg = EnhancedKnowledgeGraph()
-        ss_id = kg.add_node("Sistema Solare", node_type="system",
-                            embedding=np.zeros(384))
-        for name in ["Mercurio", "Venere", "Terra", "Marte",
-                      "Giove", "Saturno", "Urano", "Nettuno"]:
-            nid = kg.add_node(name, node_type="planet",
-                              embedding=np.zeros(384))
-            kg.add_edge(ss_id, nid, relation_type="contains")
+        with authorized_write("knowledge_acquisition_engine"):
+            ss_id = kg.add_node("Sistema Solare", node_type="system",
+                                embedding=np.zeros(384))
+            for name in ["Mercurio", "Venere", "Terra", "Marte",
+                          "Giove", "Saturno", "Urano", "Nettuno"]:
+                nid = kg.add_node(name, node_type="planet",
+                                  embedding=np.zeros(384))
+                kg.add_edge(ss_id, nid, relation_type="contains")
 
         router = CognitiveRouter(knowledge_graph=kg)
 
@@ -536,12 +538,13 @@ class TestSatelliteCount:
         from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 
         kg = EnhancedKnowledgeGraph()
-        earth_id = kg.add_node("Terra", node_type="planet",
-                               embedding=np.zeros(384))
-        moon_id = kg.add_node("Luna", node_type="satellite",
-                              embedding=np.zeros(384))
-        kg.add_edge(earth_id, moon_id, relation_type="has_member",
-                    weight=1.0, confidence=0.99)
+        with authorized_write("knowledge_acquisition_engine"):
+            earth_id = kg.add_node("Terra", node_type="planet",
+                                   embedding=np.zeros(384))
+            moon_id = kg.add_node("Luna", node_type="satellite",
+                                  embedding=np.zeros(384))
+            kg.add_edge(earth_id, moon_id, relation_type="has_member",
+                        weight=1.0, confidence=0.99)
 
         router = CognitiveRouter(knowledge_graph=kg)
         plan = SemanticQueryPlan(
@@ -561,11 +564,12 @@ class TestSatelliteCount:
         from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 
         kg = EnhancedKnowledgeGraph()
-        earth_id = kg.add_node("Terra", node_type="planet",
-                               embedding=np.zeros(384))
-        moon_id = kg.add_node("Luna", node_type="satellite",
-                              embedding=np.zeros(384))
-        kg.add_edge(earth_id, moon_id, relation_type="has_member")
+        with authorized_write("knowledge_acquisition_engine"):
+            earth_id = kg.add_node("Terra", node_type="planet",
+                                   embedding=np.zeros(384))
+            moon_id = kg.add_node("Luna", node_type="satellite",
+                                  embedding=np.zeros(384))
+            kg.add_edge(earth_id, moon_id, relation_type="has_member")
 
         router = CognitiveRouter(knowledge_graph=kg)
         plan = SemanticQueryPlan(

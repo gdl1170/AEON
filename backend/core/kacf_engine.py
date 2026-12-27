@@ -4,21 +4,22 @@ import logging
 import re
 import time
 import uuid
-from typing import Any, Callable, Dict, List, Optional, Tuple, Set
-from collections import defaultdict
+from typing import Any, Callable, Dict, List, Optional, Set
 
 import numpy as np
 
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
+from core.error_handling import log_silent_error
 from core.evolutionary_memory import EvolutionaryMemory
 from core.experience_engine import ExperienceEngine
 from core.file_parser import FileParser
-from core.ontology_engine import OntologyEngine, RelationType, ConceptType
+from core.ontology_engine import ConceptType, OntologyEngine, RelationType
 from models.kacf_models import (
     KACFCapabilityProposal,
     KACFConcept,
     KACFExperienceRecord,
     KACFKnowledgeItem,
+    KACFKnowledgeStatus,
     KACFPipelineMetrics,
     KACFQualityMetrics,
     KACFReflectionReport,
@@ -28,10 +29,57 @@ from models.kacf_models import (
     KnowledgePhase,
     SourceType,
     ValidationStatus,
-    KACFKnowledgeStatus,
 )
 
 log = logging.getLogger("aeon.kacf")
+
+
+def _periodic_source_reprocessing() -> Dict[str, Any]:
+    """Scheduled Source Continuum driver (G6).
+
+    Part of the periodic cognitive maintenance cycle: evaluates the scheduled
+    trigger on the real Source Continuum and executes the highest-EIG
+    segments of sources marked REPROCESS_REQUIRED. Never raises; no-op when
+    the continuum is not wired. Bounded to keep the maintenance cycle cheap.
+    """
+    try:
+        from core.state_manager import get_state
+        state = get_state()
+        sc = getattr(state, "source_continuum", None)
+        if sc is None:
+            return {"wired": False}
+        if not sc.list_sources():
+            return {"wired": True, "sources": 0, "executed": []}
+        plan = sc.evaluate_triggers(
+            scheduled_interval=86400.0,
+            budget_units=4,
+        )
+        executed = []
+        for target in plan.get("plan", [])[:2]:
+            out = sc.reprocess(
+                target["source_id"],
+                unit_index=target.get("unit_index"),
+                max_units=2,
+                reason="scheduled_periodic",
+                trigger="scheduled",
+            )
+            executed.append({
+                "source_id": target["source_id"],
+                "segment_id": target.get("segment_id"),
+                "eig": round(float(target.get("eig", 0.0)), 4),
+                "reprocessed": out.get("units_processed", 0),
+                "knowledge_delta": out.get("knowledge_delta", 0),
+            })
+        if executed:
+            try:
+                state.persist()
+            except Exception:
+                log_silent_error("periodic source reprocess persist skipped")
+        return {"wired": True, "sources": len(sc.list_sources()),
+                "plan": len(plan.get("plan", [])), "executed": executed}
+    except Exception:
+        log_silent_error("periodic source reprocessing failed")
+        return {"wired": True, "error": "failed"}
 
 
 class KACFEngine:
@@ -606,12 +654,22 @@ class KACFEngine:
                         source="kacf_ontology",
                     )
                     if rel:
-                        from core.knowledge_facts import make_provenance
+                        # A similarity is not a sentence stating a relation: with
+                        # the acquisition engine wired it stays in the ontology.
                         if self._acquisition is not None:
-                            eid = self._acquisition.ingest_edge(
-                                getattr(src_node, "name", src_node.id),
-                                "associated_with",
-                                getattr(tgt_node, "name", tgt_node.id),
+                            created += 1
+                            continue
+                        from core.graph_ingestion import safe_add_edge
+                        from core.knowledge_acquisition_engine import authorized_write
+                        from core.knowledge_facts import make_provenance
+
+                        with authorized_write():
+                            eid = safe_add_edge(
+                                self._kg,
+                                source_label=getattr(src_node, "name", src_node.id),
+                                target_label=getattr(tgt_node, "name", tgt_node.id),
+                                predicate="associated_with",
+                                embed_fn=self._embed_fn,
                                 confidence=emb_sim * 0.9,
                                 source="kacf_ontology",
                                 kind="inference",
@@ -621,26 +679,6 @@ class KACFEngine:
                                     excerpt=f"Similarità embedding {emb_sim:.3f}",
                                 ),
                             )
-                        else:
-                            from core.graph_ingestion import safe_add_edge
-                            from core.knowledge_acquisition_engine import authorized_write
-
-                            with authorized_write():
-                                eid = safe_add_edge(
-                                    self._kg,
-                                    source_label=getattr(src_node, "name", src_node.id),
-                                    target_label=getattr(tgt_node, "name", tgt_node.id),
-                                    predicate="associated_with",
-                                    embed_fn=self._embed_fn,
-                                    confidence=emb_sim * 0.9,
-                                    source="kacf_ontology",
-                                    kind="inference",
-                                    rules=["co-occorrenza per similarità semantica"],
-                                    provenance=make_provenance(
-                                        source="kacf_ontology",
-                                        excerpt=f"Similarità embedding {emb_sim:.3f}",
-                                    ),
-                                )
                         if eid is not None:
                             created += 1
 
@@ -768,7 +806,11 @@ class KACFEngine:
 
     def consolidate(self, item_id: str) -> float:
         item = self._items.get(item_id)
-        if not item or item.phase is not KnowledgePhase.VALIDATED:
+        # A pipeline phase alone is not validation authority.  Hypotheses,
+        # unverified and contradicted items must remain pending and cannot be
+        # consolidated or copied to memory.
+        if (not item or item.phase is not KnowledgePhase.VALIDATED
+                or item.validation_status is not ValidationStatus.KNOWN):
             return 0.0
 
         frequency = max(item.frequency, 1)
@@ -898,8 +940,8 @@ class KACFEngine:
                     sg.add_concept(cname, item.embedding if item.embedding is not None and item.embedding.size > 0 else np.zeros(384),
                                    source="kacf", confidence=item.confidence)
                 return True
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("kacf_engine", "internal", exc=exc)
         return False
 
     # ══════════════════════════════════════════════
@@ -1407,6 +1449,7 @@ class KACFEngine:
             "learning": {},
             "capabilities": [],
             "quality_metrics": {},
+            "source_continuum": {},
         }
 
         results["forgetting"] = self.active_forgetting(aggressive=aggressive_forgetting)
@@ -1414,6 +1457,7 @@ class KACFEngine:
         results["learning"] = self.learn_from_experience()
         results["capabilities"] = self.propose_capabilities()
         results["quality_metrics"] = self.get_quality_metrics()
+        results["source_continuum"] = _periodic_source_reprocessing()
 
         self.metrics.pipeline_cycles += 1
         self.metrics.last_cycle_time = time.time()

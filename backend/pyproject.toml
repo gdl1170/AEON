@@ -4,14 +4,70 @@ target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W"]
+# Style rules ignored by owner decision (P3b, 2026-12-05): line length
+# (E501), naming (N8xx: renaming changes public APIs) and ambiguous
+# variable names (E741). Correctness rules (F) and imports (I) stay on.
+ignore = ["E501", "E741", "N8"]
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
+# Protected files (core/fase518.py PROTECTED_FILES_BASELINE): their bytes are
+# certified, so lint findings present on 2026-12-05 are ignored per file and
+# per code instead of edited (editing would require re-certification). Any
+# NEW code in these files is still reported.
+"api/routes/ask.py" = ["F841", "I001"]
+"api/routes/web_files.py" = ["F401", "I001"]
+"core/answer/abstention.py" = ["I001", "W292"]
+"core/answer/claims.py" = ["W292"]
+"core/answer/composer.py" = ["F401", "W292"]
+"core/answer/confidence.py" = ["F401", "F841"]
+"core/answer/evidence_assembly.py" = ["F821", "W292"]
+"core/answer/inference.py" = ["W292"]
+"core/answer/models.py" = ["W292"]
+"core/answer/orchestrator.py" = ["F401", "I001", "W292"]
+"core/answer/planner.py" = ["W292"]
+"core/answer/query_understanding.py" = ["F401", "W292"]
+"core/answer/retrieval.py" = ["W292"]
+"core/answer/verifier.py" = ["W292"]
+"core/cognitive_learning_controller.py" = ["I001"]
+"core/cognitive_memory_controller.py" = ["I001"]
+"core/conflict_semantics.py" = ["F401"]
+"core/evolutionary_memory.py" = ["F841", "I001"]
+"core/knowledge_acquisition_engine.py" = ["F401", "I001"]
+"core/knowledge_state.py" = ["I001", "W292"]
+"core/persistence.py" = ["F821", "F841", "I001"]
+"core/semantic_learning_layer.py" = ["I001", "W292"]
+"tests/answer/conftest.py" = ["W292"]
+"tests/answer/test_abstention.py" = ["W292"]
+"tests/answer/test_answer_api.py" = ["F401", "I001", "W292"]
+"tests/answer/test_answer_engine.py" = ["I001", "W292"]
+"tests/answer/test_claim_builder.py" = ["F401", "W292"]
+"tests/answer/test_composer.py" = ["W292"]
+"tests/answer/test_determinism.py" = ["W292"]
+"tests/answer/test_evidence_assembler.py" = ["I001", "W292"]
+"tests/answer/test_grounding.py" = ["W292"]
+"tests/answer/test_inference.py" = ["W292"]
+"tests/answer/test_orchestrator.py" = ["W292"]
+"tests/answer/test_query_planner.py" = ["F401", "W292"]
+"tests/answer/test_query_understanding.py" = ["W292"]
+"tests/answer/test_retrieval.py" = ["W292"]
+"tests/answer/test_verifier.py" = ["W292"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-addopts = "--cov=. --cov-report=term-missing --cov-fail-under=60"
+markers = [
+    "integration: state/order/behavioral-contract cluster (Lane B backlog)",
+    "environmental: tests needing the real repo/network/canonical (Lane C)",
+    "stress: hardening stress suite (Lane D) — explicit runs only; not classified into a lane",
+    "production_auth: exercises the enforced auth boundary (IS_PRODUCTION=True) instead of dev-parity",
+    "live_canonical: reads the live backend/state.json as an oracle; opt-in with AEON_VERIFY_LIVE_CANONICAL=1",
+]
+# S10 — coverage is no longer ambient. The old `--cov... --fail-under=60`
+# whole-repo gate hid regressions behind never-covered modules. Default runs
+# measure nothing; the explicit CI gates do:
+#   pytest tests/test_s10_invariants_ci.py --cov=core.invariants_contract \
+#       --cov-report=term-missing --cov-fail-under=100
 
 [tool.coverage.run]
 source = ["."]

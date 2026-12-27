@@ -18,6 +18,10 @@ from aeon_core.metacognition.evaluator import MetacognitiveEvaluator
 from aeon_core.ethics.ethical_core import EthicalCore
 
 
+def create_default_core(**kwargs: Any) -> AeonCore:
+    return AeonCore(**kwargs)
+
+
 class AeonCore:
     def __init__(
         self,

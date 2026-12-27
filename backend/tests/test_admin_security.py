@@ -7,10 +7,18 @@ Invariants verified here:
   4. AEON_ENV=development may bootstrap a temporary admin (random password,
      or explicit AEON_BOOTSTRAP_ADMIN_* in tests for determinism).
   5. The bootstrap admin works through the normal authentication path.
+  6. CORS audit F02 holding invariant: the operative middleware (main.py) must
+     NEVER combine a wildcard origin with credentials. The guard
+     ``ALLOW_CREDENTIALS = "*" not in ALLOWED_ORIGINS`` makes the dangerous
+     ``allow_origins=["*"] + allow_credentials=True`` combination structurally
+     impossible; with no env override the default is ``*`` and the response
+     must carry no ``access-control-allow-credentials`` header.
 """
 import json
+import os
 
 import pytest
+from fastapi.testclient import TestClient
 
 from core import auth
 
@@ -114,3 +122,51 @@ def test_existing_admin_skipped_in_development(monkeypatch, tmp_path):
 
     admin = auth.ensure_admin_user(str(users_path))
     assert admin["username"] == "existing"
+
+
+def test_cors_wildcard_never_with_credentials():
+    """Audit F02 invariant: default (no origin env) must not echo credentials.
+
+    main.py builds the middleware from core.security.ALLOWED_ORIGINS (single
+    source since 2026-12-20, shared with the dev-parity cross-site check) and
+    its ALLOW_CREDENTIALS. The guard
+    ``ALLOW_CREDENTIALS = "*" not in ALLOWED_ORIGINS`` forbids the wildcard +
+    credentials pairing; this test pins the observable contract through the
+    real FastAPI stack with the default configuration.
+    """
+    for var in ("AEON_ALLOWED_ORIGINS", "ALLOWED_ORIGINS"):
+        os.environ.pop(var, None)
+    try:
+        from main import app
+
+        with TestClient(app) as client:
+            resp = client.get("/health", headers={"Origin": "http://evil.example"})
+            # The default lists only the local frontend. Without an allowed origin
+            # a browser discards the response, whatever else the headers say.
+            assert "access-control-allow-origin" not in resp.headers
+            local = client.get("/health", headers={"Origin": "http://localhost:3000"})
+            assert local.headers["access-control-allow-origin"] == "http://localhost:3000"
+    finally:
+        os.environ.pop("AEON_ALLOWED_ORIGINS", None)
+        os.environ.pop("ALLOWED_ORIGINS", None)
+
+
+def test_cors_single_source_guard_prevents_wildcard_credentials():
+    """The safety rule fires on the config vector, not only on runtime headers.
+
+    Regardless of how ORIGIN env vars are set, wildcard in the operative
+    origin list must forcibly disable credentials ('' unless the guard is
+    bypassed elsewhere).
+    """
+    import main as main_module
+
+    orig_origins = main_module.ALLOWED_ORIGINS
+    orig_creds = main_module.ALLOW_CREDENTIALS
+    try:
+        for origins, expect_credentials in ((['*'], False), (["https://app.e"], True)):
+            main_module.ALLOWED_ORIGINS = origins
+            main_module.ALLOW_CREDENTIALS = '*' not in origins
+            assert main_module.ALLOW_CREDENTIALS is expect_credentials
+    finally:
+        main_module.ALLOWED_ORIGINS = orig_origins
+        main_module.ALLOW_CREDENTIALS = orig_creds

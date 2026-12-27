@@ -138,7 +138,7 @@ const CognitiveBirth: React.FC<{ onBirthComplete?: () => void }> = ({ onBirthCom
             <span className="text-gray-500 ml-2 text-xs">({lastSnapshot.snap_type})</span>
           </div>
           <button onClick={() => setSelectedType('resume')}
-            className="px-3 py-1 rounded-lg text-xs bg-amber-700 hover:bg-amber-600 text-amber-200 transition-colors">
+            className="px-3 py-1 rounded-lg text-xs bg-amber-700 hover:bg-amber-600 text-white transition-colors">
             Resume
           </button>
         </div>

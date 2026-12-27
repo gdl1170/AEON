@@ -146,3 +146,69 @@ def test_008_no_neural_fallback_message(router, engine):
         msg = f"Query '{q}' produced neural fallback"
         assert "haven't accumulated enough knowledge" not in result["answer"].lower(), msg
         assert "my neural network" not in result["answer"].lower(), msg
+
+
+# ── TEST_009: Confidence breakdown axes have REAL provenance ──
+
+def test_009_axes_provenance_source_coherence_reasoning(router, engine):
+    """The 4 axes must derive from their real producers, not be placeholders:
+    source ← sufficiency.confidence; evidence ← memory-item confidences;
+    coherence ← mean(source, evidence); reasoning ← producer-output confidence.
+    This guard catches e.g. a ReasoningTrace that exposes overall_confidence
+    but no .confidence (reasoning axis stuck at 0.0)."""
+    from core.reasoning_engine import Inference, ReasoningTrace
+    inf = Inference(id="i", conclusion="conclusion"
+                    " beyond the ten char gate", reasoning_type="deductive",
+                    premises=[], confidence=0.65,
+                    justification_level="intermediate", source_ids=[])
+    trace = ReasoningTrace(id="t", query="q", inferences=[inf],
+                           final_conclusion="conclusion"
+                           " beyond the ten char gate", overall_confidence=0.65,
+                           inference_available=True)
+    cb = router._compute_confidence_breakdown(
+        {"confidence": 0.42}, [], trace, {}, "completed")
+    assert cb["source"] == 0.42
+    assert cb["evidence"] == 0.0
+    assert cb["coherence"] == 0.42
+    assert cb["reasoning"] == 0.65
+
+
+def test_010_blend_uses_trace_confidence(router, engine):
+    """The confidence-engine blend must apply the producer's confidence to
+    `overall` when the reasoning output is a ReasoningTrace (previously
+    skipped because the trace only exposed overall_confidence)."""
+    from core.cognitive.confidence_engine import ConfidenceEngine
+    from core.reasoning_engine import Inference, ReasoningTrace
+    inf = Inference(id="i", conclusion="La capitale d'Italia è Roma.",
+                    reasoning_type="deductive", premises=[],
+                    confidence=0.65, justification_level="intermediate",
+                    source_ids=[])
+    trace = ReasoningTrace(id="t", query="q", inferences=[inf],
+                           final_conclusion="La capitale d'Italia è Roma.",
+                           overall_confidence=0.65, inference_available=True)
+    emb = engine.embed_text("Qual è la capitale d'Italia?")
+    ce = ConfidenceEngine()
+
+    def run(with_trace):
+        return ce.compute(
+            query_embedding=emb,
+            memory_items=[],
+            activated_neuron_ids=None,
+            engine=router._engine,
+            kg_nodes=[],
+            concepts=[],
+            resolved_concepts=[],
+            reasoning_output=trace if with_trace else None,
+            sufficiency={"confidence": 0.5, "knowledge_available": True},
+            knowledge_status="unknown",
+            confidence_ceiling=1.0,
+            knowledge_available=True,
+        )
+
+    base = run(with_trace=False)
+    blended = run(with_trace=True)
+    expected = round(float(np.clip(base.overall * 0.75 + 0.65 * 0.25, 0.01, 0.99)), 4)
+    assert blended.reasoning_depth > 0.0
+    assert blended.overall == pytest.approx(expected, abs=1e-4), \
+        "blend must use ReasoningTrace.confidence (alias of overall_confidence)"
+    assert blended.overall > base.overall

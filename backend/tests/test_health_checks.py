@@ -183,6 +183,7 @@ class TestCollectAndApi:
             "crypto_signing",
             "perception",
             "persistence",
+            "encoder",
         }
         for name, report in components.items():
             assert report["status"] in VALID_STATUSES, name
@@ -207,6 +208,7 @@ class TestCollectAndApi:
             "crypto_signing",
             "perception",
             "persistence",
+            "encoder",
         }
         for name, report in components.items():
             assert report["status"] in VALID_STATUSES, name

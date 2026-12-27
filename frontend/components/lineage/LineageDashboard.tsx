@@ -79,10 +79,8 @@ const LineageDashboard: React.FC = () => {
       <div className="flex gap-1 overflow-x-auto pb-2">
         {tabs.map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? 'bg-primary/20 text-primary border border-primary/30'
-                : 'text-gray-400 border border-transparent hover:border-white/10'
+            className={`flex items-center gap-1.5 tab-pill ${
+              activeTab === tab.id ? "is-active" : ""
             }`}>
             <span>{tab.icon}</span>
             <span>{tab.label}</span>
@@ -112,21 +110,21 @@ const LineageDashboard: React.FC = () => {
               {rootSnapshot && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
                   <div className="glass rounded-xl p-3 border border-white/5 text-center">
-                    <div className="text-[10px] text-gray-500 uppercase">Type</div>
+                    <div className="text-2xs text-gray-500 uppercase">Type</div>
                     <div className={`mt-1 inline-block px-2 py-0.5 rounded text-xs font-medium ${typeColor(rootSnapshot.snap_type)}`}>
                       {rootSnapshot.snap_type}
                     </div>
                   </div>
                   <div className="glass rounded-xl p-3 border border-white/5 text-center">
-                    <div className="text-[10px] text-gray-500 uppercase">Name</div>
+                    <div className="text-2xs text-gray-500 uppercase">Name</div>
                     <div className="text-sm font-semibold text-white mt-1">{rootSnapshot.name}</div>
                   </div>
                   <div className="glass rounded-xl p-3 border border-white/5 text-center">
-                    <div className="text-[10px] text-gray-500 uppercase">Fitness</div>
+                    <div className="text-2xs text-gray-500 uppercase">Fitness</div>
                     <div className="text-sm font-bold text-amber-400 mt-1">{(rootSnapshot.fitness * 100).toFixed(1)}%</div>
                   </div>
                   <div className="glass rounded-xl p-3 border border-white/5 text-center">
-                    <div className="text-[10px] text-gray-500 uppercase">Created</div>
+                    <div className="text-2xs text-gray-500 uppercase">Created</div>
                     <div className="text-xs text-gray-300 mt-1">{new Date(rootSnapshot.timestamp * 1000).toLocaleDateString()}</div>
                   </div>
                 </div>
@@ -153,7 +151,7 @@ const LineageDashboard: React.FC = () => {
                 Create new birth (re-initialize)
               </summary>
               <div className="px-4 pb-4">
-                <p className="text-[10px] text-gray-500 mb-3">
+                <p className="text-2xs text-gray-500 mb-3">
                   This will create a new lineage branch. The current cognitive state will be preserved as the root of the existing lineage.
                 </p>
                 <CognitiveBirth onBirthComplete={handleBirthComplete} />
@@ -258,7 +256,7 @@ const SnapshotList: React.FC = () => {
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-white">{s.name}</span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-white/10 text-gray-400">{s.snap_type}</span>
+                  <span className="px-1.5 py-0.5 rounded text-2xs bg-white/10 text-gray-400">{s.snap_type}</span>
                 </div>
                 <span className="text-xs text-amber-400 font-mono">v{s.version}</span>
               </div>
@@ -268,7 +266,7 @@ const SnapshotList: React.FC = () => {
                 <div>ID: <span className="font-mono text-gray-400">{s.snapshot_id}</span></div>
               </div>
               <button onClick={() => handleExport(s.snapshot_id)} disabled={exporting === s.snapshot_id}
-                className="mt-2 px-2 py-1 rounded text-[10px] bg-white/10 hover:bg-white/15 text-gray-400 disabled:opacity-40 transition-colors">
+                className="mt-2 px-2 py-1 rounded text-2xs bg-white/10 hover:bg-white/15 text-gray-400 disabled:opacity-40 transition-colors">
                 {exporting === s.snapshot_id ? 'Exporting...' : 'Export'}
               </button>
             </div>

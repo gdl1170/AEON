@@ -22,7 +22,7 @@ function NoWebGL() {
       <div className="text-center max-w-sm">
         <div className="text-2xl mb-2">🕸</div>
         <div className="text-sm text-gray-300 font-medium mb-1">WebGL non disponibile</div>
-        <div className="text-[11px] text-gray-500 leading-relaxed">
+        <div className="text-2xs text-gray-500 leading-relaxed">
           La visualizzazione 3D richiede WebGL. Abilitalo nel browser o usa una GPU
           supportata per vedere il grafico cognitivo.
         </div>

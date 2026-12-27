@@ -3,8 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from models.cognitive_capability import COGNITIVE_MATURITY_MAP, SNAPSHOT_MATURITY_MAP
 from models.snapshot_library import (
@@ -289,6 +288,22 @@ class SnapshotLibrary:
                 cap_key = SNAPSHOT_MATURITY_MAP.get(group_name, "empty")
                 break
         caps = COGNITIVE_MATURITY_MAP.get(cap_key, COGNITIVE_MATURITY_MAP["empty"])
+        if entry.category == SnapshotCategory.CONTINUATION:
+            # The resume entry is calibrated on the live state when it is loaded:
+            # it has no levels of its own, so none are shown (never a fake 0%).
+            d["preview"] = {
+                "knowledge_level_pct": None,
+                "understanding_level_pct": None,
+                "autonomy_level_pct": None,
+                "curiosity_level_pct": None,
+                "fitness_pct": None,
+                "domain_count": len(entry.domains),
+                "capability_count": len(entry.capabilities),
+                "capability_profile": [],
+                "capability_state": {},
+                "calibrated_at_load": True,
+            }
+            return d
         d["preview"] = {
             "knowledge_level_pct": round(entry.knowledge_level * 100, 0),
             "understanding_level_pct": round(entry.understanding_level * 100, 0),

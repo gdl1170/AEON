@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { api } from "../lib/api";
 import { useLanguage } from "../contexts/LanguageContext";
+import { visibleInterval } from "../lib/polling";
 
 interface KACFMetrics {
   total_items_acquired: number;
@@ -145,16 +146,16 @@ function validationColor(status: string): string {
 function MetricCard({ label, value, sub, color }: { label: string; value: string | number; sub?: string; color?: string }) {
   return (
     <div className="glass rounded-lg p-3 border border-white/5">
-      <div className="text-[10px] text-gray-500 uppercase tracking-wider">{label}</div>
+      <div className="text-2xs text-gray-500 uppercase tracking-wider">{label}</div>
       <div className={`text-lg font-semibold ${color || "text-white"} mt-0.5`}>{value}</div>
-      {sub && <div className="text-[9px] text-gray-600 mt-0.5">{sub}</div>}
+      {sub && <div className="text-2xs text-gray-600 mt-0.5">{sub}</div>}
     </div>
   );
 }
 
 function PhaseBadge({ phase }: { phase: string }) {
   return (
-    <span className={`text-[9px] font-mono ${phaseColor(phase)}`}>
+    <span className={`text-2xs font-mono ${phaseColor(phase)}`}>
       {phase}
     </span>
   );
@@ -162,7 +163,7 @@ function PhaseBadge({ phase }: { phase: string }) {
 
 function ValidationBadge({ status }: { status: string }) {
   return (
-    <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded ${validationColor(status)}`}>
+    <span className={`text-2xs font-mono px-1.5 py-0.5 rounded ${validationColor(status)}`}>
       {status}
     </span>
   );
@@ -247,7 +248,7 @@ export default function KACFDashboard() {
     fetchReflections();
     fetchCapabilities();
     setLoading(false);
-    const interval = setInterval(() => {
+    const interval = visibleInterval(() => {
       fetchStatus();
       if (tab === "items") fetchItems(itemFilter);
       if (tab === "concepts") fetchConcepts();
@@ -355,14 +356,14 @@ export default function KACFDashboard() {
   }
 
   return (
-    <div className="p-4 space-y-4 h-full overflow-y-auto scrollbar-thin">
+    <div className="p-4 sm:p-6 space-y-4 h-full overflow-y-auto scrollbar-thin">
       <div className="flex items-center gap-3 mb-2">
-        <h2 className="text-lg font-semibold">{t.kacf?.title || "KACF — Knowledge Acquisition & Cognitive Formation"}</h2>
-        <span className={`text-[10px] px-2 py-0.5 rounded-full ${status?.active ? "bg-green-500/20 text-green-400" : "bg-gray-500/20 text-gray-400"}`}>
+        <h2 className="text-lg font-semibold tracking-tight text-white">{t.kacf?.title || "KACF — Knowledge Acquisition & Cognitive Formation"}</h2>
+        <span className={`text-2xs px-2 py-0.5 rounded-full ${status?.active ? "bg-green-500/20 text-green-400" : "bg-gray-500/20 text-gray-400"}`}>
           {status?.active ? t.kacf?.active || "Active" : t.kacf?.inactive || "Inactive"}
         </span>
         {status && (
-          <span className="text-[10px] text-gray-500 font-mono">
+          <span className="text-2xs text-gray-500 font-mono">
             {t.kacf?.cycles || "Cycles"}: {status.cycle_count}
           </span>
         )}
@@ -373,7 +374,7 @@ export default function KACFDashboard() {
           <button
             key={tb.key}
             onClick={() => setTab(tb.key)}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-2xs font-medium whitespace-nowrap transition-all ${
               tab === tb.key
                 ? "bg-primary/20 text-primary border border-primary/30"
                 : "text-gray-500 border border-transparent hover:border-white/10 hover:text-gray-300"
@@ -439,11 +440,11 @@ export default function KACFDashboard() {
       {tab === "items" && (
         <div className="space-y-3">
           <div className="flex gap-2 items-center">
-            <span className="text-[10px] text-gray-500">{t.kacf?.filter || "Filter"}:</span>
+            <span className="text-2xs text-gray-500">{t.kacf?.filter || "Filter"}:</span>
             <select
               value={itemFilter}
               onChange={(e) => { setItemFilter(e.target.value); fetchItems(e.target.value); }}
-              className="bg-black/30 border border-white/10 rounded px-2 py-1 text-[11px] text-gray-300"
+              className="bg-black/30 border border-white/10 rounded px-2 py-1 text-2xs text-gray-300"
             >
               <option value="">{t.kacf?.allPhases || "All phases"}</option>
               <option value="acquired">Acquired</option>
@@ -455,7 +456,7 @@ export default function KACFDashboard() {
               <option value="integrated">Integrated</option>
               <option value="experienced">Experienced</option>
             </select>
-            <span className="text-[10px] text-gray-600 font-mono">{items.length} items</span>
+            <span className="text-2xs text-gray-600 font-mono">{items.length} items</span>
           </div>
           <div className="space-y-1">
             {items.length === 0 && (
@@ -464,12 +465,12 @@ export default function KACFDashboard() {
             {items.map((item) => (
               <div key={item.item_id} className="glass rounded-lg p-3 border border-white/5 hover:border-white/10 transition-all">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[9px] font-mono text-gray-600">{item.item_id}</span>
+                  <span className="text-2xs font-mono text-gray-600">{item.item_id}</span>
                   <PhaseBadge phase={item.phase} />
                   <ValidationBadge status={item.validation_status} />
                 </div>
                 <div className="text-xs text-gray-300 line-clamp-2">{item.content}</div>
-                <div className="flex gap-3 mt-1.5 text-[9px] text-gray-600 font-mono">
+                <div className="flex gap-3 mt-1.5 text-2xs text-gray-600 font-mono">
                   <span>conf: {item.confidence.toFixed(2)}</span>
                   <span>imp: {item.importance.toFixed(3)}</span>
                   <span>freq: {item.frequency}</span>
@@ -490,18 +491,18 @@ export default function KACFDashboard() {
       {tab === "concepts" && (
         <div className="space-y-3">
           <div className="flex gap-2 items-center">
-            <span className="text-[10px] text-gray-500">{t.kacf?.sortBy || "Sort"}:</span>
+            <span className="text-2xs text-gray-500">{t.kacf?.sortBy || "Sort"}:</span>
             <select
               value={conceptSort}
               onChange={(e) => setConceptSort(e.target.value)}
-              className="bg-black/30 border border-white/10 rounded px-2 py-1 text-[11px] text-gray-300"
+              className="bg-black/30 border border-white/10 rounded px-2 py-1 text-2xs text-gray-300"
             >
               <option value="importance">{t.kacf?.importance || "Importance"}</option>
               <option value="confidence">Confidence</option>
               <option value="abstraction">Abstraction</option>
               <option value="access">Access Count</option>
             </select>
-            <span className="text-[10px] text-gray-600 font-mono">{concepts.length} concepts</span>
+            <span className="text-2xs text-gray-600 font-mono">{concepts.length} concepts</span>
           </div>
           {concepts.length === 0 && (
             <div className="text-xs text-gray-500 text-center py-8">{t.kacf?.noConcepts || "No concepts formed yet"}</div>
@@ -510,10 +511,10 @@ export default function KACFDashboard() {
             <div key={c.concept_id} className="glass rounded-lg p-3 border border-white/5 hover:border-white/10 transition-all">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-xs font-medium text-primary">{c.label}</span>
-                <span className="text-[9px] font-mono text-gray-600">{c.concept_id}</span>
+                <span className="text-2xs font-mono text-gray-600">{c.concept_id}</span>
               </div>
-              {c.definition && <div className="text-[10px] text-gray-400 mb-1">{c.definition}</div>}
-              <div className="flex gap-3 text-[9px] text-gray-600 font-mono">
+              {c.definition && <div className="text-2xs text-gray-400 mb-1">{c.definition}</div>}
+              <div className="flex gap-3 text-2xs text-gray-600 font-mono">
                 <span>conf: {c.confidence.toFixed(2)}</span>
                 <span>imp: {c.importance.toFixed(3)}</span>
                 <span>abst: {c.abstraction_level.toFixed(2)}</span>
@@ -540,7 +541,7 @@ export default function KACFDashboard() {
                 <select
                   value={acquireType}
                   onChange={(e) => setAcquireType(e.target.value)}
-                  className="bg-black/30 border border-white/10 rounded px-3 py-1.5 text-[11px] text-gray-300"
+                  className="bg-black/30 border border-white/10 rounded px-3 py-1.5 text-2xs text-gray-300"
                 >
                   <option value="document">Document</option>
                   <option value="web">Web</option>
@@ -552,7 +553,7 @@ export default function KACFDashboard() {
                 <button
                   onClick={handleAcquire}
                   disabled={!acquireContent.trim()}
-                  className="px-4 py-1.5 rounded-lg text-[11px] font-medium bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition-all disabled:opacity-30"
+                  className="px-4 py-1.5 rounded-lg text-2xs font-medium bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition-all disabled:opacity-30"
                 >
                   {t.kacf?.acquireBtn || "Acquire & Pipeline"}
                 </button>
@@ -560,7 +561,7 @@ export default function KACFDashboard() {
             </div>
             {acquireResult && (
               <div className="mt-3 glass rounded p-3 border border-primary/20">
-                <div className="text-[10px] text-gray-500 mb-1">{t.kacf?.result || "Result"}:</div>
+                <div className="text-2xs text-gray-500 mb-1">{t.kacf?.result || "Result"}:</div>
                 <div className="text-xs text-gray-300 space-y-1">
                   <div>ID: <span className="font-mono text-primary">{acquireResult.item_id}</span></div>
                   <div>Phase: <PhaseBadge phase={acquireResult.phase} /></div>
@@ -585,13 +586,13 @@ export default function KACFDashboard() {
           {experiences.map((e) => (
             <div key={e.experience_id} className="glass rounded-lg p-3 border border-white/5">
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[9px] font-mono text-gray-600">{e.experience_id}</span>
-                <span className={`text-[9px] px-1.5 py-0.5 rounded ${e.outcome > 0.6 ? "bg-green-500/10 text-green-400" : e.outcome > 0.3 ? "bg-yellow-500/10 text-yellow-400" : "bg-red-500/10 text-red-400"}`}>
+                <span className="text-2xs font-mono text-gray-600">{e.experience_id}</span>
+                <span className={`text-2xs px-1.5 py-0.5 rounded ${e.outcome > 0.6 ? "bg-green-500/10 text-green-400" : e.outcome > 0.3 ? "bg-yellow-500/10 text-yellow-400" : "bg-red-500/10 text-red-400"}`}>
                   outcome: {e.outcome.toFixed(2)}
                 </span>
               </div>
               <div className="text-xs text-gray-300 line-clamp-1">{e.question}</div>
-              <div className="flex gap-3 text-[9px] text-gray-600 font-mono mt-1">
+              <div className="flex gap-3 text-2xs text-gray-600 font-mono mt-1">
                 {e.feedback !== null && <span>feedback: {e.feedback.toFixed(2)}</span>}
                 <span>delta: {e.confidence_delta.toFixed(3)}</span>
                 <span>learning: {e.learning_effect.toFixed(3)}</span>
@@ -599,7 +600,7 @@ export default function KACFDashboard() {
             </div>
           ))}
           <div className="flex gap-2">
-            <button onClick={handleLearn} className="px-3 py-1.5 rounded-lg text-[11px] font-medium bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/30 transition-all">
+            <button onClick={handleLearn} className="px-3 py-1.5 rounded-lg text-2xs font-medium bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/30 transition-all">
               {t.kacf?.runLearning || "Run Learning (Fase 11)"}
             </button>
           </div>
@@ -610,10 +611,10 @@ export default function KACFDashboard() {
       {tab === "reflections" && (
         <div className="space-y-3">
           <div className="flex gap-2 items-center">
-            <button onClick={handleReflect} className="px-4 py-1.5 rounded-lg text-[11px] font-medium bg-purple-500/20 text-purple-400 border border-purple-500/30 hover:bg-purple-500/30 transition-all">
+            <button onClick={handleReflect} className="px-4 py-1.5 rounded-lg text-2xs font-medium bg-purple-500/20 text-purple-400 border border-purple-500/30 hover:bg-purple-500/30 transition-all">
               {t.kacf?.runReflection || "Run Reflection (Fase 9)"}
             </button>
-            <span className="text-[10px] text-gray-600 font-mono">{reflections.length} reports</span>
+            <span className="text-2xs text-gray-600 font-mono">{reflections.length} reports</span>
           </div>
           {reflections.length === 0 && (
             <div className="text-xs text-gray-500 text-center py-8">{t.kacf?.noReflections || "No reflections yet. Click to run."}</div>
@@ -642,11 +643,11 @@ export default function KACFDashboard() {
                 fetchCapabilities();
                 fetchStatus();
               }}
-              className="px-4 py-1.5 rounded-lg text-[11px] font-medium bg-violet-500/20 text-violet-400 border border-violet-500/30 hover:bg-violet-500/30 transition-all"
+              className="px-4 py-1.5 rounded-lg text-2xs font-medium bg-violet-500/20 text-violet-400 border border-violet-500/30 hover:bg-violet-500/30 transition-all"
             >
               {t.kacf?.proposeCapabilities || "Propose Capabilities (Fase 12)"}
             </button>
-            <span className="text-[10px] text-gray-600 font-mono">{capabilities.length} proposals</span>
+            <span className="text-2xs text-gray-600 font-mono">{capabilities.length} proposals</span>
           </div>
           {capabilities.length === 0 && (
             <div className="text-xs text-gray-500 text-center py-8">{t.kacf?.noCapabilities || "No capability proposals yet"}</div>
@@ -655,18 +656,18 @@ export default function KACFDashboard() {
             <div key={c.proposal_id} className="glass rounded-lg p-3 border border-white/5">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-xs font-medium text-violet-400">{c.name}</span>
-                <span className={`text-[9px] px-1.5 py-0.5 rounded ${c.implemented ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-400"}`}>
+                <span className={`text-2xs px-1.5 py-0.5 rounded ${c.implemented ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-400"}`}>
                   {c.implemented ? "implemented" : "proposed"}
                 </span>
-                <span className="text-[9px] text-gray-500 font-mono">{c.capability_type}</span>
+                <span className="text-2xs text-gray-500 font-mono">{c.capability_type}</span>
               </div>
-              <div className="text-[10px] text-gray-400">{c.description}</div>
+              <div className="text-2xs text-gray-400">{c.description}</div>
               <div className="flex gap-2 mt-1.5 items-center">
-                <span className="text-[9px] text-gray-600 font-mono">priority: {c.priority.toFixed(2)}</span>
+                <span className="text-2xs text-gray-600 font-mono">priority: {c.priority.toFixed(2)}</span>
                 {!c.implemented && (
                   <button
                     onClick={() => handleImplement(c.proposal_id)}
-                    className="text-[9px] px-2 py-0.5 rounded bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-all"
+                    className="text-2xs px-2 py-0.5 rounded bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-all"
                   >
                     {t.kacf?.implement || "Implement"}
                   </button>
@@ -683,7 +684,7 @@ export default function KACFDashboard() {
           <div className="glass rounded-lg p-4 border border-white/5">
             <h3 className="text-sm font-medium mb-3">{t.kacf?.activeForgetting || "Active Forgetting (Fase 10)"}</h3>
             <div className="flex gap-3 items-center">
-              <span className="text-[10px] text-gray-500">{t.kacf?.threshold || "Threshold"}:</span>
+              <span className="text-2xs text-gray-500">{t.kacf?.threshold || "Threshold"}:</span>
               <input
                 type="number"
                 min="0.01"
@@ -691,9 +692,9 @@ export default function KACFDashboard() {
                 step="0.01"
                 value={forgetThreshold}
                 onChange={(e) => setForgetThreshold(parseFloat(e.target.value))}
-                className="bg-black/30 border border-white/10 rounded px-2 py-1 text-[11px] text-gray-300 w-20"
+                className="bg-black/30 border border-white/10 rounded px-2 py-1 text-2xs text-gray-300 w-20"
               />
-              <button onClick={handleForget} className="px-4 py-1.5 rounded-lg text-[11px] font-medium bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 transition-all">
+              <button onClick={handleForget} className="px-4 py-1.5 rounded-lg text-2xs font-medium bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 transition-all">
                 {t.kacf?.runForgetting || "Run Forgetting"}
               </button>
             </div>
@@ -714,23 +715,23 @@ export default function KACFDashboard() {
           <div className="glass rounded-lg p-4 border border-white/5">
             <h3 className="text-sm font-medium mb-3">{t.kacf?.periodicCycle || "Periodic Maintenance Cycle"}</h3>
             <div className="flex gap-3 items-center">
-              <button onClick={handleCycle} className="px-4 py-1.5 rounded-lg text-[11px] font-medium bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition-all">
+              <button onClick={handleCycle} className="px-4 py-1.5 rounded-lg text-2xs font-medium bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition-all">
                 {t.kacf?.runCycle || "Run Full Cycle (Fase 9+10+11+12)"}
               </button>
             </div>
             {cycleResult && (
               <div className="mt-3 space-y-2">
                 <div className="glass rounded p-2 border border-white/5">
-                  <div className="text-[10px] text-gray-400 mb-1">Forgetting:</div>
-                  <div className="flex gap-3 text-[10px]">
+                  <div className="text-2xs text-gray-400 mb-1">Forgetting:</div>
+                  <div className="flex gap-3 text-2xs">
                     <span className="text-green-400">Forgotten: {cycleResult.forgetting?.forgotten}</span>
                     <span className="text-yellow-400">Archived: {cycleResult.forgetting?.archived}</span>
                     <span className="text-red-400">Deprecated: {cycleResult.forgetting?.deprecated}</span>
                   </div>
                 </div>
                 <div className="glass rounded p-2 border border-white/5">
-                  <div className="text-[10px] text-gray-400 mb-1">Reflection:</div>
-                  <div className="flex gap-3 text-[10px]">
+                  <div className="text-2xs text-gray-400 mb-1">Reflection:</div>
+                  <div className="flex gap-3 text-2xs">
                     <span className="text-purple-400">Inc: {cycleResult.reflection?.inconsistencies}</span>
                     <span className="text-yellow-400">Dup: {cycleResult.reflection?.duplicates}</span>
                     <span className="text-blue-400">Gaps: {cycleResult.reflection?.gaps}</span>
@@ -738,17 +739,17 @@ export default function KACFDashboard() {
                   </div>
                 </div>
                 <div className="glass rounded p-2 border border-white/5">
-                  <div className="text-[10px] text-gray-400 mb-1">Learning:</div>
-                  <div className="flex gap-3 text-[10px]">
+                  <div className="text-2xs text-gray-400 mb-1">Learning:</div>
+                  <div className="flex gap-3 text-2xs">
                     <span className="text-green-400">Successes: {cycleResult.learning?.successes}</span>
                     <span className="text-red-400">Errors: {cycleResult.learning?.errors}</span>
                     <span className="text-blue-400">Feedback: {cycleResult.learning?.feedback_incorporated}</span>
                   </div>
                 </div>
                 <div className="glass rounded p-2 border border-white/5">
-                  <div className="text-[10px] text-gray-400 mb-1">Quality:</div>
+                  <div className="text-2xs text-gray-400 mb-1">Quality:</div>
                   {cycleResult.quality_metrics && (
-                    <div className="flex gap-3 text-[10px]">
+                    <div className="flex gap-3 text-2xs">
                       <span>Coverage: {(cycleResult.quality_metrics.knowledge_coverage * 100).toFixed(1)}%</span>
                       <span>Accuracy: {(cycleResult.quality_metrics.accuracy * 100).toFixed(1)}%</span>
                       <span>Coherence: {(cycleResult.quality_metrics.coherence * 100).toFixed(1)}%</span>

@@ -3,7 +3,6 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, List
 
-
 COST_MODEL = {
     "neural_computation": {"base": 0.02, "per_neuron": 0.005, "per_connection": 0.002},
     "memory_operation": {"base": 0.01, "per_item": 0.003},

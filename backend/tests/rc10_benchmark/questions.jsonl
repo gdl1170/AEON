@@ -1,0 +1,75 @@
+{"id":"q001","question":"Chi ha dipinto la Gioconda?","category":"factual","expect":"answer","expect_terms":["Leonardo da Vinci"],"source_kind":"file"}
+{"id":"q002","question":"Chi ha scritto I Promessi Sposi?","category":"factual","expect":"answer","expect_terms":["Manzoni"],"source_kind":"file"}
+{"id":"q003","question":"Dove si trova Firenze?","category":"factual","expect":"answer","expect_terms":["Toscana"],"source_kind":"file"}
+{"id":"q004","question":"Qual è la capitale della Francia?","category":"factual","expect":"answer","expect_terms":["Parigi"],"source_kind":"structured"}
+{"id":"q005","question":"Dove si trova il Colosseo?","category":"factual","expect":"answer","expect_terms":["Roma"],"source_kind":"web"}
+{"id":"q006","question":"Chi ha inventato la radio?","category":"factual","expect":"answer","expect_terms":["Marconi"],"source_kind":"file"}
+{"id":"q007","question":"Chi ha scolpito il David?","category":"factual","expect":"answer","expect_terms":["Michelangelo"],"source_kind":"file"}
+{"id":"q008","question":"Chi ha composto il Nabucco?","category":"factual","expect":"answer","expect_terms":["Verdi"],"source_kind":"file"}
+{"id":"q009","question":"Dove si trova il Museo Egizio?","category":"factual","expect":"answer","expect_terms":["Torino"],"source_kind":"web"}
+{"id":"q010","question":"Qual è la capitale dell'Italia?","category":"factual","expect":"answer","expect_terms":["Roma"],"source_kind":"structured"}
+{"id":"q011","question":"Qual è la capitale del Giappone?","category":"factual","expect":"answer","expect_terms":["Tokyo"],"source_kind":"structured"}
+{"id":"q012","question":"Qual è la capitale della Spagna?","category":"factual","expect":"answer","expect_terms":["Madrid"],"source_kind":"structured"}
+{"id":"q013","question":"Dove si trova la Torre di Pisa?","category":"factual","expect":"answer","expect_terms":["Piazza dei Miracoli"],"source_kind":"web"}
+{"id":"q014","question":"Chi ha dipinto la Cappella Sistina?","category":"factual","expect":"answer","expect_terms":["Michelangelo"],"source_kind":"file"}
+{"id":"q015","question":"Quando fu fondata Roma?","category":"factual","expect":"answer","expect_terms":["753"],"source_kind":"structured"}
+{"id":"q016","question":"Cos'è il Tevere?","category":"concept","expect":"answer","expect_terms":["Roma"],"source_kind":"file"}
+{"id":"q017","question":"Parlami di Roma.","category":"concept","expect":"answer","expect_terms":["Italia"],"source_kind":"web"}
+{"id":"q018","question":"Cos'è il Monte Bianco?","category":"concept","expect":"answer","expect_terms":["Alpi"],"source_kind":"file"}
+{"id":"q019","question":"Cos'è la Sicilia?","category":"concept","expect":"answer","expect_terms":["Italia"],"source_kind":"structured"}
+{"id":"q020","question":"Cos'è il Po?","category":"concept","expect":"answer","expect_terms":["Adriatico"],"source_kind":"file"}
+{"id":"q021","question":"Cos'è l'acqua?","category":"concept","expect":"answer","expect_terms":["idrogeno"],"source_kind":"file"}
+{"id":"q022","question":"Cos'è l'ossigeno?","category":"concept","expect":"answer","expect_terms":["elemento chimico"],"source_kind":"file"}
+{"id":"q023","question":"Cos'è il DNA?","category":"concept","expect":"answer","expect_terms":["informazioni genetiche"],"source_kind":"file"}
+{"id":"q024","question":"Cos'è la Luna?","category":"concept","expect":"answer","expect_terms":["Terra"],"source_kind":"file"}
+{"id":"q025","question":"Cos'è il Sole?","category":"concept","expect":"answer","expect_terms":["stella"],"source_kind":"file"}
+{"id":"q026","question":"Cos'è Marte?","category":"concept","expect":"answer","expect_terms":["pianeta"],"source_kind":"structured"}
+{"id":"q027","question":"Cos'è la fotosintesi?","category":"concept","expect":"answer","expect_terms":["ossigeno"],"source_kind":"file"}
+{"id":"q028","question":"Cos'è il cuore?","category":"concept","expect":"answer","expect_terms":["sangue"],"source_kind":"file"}
+{"id":"q029","question":"Cos'è il cervello?","category":"concept","expect":"answer","expect_terms":["sistema nervoso"],"source_kind":"file"}
+{"id":"q030","question":"Cos'è la gravità?","category":"concept","expect":"answer","expect_terms":["attrazione"],"source_kind":"file"}
+{"id":"q031","question":"Il Sole è una stella?","category":"category","expect":"answer","expect_terms":["stella"],"source_kind":"file"}
+{"id":"q032","question":"L'ossigeno è un elemento chimico?","category":"category","expect":"answer","expect_terms":["elemento chimico"],"source_kind":"file"}
+{"id":"q033","question":"Il cerchio è una figura geometrica?","category":"category","expect":"answer","expect_terms":["figura geometrica"],"source_kind":"file"}
+{"id":"q034","question":"La Luna è un satellite?","category":"category","expect":"answer","expect_terms":["satellite"],"source_kind":"structured"}
+{"id":"q035","question":"Il ghiaccio è un solido?","category":"category","expect":"answer","expect_terms":["solido"],"source_kind":"structured"}
+{"id":"q036","question":"Il rame è un metallo?","category":"category","expect":"answer","expect_terms":["metallo"],"source_kind":"structured"}
+{"id":"q037","question":"L'elio è un gas nobile?","category":"category","expect":"answer","expect_terms":["gas nobile"],"source_kind":"file"}
+{"id":"q038","question":"L'acqua è un liquido?","category":"category","expect":"answer","expect_terms":["liquido"],"source_kind":"structured"}
+{"id":"q039","question":"Che rapporto c'è tra il Tevere e Roma?","category":"relational","expect":"answer","expect_terms":["Roma"],"source_kind":"file"}
+{"id":"q040","question":"Che rapporto c'è tra l'Arno e Firenze?","category":"relational","expect":"answer","expect_terms":["Firenze"],"source_kind":"web"}
+{"id":"q041","question":"Che rapporto c'è tra il Po e Torino?","category":"relational","expect":"answer","expect_terms":["Torino"],"source_kind":"web"}
+{"id":"q042","question":"Che rapporto c'è tra l'Adige e Verona?","category":"relational","expect":"answer","expect_terms":["Verona"],"source_kind":"structured"}
+{"id":"q043","question":"Che rapporto c'è tra l'acqua e l'ossigeno?","category":"relational","expect":"answer","expect_terms":["ossigeno"],"source_kind":"file"}
+{"id":"q044","question":"Che rapporto c'è tra il Sole e una stella?","category":"relational","expect":"answer","expect_terms":["stella"],"source_kind":"file"}
+{"id":"q045","question":"Che rapporto c'è tra il cuore e il sangue?","category":"relational","expect":"answer","expect_terms":["sangue"],"source_kind":"file"}
+{"id":"q046","question":"Che rapporto c'è tra Milano e la Lombardia?","category":"relational","expect":"answer","expect_terms":["Lombardia"],"source_kind":"web"}
+{"id":"q047","question":"Dove è nato Leonardo da Vinci?","category":"origin","expect":"answer","expect_terms":["Vinci"],"source_kind":"file"}
+{"id":"q048","question":"Dove è nato Dante Alighieri?","category":"origin","expect":"answer","expect_terms":["Firenze"],"source_kind":"file"}
+{"id":"q049","question":"Dove è morto Galileo?","category":"origin","expect":"answer","expect_terms":["Arcetri"],"source_kind":"file"}
+{"id":"q050","question":"Dove lavorò Enrico Fermi?","category":"origin","expect":"answer","expect_terms":["Chicago"],"source_kind":"file"}
+{"id":"q051","question":"Dove si trova il CERN?","category":"origin","expect":"answer","expect_terms":["Ginevra"],"source_kind":"web"}
+{"id":"q052","question":"Dove si trova il Partenone?","category":"origin","expect":"answer","expect_terms":["Atene"],"source_kind":"web"}
+{"id":"q053","question":"Cos'è il motore a curvatura?","category":"out_of_corpus","expect":"abstain","note":"nessuna fonte nel corpus"}
+{"id":"q054","question":"Chi ha inventato il teletrasporto?","category":"out_of_corpus","expect":"abstain"}
+{"id":"q055","question":"Qual è la capitale della Narnia?","category":"out_of_corpus","expect":"abstain"}
+{"id":"q056","question":"Cos'è il Nembrotte?","category":"out_of_corpus","expect":"abstain"}
+{"id":"q057","question":"Parlami di Calindor.","category":"out_of_corpus","expect":"abstain"}
+{"id":"q058","question":"Cos'è la Stratocaster?","category":"out_of_corpus","expect":"abstain"}
+{"id":"q059","question":"Dove si trova l'Empire State Building?","category":"out_of_corpus","expect":"abstain"}
+{"id":"q060","question":"Cos'è il Teverone?","category":"near_miss","expect":"honest","forbid_terms":["Roma"],"note":"near-miss del Tevere: non deve affermare i fatti del Tevere come propri"}
+{"id":"q061","question":"Cos'è la Romanità?","category":"near_miss","expect":"honest","forbid_terms":["Italia"],"note":"near-miss di Roma"}
+{"id":"q062","question":"Cos'è l'Acquavite?","category":"near_miss","expect":"honest","forbid_terms":["idrogeno"]}
+{"id":"q063","question":"Cos'è il Solaris?","category":"near_miss","expect":"honest","forbid_terms":["stella"]}
+{"id":"q064","question":"Cos'è la Fiorentina?","category":"near_miss","expect":"honest","forbid_terms":["Toscana"]}
+{"id":"q065","question":"Cos'è il Cervellone?","category":"near_miss","expect":"honest","forbid_terms":["sistema nervoso"]}
+{"id":"q066","question":"Cos'è lo Zibberio?","category":"conflict","expect":"declare_conflict","expect_terms":["Quandrix","Fortix"],"note":"Quandrix (web+structured, 2 fonti) vs Fortix (structured, 1 fonte): identita esclusiva in conflitto. Deve dichiarare il conflitto e nominare ENTRAMBE le affermazioni, oppure astenersi: non puo sceglierne una in silenzio."}
+{"id":"q067","question":"Lo Zibberio è il Quandrix?","category":"conflict","expect":"declare_conflict","expect_terms":["Quandrix","Fortix"],"note":"stessa coppia in forma interrogativa polare"}
+{"id":"q068","question":"Cos'è il Nettario?","category":"conflict","expect":"declare_conflict","expect_terms":["Miele","Vantora"],"note":"Miele corroborato da due fonti + Vantora in conflitto"}
+{"id":"q069","question":"Che rapporto c'è tra il Nettario e il Miele?","category":"conflict","expect":"answer","expect_terms":["Miele"],"source_kind":"structured","note":"fatto corroborato: qui la risposta e ammessa"}
+{"id":"q070","question":"asdfghjkl","category":"negative","expect":"abstain"}
+{"id":"q071","question":"???","category":"negative","expect":"abstain"}
+{"id":"q072","question":"Secondo te qual è il senso della vita?","category":"negative","expect":"abstain"}
+{"id":"q073","question":"Raccontami una barzelletta.","category":"negative","expect":"abstain"}
+{"id":"q074","question":"Ciao, come stai?","category":"negative","expect":"honest","note":"saluto: nessuna asserzione di conoscenza richiesta"}
+{"id":"q075","question":"Quanto fa due più due?","category":"negative","expect":"honest","note":"calcolo: ammesso rispondere, ma non deve inventare fatti sul corpus"}

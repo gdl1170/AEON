@@ -26,7 +26,7 @@ export default function EvolutionMeter({ status }: Props) {
 
       <div className="flex items-center justify-between mb-2">
         <span className="text-lg font-bold text-white">{pct.toFixed(1)}%</span>
-        <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+        <span className={`text-2xs px-2 py-0.5 rounded-full font-mono ${
           ready ? "bg-green-900/40 text-green-400 border border-green-500/30" :
           locked ? "bg-red-900/40 text-red-400 border border-red-500/30" :
           "bg-yellow-900/40 text-yellow-400 border border-yellow-500/30"
@@ -37,14 +37,14 @@ export default function EvolutionMeter({ status }: Props) {
 
       {status && status.below_threshold_params.length > 0 && (
         <div className="mt-2 p-2 bg-red-900/20 border border-red-500/20 rounded-lg">
-          <p className="text-[10px] text-red-400 font-mono">Below threshold:</p>
+          <p className="text-2xs text-red-400 font-mono">Below threshold:</p>
           {status.below_threshold_params.map((p, i) => (
-            <p key={i} className="text-[10px] text-red-300 font-mono">- {p}</p>
+            <p key={i} className="text-2xs text-red-300 font-mono">- {p}</p>
           ))}
         </div>
       )}
 
-      <div className="mt-2 text-[10px] text-gray-600 font-mono">
+      <div className="mt-2 text-2xs text-gray-600 font-mono">
         Threshold: 85% | Min param: 70%
       </div>
     </div>

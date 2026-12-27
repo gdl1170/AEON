@@ -89,6 +89,23 @@ class PerceptionManager:
                 log.exception("PerceptionManager: scan loop exit error")
         self._record_event("PERCEPTION_STOPPED")
 
+    async def cancel_loop(self) -> None:
+        """Cancel the background loop at process exit, leaving the schedule as is.
+
+        stop() also deactivates the scanner schedule, which a shutdown must not
+        do: the schedule is restored state and resumes on the next boot.
+        """
+        task = self._scan_task
+        self._scan_task = None
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+            except Exception:
+                log.exception("PerceptionManager: scan loop exit error")
+
     def status(self) -> Dict[str, Any]:
         """Current perception state (read-only)."""
         scanner = self._scanner_provider()

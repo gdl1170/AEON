@@ -1,4 +1,5 @@
 import sys
+
 sys.path.insert(0, '.')
 
 import numpy as np
@@ -47,7 +48,7 @@ class TestSelfMemoryView:
     def test_code_examples_detection(self):
         sm, g = _build()
         n = g.find_node("Python")
-        with authorized_write():
+        with authorized_write("knowledge_acquisition_engine"):
             g.add_example(n.id, "def f():\n    return 1")
         view = sm.get("Python")
         assert any("def f()" in c for c in view.code_examples)

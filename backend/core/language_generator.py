@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Dict, List, Tuple
 
 import numpy as np
 
-from core.language.syntax_engine import SyntaxEngine
 from core.language_cognition import LanguageCognition
 from core.semantic_graph import SemanticGraph
 

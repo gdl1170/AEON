@@ -19,7 +19,6 @@ from core.knowledge_grounding.grounding_engine import GroundingEngine
 from core.knowledge_grounding.models import (
     AnswerType,
     CoherenceVerdict,
-    GroundingDomain,
 )
 
 
@@ -296,7 +295,7 @@ class TestARPProtocol:
         result = grounding.ground("Come funziona ARP?", items)
         assert result.has_accepted
         for g in result.rejected_items:
-            content = g.item if hasattr(g, 'item') else g
+            _content = g.item if hasattr(g, 'item') else g
             if hasattr(g, 'item'):
                 c = getattr(g.item, 'content', '')
             else:

@@ -139,7 +139,11 @@ export const useCognitiveStore = create<CognitiveStore>((set, get) => ({
       { id: e.id, type: e.type, source: e.source, timestamp: e.timestamp, summary: e.type.split(".").pop() || e.type },
     ];
     const updates: Partial<CognitiveStore> = { events, timeline };
-    if (e.data) {
+    // Only state events carry whole-system counters. Other events reuse the
+    // same field names for their own scope (neuron.born has the newborn's
+    // "connections", an answer has its own "confidence"), so they must not
+    // overwrite the totals polled from /stream/state.
+    if (e.data && typeof e.type === "string" && e.type.startsWith("state.")) {
       const m = { ...state.metrics };
       if (typeof e.data.concepts === "number") m.concepts = e.data.concepts;
       if (typeof e.data.neurons === "number") m.neurons = e.data.neurons;

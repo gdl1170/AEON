@@ -3,10 +3,17 @@ from __future__ import annotations
 import pytest
 
 from aeon_core.cognitive_object import (
-    CognitiveObject, ObjectType, SourceInfo, Relation, EvolutionEvent,
+    CognitiveObject,
+    ObjectType,
+    Relation,
 )
 from aeon_core.reasoning.inference_engine import (
-    InferenceEngine, IsATransitiveRule, PropertyInheritanceRule, ContradictionRule,
+    AnalogicalReasoningRule,
+    ContradictionRule,
+    InductiveReasoningRule,
+    InferenceEngine,
+    IsATransitiveRule,
+    PropertyInheritanceRule,
 )
 
 
@@ -126,3 +133,43 @@ class TestInferenceEngine:
         deduction = CognitiveObject(concept="test_deduction", type=ObjectType.DEDUCTION)
         confidence = engine.validate_deduction(deduction, [])
         assert confidence == 0.0
+
+
+class TestInductiveReasoningRule:
+    def test_generalization(self):
+        rule = InductiveReasoningRule()
+        cat1 = CognitiveObject(concept="gatto", type=ObjectType.CONCEPT,
+                               properties={"animale": True, "mammifero": True})
+        cat2 = CognitiveObject(concept="cane", type=ObjectType.CONCEPT,
+                               properties={"animale": True, "mammifero": True})
+        deductions = rule.apply([cat1, cat2])
+        assert isinstance(deductions, list)
+        assert len(deductions) > 0
+
+    def test_no_generalization_single_instance(self):
+        rule = InductiveReasoningRule()
+        cat1 = CognitiveObject(concept="gatto", type=ObjectType.CONCEPT,
+                               properties={"animale": True})
+        deductions = rule.apply([cat1])
+        assert deductions == []
+
+
+class TestAnalogicalReasoningRule:
+    def test_analogy(self):
+        rule = AnalogicalReasoningRule()
+        a = CognitiveObject(concept="ala", type=ObjectType.CONCEPT,
+                            properties={"funzione": "volare", "materiale": "piuma"})
+        b = CognitiveObject(concept="ala_aereo", type=ObjectType.CONCEPT,
+                            properties={"funzione": "volare", "materiale": "alluminio"})
+        deductions = rule.apply([a, b])
+        assert isinstance(deductions, list)
+        assert len(deductions) > 0
+
+    def test_no_analogy_few_common_properties(self):
+        rule = AnalogicalReasoningRule()
+        a = CognitiveObject(concept="ala", type=ObjectType.CONCEPT,
+                            properties={"funzione": "volare"})
+        b = CognitiveObject(concept="ala_aereo", type=ObjectType.CONCEPT,
+                            properties={"materiale": "alluminio"})
+        deductions = rule.apply([a, b])
+        assert deductions == []

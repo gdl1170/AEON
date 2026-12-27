@@ -14,11 +14,9 @@ import numpy as np
 
 from core.concept_formation_engine import FormedConcept
 from core.concept_merger import ConceptMerger
-from core.concept_validator import ConceptValidator
 from core.evolutionary_memory import ConsolidatedMemory, KnowledgeItem
 from core.observatory import AEONObservatory
 from core.reasoning_engine import ReasoningEngine
-
 
 # ── Observatory: replay / compare / explain / export ─────────────────────
 

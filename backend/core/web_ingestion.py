@@ -110,6 +110,20 @@ def store_web_knowledge(
     acquisition = getattr(gs, "acquisition", None)
     web_source = _web_source(source)
 
+    # 0) Register the ingested page as a persistent SourceRecord in the Source
+    # Continuum so it becomes re-elaborable, regardless of the extraction path.
+    try:
+        from core.source_continuum import register_ingested_source
+        register_ingested_source(
+            content=content,
+            origin=web_source,
+            source_type="web",
+            provenance={"scanner": "web_ingestion", "url": str(source)[:500]},
+            initial_process=True,
+        )
+    except Exception:
+        log.debug("web_ingestion: continuum registration skipped", exc_info=True)
+
     # 1) Semantic extraction pipeline (real entities/concepts/relations).
     if acquisition is not None and hasattr(acquisition, "submit_candidate"):
         try:

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { visibleInterval } from "../../lib/polling";
+import { authedFetch } from "../../lib/api";
 
 interface SelfMemoryRow {
   name: string;
@@ -72,16 +74,14 @@ const SelfMemoryExplorer: React.FC = () => {
       const params = new URLSearchParams();
       if (tierFilter) params.set("tier", tierFilter);
       if (query.trim()) params.set("q", query.trim());
-      const res = await fetch(`/api/v1/knowledge/self-memory?${params.toString()}`);
+      const res = await authedFetch(`/api/v1/knowledge/self-memory?${params.toString()}`);
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       setRows(data.self_memory || []);
       setTotal(data.total || 0);
       setTierStats(data.tiers?.tiers || {});
     } catch {
-      setRows([]);
-      setTotal(0);
-      setTierStats({});
+      // Keep the last rows: a failed refresh is not an empty memory.
     }
     setLoading(false);
   }, [tierFilter, query]);
@@ -91,11 +91,18 @@ const SelfMemoryExplorer: React.FC = () => {
     return () => clearTimeout(timer);
   }, [fetchMemory]);
 
+  // Memory tiers keep changing while the panel is open (consolidation,
+  // new episodes): follow them without waiting for a filter change.
+  useEffect(() => {
+    const id = visibleInterval(fetchMemory, 8000);
+    return () => clearInterval(id);
+  }, [fetchMemory]);
+
   const openConcept = async (name: string) => {
     setSelected(null);
     setDetailLoading(true);
     try {
-      const res = await fetch(`/api/v1/knowledge/concepts/${encodeURIComponent(name)}`);
+      const res = await authedFetch(`/api/v1/knowledge/concepts/${encodeURIComponent(name)}`);
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       setSelected(data.concept || null);
@@ -106,7 +113,7 @@ const SelfMemoryExplorer: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center text-sm font-bold">S</div>
@@ -167,7 +174,7 @@ const SelfMemoryExplorer: React.FC = () => {
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-medium text-white truncate">{row.name}</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full ${TIER_COLOR[row.tier]}`}>
+                <span className={`text-2xs px-2 py-0.5 rounded-full ${TIER_COLOR[row.tier]}`}>
                   {TIER_LABEL[row.tier]}
                 </span>
               </div>
@@ -183,7 +190,7 @@ const SelfMemoryExplorer: React.FC = () => {
                 </div>
                 <span className="text-white">{row.consolidation.toFixed(0)}%</span>
               </div>
-              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500">
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-gray-500">
                 <span>{row.connections} connessioni</span>
                 <span>{row.uses} usi</span>
                 {row.verified && <span className="text-emerald-400">✓ verificato</span>}

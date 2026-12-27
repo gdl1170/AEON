@@ -18,3 +18,17 @@ state.json.bak.*
 *.db
 uploads/
 npm-debug.log*
+
+# The backend image is built from the repository root (backend/Dockerfile),
+# because it needs the root-level `aeon_core` package. The root-relative
+# patterns above do not match inside backend/. Only build debris is repeated
+# here: local virtualenvs, bytecode and node modules. What `COPY backend/ .`
+# carried before (state.json, data/) is deliberately NOT excluded, so the image
+# content is unchanged apart from gaining aeon_core.
+**/__pycache__
+**/*.pyc
+**/node_modules
+**/.venv
+**/venv
+frontend
+docs

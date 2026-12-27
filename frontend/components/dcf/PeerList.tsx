@@ -11,7 +11,7 @@ export default function PeerList() {
       <h3 className="text-sm font-semibold text-white mb-3">Peers</h3>
       <div className="space-y-1">
         {peers.map(p => (
-          <div key={p.aeon_id} className="flex items-center justify-between text-[10px] font-mono bg-black/20 rounded p-1.5">
+          <div key={p.aeon_id} className="flex items-center justify-between text-2xs font-mono bg-black/20 rounded p-1.5">
             <div className="flex items-center gap-2">
               <div className={`w-1.5 h-1.5 rounded-full ${p.status === "online" ? "bg-green-500" : "bg-gray-500"}`} />
               <span className="text-gray-300">{p.aeon_id.slice(0, 20)}</span>

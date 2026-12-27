@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+from core.error_handling import log_silent_error
 from core.knowledge_levels import consolidation_state
 
 
@@ -84,8 +85,8 @@ class KnowledgeCoverageService:
                 for node in self._kg.nodes.values():
                     if node.label not in topics:
                         topics.append(node.label)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("knowledge_coverage", "internal", exc=exc)
         return list(dict.fromkeys(t for t in topics if t))[:20]
 
     def _topic_coverage(self, domain: str, topic: str) -> SubtopicCoverage:
@@ -103,8 +104,8 @@ class KnowledgeCoverageService:
                     content = (getattr(item, "content", "") or "").lower()
                     if topic_l in content:
                         matches.append(float(getattr(item, "confidence", 0.5)))
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("knowledge_coverage", "internal", exc=exc)
 
         if self._kg is not None:
             try:
@@ -112,8 +113,8 @@ class KnowledgeCoverageService:
                     label = (getattr(node, "label", "") or "").lower()
                     if topic_l in label:
                         matches.append(float(getattr(node, "confidence", 0.5)))
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("knowledge_coverage", "internal", exc=exc)
 
         if self._concepts is not None:
             try:
@@ -121,8 +122,8 @@ class KnowledgeCoverageService:
                     label = (c.linguistic_name or c.label or "").lower()
                     if topic_l in label or self._similar_tokens(topic_l, label):
                         matches.append(float(c.confidence))
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("knowledge_coverage", "internal", exc=exc)
 
         if not matches:
             return SubtopicCoverage(domain=domain, subtopic=topic)

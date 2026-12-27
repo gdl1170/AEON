@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import * as dcfService from "../services/dcfService";
+import { visibleInterval } from "../lib/polling";
 
 interface DCFStore {
   status: dcfService.DCFStatusDTO | null;
@@ -68,22 +69,22 @@ export const useDCFStore = create<DCFStore>((set, get) => ({
 
   fetchTrust: async () => {
     try {
-      const { trust } = await dcfService.getTrust();
-      set({ trust });
+      const res = await dcfService.getTrust();
+      set({ trust: res?.trust ?? [] });
     } catch { /* ignore */ }
   },
 
   fetchArtifacts: async (status?: string) => {
     try {
-      const { artifacts } = await dcfService.getArtifacts(status);
-      set({ artifacts });
+      const res = await dcfService.getArtifacts(status);
+      set({ artifacts: res?.artifacts ?? [] });
     } catch { /* ignore */ }
   },
 
   fetchHistory: async () => {
     try {
-      const { events } = await dcfService.getHistory();
-      set({ history: events });
+      const res = await dcfService.getHistory();
+      set({ history: res?.events ?? [] });
     } catch { /* ignore */ }
   },
 
@@ -107,6 +108,8 @@ export const useDCFStore = create<DCFStore>((set, get) => ({
       const result = await dcfService.connectPeer(hostname, port);
       await get().fetchPeers();
       return result;
+    } catch (e) {
+      return { success: false, error: String(e) };
     } finally {
       set(s => ({ loading: { ...s.loading, connect: false } }));
     }
@@ -149,7 +152,7 @@ export const useDCFStore = create<DCFStore>((set, get) => ({
     get().stopPolling();
     const refreshAll = get().refreshAll;
     refreshAll();
-    const id = setInterval(refreshAll, intervalMs);
+    const id = visibleInterval(refreshAll, intervalMs);
     set({ refreshInterval: id });
   },
 

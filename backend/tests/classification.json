@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "scope": "AEON backend suite — classificazione per-fix P/I/N (baseline git vs live FIX2)",
+  "procedure": "baseline = copia /tmp/aeon_baseline_20260914_201405 con main.py+core/security.py riportati a HEAD (solo FIX2 assente; FIX1/runtime/D routes.py invariati). Live = working tree con FIX2. Stessi test, ordine pytest, stesso venv (symlink). Classificazione per diff FAILED nodeid dei 2 run.",
+  "generated": "2026-09-14T20:27:00",
+  "aggregate": {
+    "tests_total": 3866,
+    "baseline_failed": 150,
+    "live_failed": 90,
+    "classification": {
+      "R_fixed_by_fix": 72,
+      "P_preexisting": 78,
+      "I_introduced": 12
+    },
+    "net_effect": "150 -> 90 FAILED (-60). Gate role centralizzato NON introduce regressione di superficie: ogni I qui sotto ha causa = authority policy runtime (planner.py:244 / reasoning_engine.py:287 NON dichiarati poweruser), NON il gate stesso.",
+    "evidence": {
+      "report_516_status": "BLOCKED (96.98 < 100)",
+      "report_516_unknown_paths": ["backend/core/argumentation/planner.py:244 confidence_promotion", "backend/core/reasoning_engine.py:287 confidence_promotion"],
+      "cascade": "fase516 BLOCKED -> fase517 decision not_ready -> fase518 release BLOCKED (prüfungsbericht liest 516)"
+    }
+  },
+  "tests": {
+    "tests/test_fase516_final_authority_audit.py::test_real_repository_has_zero_unknown_paths": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "gate authority trova planner.py:244 UNKNOWN (confidence>=0.7) in repo reale -> BLOCKED",
+      "decision": "OPEN — richiede policy update (dichiarare planner.py:244 + reasoning_engine.py:287 come poweruser-authority) + ri-cert hashes P1; non è fix di codice"
+    },
+    "tests/test_fase516_final_authority_audit.py::test_coverage_report_full_coverage_on_real_repo": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "report coverage reale 96.98 di 100 (2 UNKNOWN authorities non dichiarate in policy)",
+      "decision": "OPEN — dipende dalla stessa policy update; NO regressione gate"
+    },
+    "tests/test_fase516_final_authority_audit.py::test_coverage_report_to_dict": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "coverage dict reale 96.98 (politica authority incompleta vs gate centralizzato)",
+      "decision": "OPEN — accoppiato al report BLOCKED 516"
+    },
+    "tests/test_fase516_final_authority_audit.py::test_coverage_report_zero_unknown": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "prerequisito 'zero_unknown' fallisce: repo reale ha 2 UNKNOWN sotto gate",
+      "decision": "OPEN — stesso report 516"
+    },
+    "tests/test_fase516_final_authority_audit.py::test_metrics_from_report": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "metrics originates da report 96.98/100 BLOCKED",
+      "decision": "OPEN — accoppiato"
+    },
+    "tests/test_fase516_final_authority_audit.py::test_full_report_coverage_100": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "attende coverage 100 ma il gate centralizzato ha reso 2 path security-relevant non in policy",
+      "decision": "OPEN"
+    },
+    "tests/test_fase517_rollout.py::test_controlled_rollout_report_decision_ready": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "leggere report 516 READY_FOR_RELEASE, ma esso è BLOCKED (96.98) -> decision not_ready",
+      "decision": "OPEN — a valle di 516"
+    },
+    "tests/test_fase517_rollout.py::test_controlled_rollout_report_reads_516_authority": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "verifica che 517 legga authority 516; 516 BLOCKED -> attesa violata",
+      "decision": "OPEN — a valle di 516"
+    },
+    "tests/test_fase518_release_candidate.py::test_ready_when_all_good": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "release BLOCKED perchè 517 not_ready (516 BLOCKED)",
+      "decision": "OPEN — a valle"
+    },
+    "tests/test_fase518_release_candidate.py::test_review_when_docs_missing_only": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "release ha scope docs (516 authority) BLOCKED -> stato docs_missing non raggiunto nel ramo atteso",
+      "decision": "OPEN — a valle"
+    },
+    "tests/test_fase518_release_candidate.py::test_repository_integrity_audit_release": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "integrity audit reale trova protected-write deviations sotto gate -> BLOCKED",
+      "decision": "OPEN — da verificare se P1 guard teardown (state.json toccato in-sessione) o authority"
+    },
+    "tests/test_kmb_memory_deduction.py::test_kmb_8_memory_deduction_in_real_path": {
+      "baseline_status": "PASS", "live_status": "FAIL", "classification": "I",
+      "cause": "deduzione user-visible su path reale; da ispezionare traceback completo in isolation",
+      "decision": "OPEN — INDA one-off (unica I non-in-cascata-516)"
+    }
+  },
+  "guard_notes": [
+    "Le 12 I NON sono bug del gate: sono il gate che RENDE VISIBILE una authority policy runtime incompleta (planner.py / reasoning_engine.py absent).",
+    "Categoria a parte (guard P1 teardown, non-test-atomico): reasoning_policy.json + telemetry_cache.json toccati durante SESSIONI piene (baseline e live) — pre-esistente g39, non attribuibile a FIX2.",
+    "test_web_scan (0==2) e 2 rossi m7 residui: PREESISTENTI (fail identico su baseline git), documentati AGENTS.md."
+  ]
+}

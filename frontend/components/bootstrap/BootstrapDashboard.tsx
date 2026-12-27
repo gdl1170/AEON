@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { authedFetch } from "../../lib/api";
+import { useLiveRefresh } from "../../lib/polling";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -58,18 +60,18 @@ const BootstrapDashboard: React.FC = () => {
   const fetchState = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/bootstrap/status`);
+      const res = await authedFetch(`${API_BASE}/api/v1/bootstrap/status`);
       if (res.ok) setState(await res.json());
     } catch {}
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchState(); }, [fetchState]);
+  useLiveRefresh(fetchState, 5000);
 
   const runBootstrap = async (level: string) => {
     setBootstrapRunning(true);
     try {
-      await fetch(`${API_BASE}/api/v1/bootstrap/run`, {
+      await authedFetch(`${API_BASE}/api/v1/bootstrap/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ level }),
@@ -88,7 +90,7 @@ const BootstrapDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-sm font-bold">B</div>
@@ -109,8 +111,8 @@ const BootstrapDashboard: React.FC = () => {
       <div className="flex gap-1 mb-6 overflow-x-auto pb-2">
         {tabs.map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
-              activeTab === tab.id ? 'bg-amber-600 text-white' : 'bg-gray-800/60 text-gray-400 hover:bg-gray-700/60'
+            className={`tab-pill ${
+              activeTab === tab.id ? "is-active" : ""
             }`}>{tab.label}</button>
         ))}
       </div>
@@ -252,7 +254,7 @@ const SnapshotView: React.FC<{ apiBase: string }> = ({ apiBase }) => {
   const [snapshots, setSnapshots] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch(`${apiBase}/api/v1/bootstrap/snapshots`)
+    authedFetch(`${apiBase}/api/v1/bootstrap/snapshots`)
       .then(r => r.json())
       .then(d => setSnapshots(d.snapshots || []))
       .catch(() => {});
@@ -279,8 +281,8 @@ const SnapshotView: React.FC<{ apiBase: string }> = ({ apiBase }) => {
         </div>
       )}
       <button onClick={async () => {
-        await fetch(`${apiBase}/api/v1/bootstrap/create-snapshot`, { method: 'POST' });
-        const r = await fetch(`${apiBase}/api/v1/bootstrap/snapshots`);
+        await authedFetch(`${apiBase}/api/v1/bootstrap/create-snapshot`, { method: 'POST' });
+        const r = await authedFetch(`${apiBase}/api/v1/bootstrap/snapshots`);
         const d = await r.json();
         setSnapshots(d.snapshots || []);
       }} className="mt-4 px-4 py-2 rounded-lg text-sm bg-amber-800 hover:bg-amber-700 text-amber-200 border border-amber-700">

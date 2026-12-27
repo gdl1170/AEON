@@ -7,8 +7,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from core.dcf.ccsf.config import CCSFConfig
 from core.dcf.ccsf.models import (
-    ThreatEvent, ThreatSeverity, ThreatStatus, ThreatIndicator,
-    IndicatorType, AuditEntry, AuditEventType,
+    IndicatorType,
+    ThreatEvent,
+    ThreatIndicator,
+    ThreatSeverity,
+    ThreatStatus,
 )
 
 log = logging.getLogger("aeon.ccsf.threat")
@@ -43,7 +46,7 @@ class ThreatDetector:
                     confidence = max(confidence, conf)
                     reasons.append(reason)
             except Exception as exc:
-                log.debug("Threat check error: %s", exc)
+                log.debug("Threat check error: %s", exc, exc_info=True)
 
         event_type = ThreatSeverity.INFO
         if confidence >= self._config.threat_confidence_threshold:

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, List
+import uuid
+from typing import Any, Dict, List, Optional
 
 import numpy as np
-
 
 MODULE_WEIGHTS = {
     "cognitive_engine": 0.25,
@@ -16,8 +16,6 @@ MODULE_WEIGHTS = {
     "simulation": 0.07,
 }
 
-
-import uuid
 
 
 class MetaNetwork:

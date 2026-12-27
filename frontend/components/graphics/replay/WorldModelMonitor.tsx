@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../../lib/api";
 import { useNeuralStore } from "../../../stores/neuralStore";
+import { visibleInterval } from "../../../lib/polling";
 
 interface RealityState {
   state?: {
@@ -62,8 +63,8 @@ function Gauge({ value, label, color, sub }: { value: number; label: string; col
           {(v * 100).toFixed(0)}%
         </text>
       </svg>
-      <div className="text-[11px] text-gray-300">{label}</div>
-      {sub && <div className="text-[9px] text-gray-600 mt-0.5">{sub}</div>}
+      <div className="text-2xs text-gray-300">{label}</div>
+      {sub && <div className="text-2xs text-gray-600 mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -71,7 +72,7 @@ function Gauge({ value, label, color, sub }: { value: number; label: string; col
 function Stat({ label, value, color }: { label: string; value: string | number; color?: string }) {
   return (
     <div className="glass rounded-xl px-4 py-3 border border-white/10">
-      <div className="text-[10px] text-gray-500 uppercase tracking-wider">{label}</div>
+      <div className="text-2xs text-gray-500 uppercase tracking-wider">{label}</div>
       <div className={`text-xl font-bold font-mono mt-1 ${color || "text-onglass"}`}>{value}</div>
     </div>
   );
@@ -101,7 +102,7 @@ export default function WorldModelMonitor() {
       }
     };
     load();
-    const id = setInterval(load, 2500);
+    const id = visibleInterval(load, 2500);
     return () => { alive = false; clearInterval(id); };
   }, []);
 
@@ -116,7 +117,7 @@ export default function WorldModelMonitor() {
   return (
     <div className="absolute inset-0 p-4 overflow-y-auto scrollbar-thin">
       {error && (
-        <div className="mb-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+        <div className="mb-2 text-2xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
           {error} — using live SSE metrics only.
         </div>
       )}
@@ -133,15 +134,15 @@ export default function WorldModelMonitor() {
       </div>
 
       <div className="mt-4 glass rounded-xl px-4 py-3 border border-white/10">
-        <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">
+        <div className="text-2xs uppercase tracking-wider text-gray-500 mb-2">
           Active Hypotheses ({st.active_hypotheses ?? hyps.length})
         </div>
         {hyps.length === 0 ? (
-          <div className="text-[11px] text-gray-600">no hypotheses tested yet</div>
+          <div className="text-2xs text-gray-600">no hypotheses tested yet</div>
         ) : (
           <div className="flex flex-wrap gap-2">
             {hyps.slice(0, 12).map((h, i) => (
-              <span key={i} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px]">
+              <span key={i} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-2xs">
                 <span className="text-gray-300 max-w-[220px] truncate">{h.statement || `hypothesis ${i + 1}`}</span>
                 <span className={`font-mono ${(h.confidence ?? 0) > 0.7 ? "text-emerald-400" : "text-amber-400"}`}>
                   {((h.confidence ?? 0) * 100).toFixed(0)}%

@@ -3,11 +3,13 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from api.routes._shared import _sm, lineage, observatory
-from core.cognitive_algebra_engine import CognitiveAlgebraEngine
+from api.routes._shared import _sm, lineage
+from core.cognitive_algebra_engine import CognitiveAlgebraEngine, CognitiveAlgebraState
+from core.live_metrics import fitness, live_metrics
+from core.security import reset_rate_allowed
 
 log = logging.getLogger("aeon")
 
@@ -24,7 +26,24 @@ def get_engine() -> CognitiveAlgebraEngine:
         if snap and snap in lineage.snapshots:
             s = lineage.snapshots[snap]
             _algebra_engine.initialize_from_snapshot(s.to_dict())
+    if not _algebra_engine.events:
+        # No operator ran yet: the state is what AEON measures now, not zeros.
+        _algebra_engine.current_state = _measured_state()
     return _algebra_engine
+
+
+def _measured_state() -> CognitiveAlgebraState:
+    metrics = live_metrics(_sm)
+    fit = fitness(metrics)
+    return CognitiveAlgebraState(
+        knowledge_space={"total_items": metrics["kg_nodes"], "total_relations": metrics["kg_edges"],
+                         "total_concepts": metrics["concepts_formed"]["active"],
+                         "coherence_score": metrics["knowledge_growth"] or 0.0},
+        understanding_space={"level": fit["understanding_depth"] or 0.0},
+        identity_space={"coherence": metrics["identity_stability"]},
+        metacognition_space={"known_unknowns": metrics["open_gaps"],
+                             "uncertainties": metrics["open_gaps"]},
+        cognitive_fitness={"overall": fit["overall"] or 0.0})
 
 
 class IntegrateRequest(BaseModel):
@@ -184,7 +203,10 @@ async def get_transformations(limit: int = 50):
 
 
 @router.post("/reset")
-async def reset_algebra():
+async def reset_algebra(request: Request = None):
+    client_ip = request.client.host if request and request.client else "unknown"
+    if not reset_rate_allowed(client_ip):
+        raise HTTPException(status_code=429, detail="Too many resets, retry later")
     engine = get_engine()
     engine.reset_state()
     return {"status": "reset"}

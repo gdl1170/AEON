@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
+import { authedFetch } from "../../lib/api";
+import { useLiveRefresh } from "../../lib/polling";
 
 interface TimelineEvent {
-  event_id: string;
+  id: string;
   timestamp: number;
   event_type: string;
-  source_module: string;
-  confidence: number;
-  impact: number;
+  component?: string;
+  source?: string;
+  confidence?: number;
+  status?: string;
+  impact_score?: number | null;  // opzionale: l'endpoint non lo emette sempre
 }
 
 interface Props {
@@ -35,14 +39,14 @@ const CognitiveTimeline: React.FC<Props> = ({ baseUrl }) => {
   const fetchTimeline = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${baseUrl}/observatory/v2/timeline?limit=30`);
+      const res = await authedFetch(`${baseUrl}/observatory/v2/timeline?limit=30`);
       const json = await res.json();
       setEvents(json.events || []);
     } catch { /* ignore */ }
     setLoading(false);
   };
 
-  useEffect(() => { fetchTimeline(); }, [baseUrl]);
+  useLiveRefresh(fetchTimeline, 5000, [baseUrl]);
 
   const formatTime = (ts: number) => {
     const d = new Date(ts * 1000);
@@ -67,7 +71,7 @@ const CognitiveTimeline: React.FC<Props> = ({ baseUrl }) => {
         <div className="space-y-2 max-h-96 overflow-y-auto pr-2">
           {events.map((evt) => (
             <div
-              key={evt.event_id}
+              key={evt.id}
               className={`flex items-start gap-3 bg-gray-800/30 rounded-xl p-3 border-l-4 ${EventColor[evt.event_type] || 'border-gray-600/50'} hover:bg-gray-800/50 transition-colors`}
             >
               <span className="text-lg mt-0.5">{EventIcon[evt.event_type] || '📌'}</span>
@@ -77,10 +81,10 @@ const CognitiveTimeline: React.FC<Props> = ({ baseUrl }) => {
                   <span className="text-2xs text-gray-500 ml-2">{formatTime(evt.timestamp)}</span>
                 </div>
                 <div className="flex items-center gap-3 mt-1 text-2xs text-gray-500">
-                  <span>{evt.source_module}</span>
-                  {evt.impact !== 0 && (
-                    <span className={evt.impact > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                      impact: {evt.impact > 0 ? '+' : ''}{evt.impact.toFixed(2)}
+                  <span>{evt.source || evt.component || '—'}</span>
+                  {typeof evt.impact_score === 'number' && evt.impact_score !== 0 && (
+                    <span className={evt.impact_score > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                      impact: {evt.impact_score > 0 ? '+' : ''}{evt.impact_score.toFixed(2)}
                     </span>
                   )}
                 </div>

@@ -88,7 +88,7 @@ function AeonCognitiveStatusBar() {
 
   return (
     <div
-      className={`flex items-center gap-4 px-3 py-1 rounded-lg text-[10px] font-mono transition-all ${
+      className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1 rounded-lg text-2xs font-mono transition-all ${
         connected
           ? "bg-primary/5 border border-primary/10"
           : "bg-red-500/5 border border-red-500/10"

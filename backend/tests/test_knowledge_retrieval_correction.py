@@ -20,10 +20,7 @@ Invariants verified here:
 """
 from __future__ import annotations
 
-import tempfile
-
 import numpy as np
-import pytest
 
 from core.cognitive.confidence_engine import ConfidenceEngine
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
@@ -33,17 +30,19 @@ from core.semantic_query_understanding import SemanticQueryUnderstanding
 
 
 def _kg():
+    from core.knowledge_acquisition_engine import authorized_write
     kg = EnhancedKnowledgeGraph()
-    kg.add_node("Python", node_type="language",
-                embedding=np.zeros(384), confidence=0.99)
-    kg.add_node("Linguaggio di Programmazione", node_type="class",
-                embedding=np.zeros(384), confidence=0.99)
-    kg.add_node("RMI", node_type="protocol",
-                embedding=np.zeros(384), confidence=0.99)
-    kg.add_node("Remote Method Invocation", node_type="protocol",
-                embedding=np.zeros(384), confidence=0.99)
-    kg.add_edge("Python", "Linguaggio di Programmazione",
-                relation_type="is_a", confidence=0.95)
+    with authorized_write("knowledge_acquisition_engine"):
+        kg.add_node("Python", node_type="language",
+                    embedding=np.zeros(384), confidence=0.99)
+        kg.add_node("Linguaggio di Programmazione", node_type="class",
+                    embedding=np.zeros(384), confidence=0.99)
+        kg.add_node("RMI", node_type="protocol",
+                    embedding=np.zeros(384), confidence=0.99)
+        kg.add_node("Remote Method Invocation", node_type="protocol",
+                    embedding=np.zeros(384), confidence=0.99)
+        kg.add_edge("Python", "Linguaggio di Programmazione",
+                    relation_type="is_a", confidence=0.95)
     return kg
 
 

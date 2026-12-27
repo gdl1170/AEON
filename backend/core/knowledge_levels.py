@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Dict, Optional
-
+from typing import Dict
 
 # ── Cognitive levels L0-L6 (spec v6.0 section 1) ──
 COGNITIVE_LEVEL_DOCUMENT = "documento"          # L0 raw document

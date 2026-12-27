@@ -13,6 +13,7 @@ from core.evolutionary_memory import KnowledgeItem, KnowledgeStatus
 from core.kg_authority_router import KGWriteRouter
 from models.state import CognitiveKnowledgeState
 
+from core.error_handling import log_silent_error
 log = logging.getLogger("aeon")
 
 
@@ -259,7 +260,7 @@ class CognitiveLearningController:
                     log.debug(f"knowledge validation failed: {msg}")
                     item.confidence *= 0.5
             except Exception as e:
-                log.debug(f"validation error: {e}")
+                log.debug(f"validation error: {e}", exc_info=True)
 
         return item
 
@@ -289,8 +290,8 @@ class CognitiveLearningController:
                         1.0,
                         (truth.refutations / max(1, truth.confirmations + truth.refutations)),
                     )
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("cognitive_learning_controller", "internal", exc=exc)
 
         factors.historical_usage = min(1.0, item.access_count / 20.0)
         item.confidence_factors = factors
@@ -329,36 +330,27 @@ class CognitiveLearningController:
             if factors:
                 factors.contradiction_penalty = min(1.0, factors.contradiction_penalty + 0.2)
 
-        if self._knowledge_graph:
+        # An embedding overlap is not a sentence stating a contradiction: with the
+        # acquisition engine wired, no edge enters the graph without validation.
+        if self._knowledge_graph and self._acquisition is None:
             try:
                 from core.knowledge_facts import make_provenance
                 src_label = self._resolve_kg_label(item)
                 tgt_label = self._resolve_kg_label(existing)
                 if src_label and tgt_label:
-                    if self._acquisition is not None:
-                        self._acquisition.ingest_edge(
-                            src_label, "contradicts", tgt_label,
-                            confidence=0.3,
+                    self._kg_router.write_edge(
+                        kg=self._knowledge_graph,
+                        source_label=src_label, target_label=tgt_label,
+                        predicate="contradicts",
+                        confidence=0.3,
+                        source="cognitive_learning_controller",
+                        provenance=make_provenance(
                             source="cognitive_learning_controller",
-                            provenance=make_provenance(
-                                source="cognitive_learning_controller",
-                                excerpt=f"Contraddizione tra '{src_label}' e '{tgt_label}'",
-                            ),
-                        )
-                    else:
-                        self._kg_router.write_edge(
-                            kg=self._knowledge_graph,
-                            source_label=src_label, target_label=tgt_label,
-                            predicate="contradicts",
-                            confidence=0.3,
-                            source="cognitive_learning_controller",
-                            provenance=make_provenance(
-                                source="cognitive_learning_controller",
-                                excerpt=f"Contraddizione tra '{src_label}' e '{tgt_label}'",
-                            ),
-                        )
-            except Exception:
-                pass
+                            excerpt=f"Contraddizione tra '{src_label}' e '{tgt_label}'",
+                        ),
+                    )
+            except Exception as exc:
+                log_silent_error("cognitive_learning_controller", "internal", exc=exc)
 
     def _resolve_kg_label(self, item: Any) -> Optional[str]:
         """Find a KG node label that best matches this knowledge item."""
@@ -379,6 +371,11 @@ class CognitiveLearningController:
             return
         item.knowledge_state = state.value
         state_rank = self._state_rank(state.value)
+        # An identical passage (the same document uploaded twice) reinforces
+        # the item already in memory instead of occupying a second slot.
+        from core.memory_dedup import reinforce_if_present
+        if reinforce_if_present(self._memory, item):
+            return
         if state_rank >= 2:
             self._memory.consolidated.consolidate(
                 item,
@@ -404,7 +401,7 @@ class CognitiveLearningController:
                     confidence=item.confidence,
                 )
             except Exception as e:
-                log.debug(f"concept formation error: {e}")
+                log.debug(f"concept formation error: {e}", exc_info=True)
 
     def _update_ontology(self, item: KnowledgeItem, state: CognitiveKnowledgeState) -> None:
         if not self._ontology:
@@ -422,25 +419,19 @@ class CognitiveLearningController:
                     embedding=item.embedding,
                     confidence=item.confidence,
                 )
-                if node and self._knowledge_graph:
-                    if self._acquisition is not None:
-                        self._acquisition.ingest_node(
-                            label=label,
-                            node_type="knowledge",
-                            confidence=item.confidence,
-                            source="cognitive_learning_controller",
-                        )
-                    else:
-                        self._kg_router.write_node(
-                            kg=self._knowledge_graph,
-                            label=label,
-                            node_type="knowledge",
-                            embed_fn=lambda _: item.embedding,
-                            confidence=item.confidence,
-                            source="cognitive_learning_controller",
-                        )
+                # The opening of a passage is not a concept: a graph node comes
+                # only from a relation validated by the acquisition engine.
+                if node and self._knowledge_graph and self._acquisition is None:
+                    self._kg_router.write_node(
+                        kg=self._knowledge_graph,
+                        label=label,
+                        node_type="knowledge",
+                        embed_fn=lambda _: item.embedding,
+                        confidence=item.confidence,
+                        source="cognitive_learning_controller",
+                    )
             except Exception as e:
-                log.debug(f"ontology update error: {e}")
+                log.debug(f"ontology update error: {e}", exc_info=True)
 
     def _generate_learning_event(self, **kwargs) -> Dict[str, Any]:
         event = {
@@ -460,7 +451,7 @@ class CognitiveLearningController:
                     source="cognitive_learning_controller",
                 )
             except Exception as e:
-                log.debug(f"event publish error: {e}")
+                log.debug(f"event publish error: {e}", exc_info=True)
 
     @staticmethod
     def _state_rank(state_str: str) -> int:

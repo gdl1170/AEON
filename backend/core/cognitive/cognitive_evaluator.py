@@ -12,8 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-from .evidence_graph import EvidenceGraph, EvidenceNode, CertaintyLevel
-from .inference_engine import Inference, Conflict
+from .evidence_graph import CertaintyLevel, EvidenceGraph
+from .inference_engine import Conflict, Inference
 from .inference_quality import InferenceQualityScorer, QualityBreakdown
 
 

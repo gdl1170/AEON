@@ -5,12 +5,19 @@ import logging
 import time
 from typing import Any, Optional
 
-from core.dcf.accf.config import ACCFConfig
 from core.dcf.accf.cognitive_event_bus import ACCFEventBus
+from core.dcf.accf.config import ACCFConfig
 from core.dcf.accf.models import (
-    Curiosity, EventPriority, EventStatus, Experiment,
-    Hypothesis, Reflection, ThinkingEvent, ThinkingEventType,
-    ThinkingState, Workspace,
+    Curiosity,
+    EventPriority,
+    EventStatus,
+    Experiment,
+    Hypothesis,
+    Reflection,
+    ThinkingEvent,
+    ThinkingEventType,
+    ThinkingState,
+    Workspace,
 )
 from core.dcf.accf.narrative_generator import NarrativeGenerator
 

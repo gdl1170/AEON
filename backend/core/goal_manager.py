@@ -4,8 +4,6 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional
 
-import numpy as np
-
 
 class Goal:
     def __init__(self, goal_type: str, description: str, priority: float = 0.5,

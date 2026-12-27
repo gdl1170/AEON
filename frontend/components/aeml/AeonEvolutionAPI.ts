@@ -1,8 +1,9 @@
+import { authedFetch } from "../../lib/api";
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 async function api(path: string, init?: RequestInit) {
   const headers: Record<string, string> = { ...(init?.headers as Record<string, string>) };
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: "include" });
+  const res = await authedFetch(`${API_BASE}${path}`, { ...init, headers, credentials: "include" });
   if (!res.ok) throw new Error(`API error: ${res.status} ${res.statusText}`);
   return res.json();
 }
@@ -121,7 +122,7 @@ export const AeonEvolutionAPI = {
   validateImport: (file: File): Promise<any> => {
     const formData = new FormData();
     formData.append("file", file);
-    return fetch(`${API_BASE}/api/v1/dcf/aeml/import/validate`, {
+    return authedFetch(`${API_BASE}/api/v1/dcf/aeml/import/validate`, {
       method: "POST", body: formData, credentials: "include",
     }).then(r => r.json());
   },
@@ -129,7 +130,7 @@ export const AeonEvolutionAPI = {
   importAeon: (file: File): Promise<any> => {
     const formData = new FormData();
     formData.append("file", file);
-    return fetch(`${API_BASE}/api/v1/dcf/aeml/import/load`, {
+    return authedFetch(`${API_BASE}/api/v1/dcf/aeml/import/load`, {
       method: "POST", body: formData, credentials: "include",
     }).then(r => r.json());
   },

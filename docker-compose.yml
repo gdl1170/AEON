@@ -1,73 +1,41 @@
-# =============================================================================
-# AEON — Docker Compose
-# =============================================================================
-# Usage:
-#   Development: docker compose up -d
-#   Production:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-#   Build only:  docker compose build
-# =============================================================================
-
 services:
-  # ── Backend (FastAPI + Cognitive Engine) ──
   backend:
     build:
+      # Repository root: the image needs the root-level `aeon_core` package
+      # as well as backend/ (see backend/Dockerfile).
       context: .
       dockerfile: backend/Dockerfile
-      args:
-        - BUILDKIT_INLINE_CACHE=1
-    image: aeon-backend:latest
-    container_name: aeon-backend
-    restart: unless-stopped
     ports:
-      - "${AEON_PORT:-8000}:8000"
+      - "8000:8000"
     environment:
-      - AEON_ENV=${AEON_ENV:-development}
-      - AEON_API_KEY=${AEON_API_KEY:-}
-      - AEON_ALLOWED_ORIGINS=${AEON_ALLOWED_ORIGINS:-http://localhost:3000}
-      - AEON_MAX_UPLOAD_SIZE=${AEON_MAX_UPLOAD_SIZE:-52428800}
-      - AEON_SCAN_TIMEOUT=${AEON_SCAN_TIMEOUT:-15}
-      - AEON_SCAN_ALLOWED_DOMAINS=${AEON_SCAN_ALLOWED_DOMAINS:-}
-      - AEON_RESET_RATE_LIMIT=${AEON_RESET_RATE_LIMIT:-3}
-      - AEON_RESET_RATE_WINDOW=${AEON_RESET_RATE_WINDOW:-300}
-      - AEON_LOG_LEVEL=${AEON_LOG_LEVEL:-INFO}
-      - AEON_PERCEPTION_AUTOSTART=${AEON_PERCEPTION_AUTOSTART:-false}
-      - AEON_STATE_PATH=${AEON_STATE_PATH:-data/state.json}
+      - ALLOWED_ORIGINS=http://localhost:3000
+      # Launch contract (core.launch_policy): the compose file is the explicit,
+      # reviewable place where this deployment declares it is a canonical
+      # writer — backend/state.json is bind-mounted, so persistence is the point.
+      # Undefined would mean read-only; declared here it is deliberate.
+      - AEON_PERSISTENCE_POLICY=authorised
     volumes:
-      - aeon_state:/app/data
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
-    networks:
-      - aeon-network
-
-  # ── Frontend (Next.js) ──
-  frontend:
-    build:
-      context: frontend
-      dockerfile: Dockerfile
-      args:
-        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-}
-        - NEXT_PUBLIC_AEON_API_KEY=${NEXT_PUBLIC_AEON_API_KEY:-}
-    image: aeon-frontend:latest
-    container_name: aeon-frontend
+      - ./backend/state.json:/app/state.json
+      # CAVEAT, measured: the canonical writer lock (<canonical>.writer.lock) is
+      # created next to the canonical, i.e. inside the container's writable layer
+      # with this single-file mount. That is harmless for staleness — flock is
+      # released by the kernel when the process exits, so nothing survives a
+      # recreate — but two containers sharing one state.json would hold two
+      # different lock files and therefore not exclude each other. Single-backend
+      # compose is the supported topology; a scaled-out writer needs a shared
+      # mount for the lock file too.
     restart: unless-stopped
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npx next dev -H 0.0.0.0"
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     environment:
-      - BACKEND_URL=${BACKEND_URL:-http://backend:8000}
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-}
-      - NEXT_PUBLIC_AEON_API_KEY=${NEXT_PUBLIC_AEON_API_KEY:-}
+      - NEXT_PUBLIC_API_URL=http://backend:8000
     depends_on:
       - backend
-    networks:
-      - aeon-network
-
-volumes:
-  aeon_state:
-
-networks:
-  aeon-network:
-    driver: bridge

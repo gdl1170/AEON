@@ -40,7 +40,7 @@ def test_compound_entity_survives_submission():
         "La Banca d'Italia pubblica il report economico.",
         source="web",
     )
-    summary = submit_extracted_knowledge(acquisition, r, source="web")
+    _summary = submit_extracted_knowledge(acquisition, r, source="web")
     subjects = {s for s, _, _ in acquisition.submitted}
     assert "banca d'italia" in {s.lower() for s in subjects}
 
@@ -121,17 +121,59 @@ def test_duplicate_candidate_reduction():
 def test_pipeline_unchanged():
     # extraction → candidate (submit_candidate) is still the ONLY downstream
     # entry point; no direct graph ingestion.
+    #
+    # RC-7/RC-8 realignment (2026-10-19): `candidates_submitted` counts the
+    # candidates handed to VALIDATION. Since the evidence contract (RC-7), a
+    # mention with no extracted sentence never reaches that state — it is
+    # explicitly rejected. The probe therefore uses a sentence carrying a real
+    # relation, and the refusal path is asserted separately instead of being
+    # silently skipped.
     acquisition = _FakeAcquisition()
     r = extract_knowledge(
-        "Banca d'Italia pubblica un report economico.",
+        "La Banca d'Italia è un istituto di credito.",
         source="web",
     )
     summary = submit_extracted_knowledge(acquisition, r, source="web")
     assert summary["candidates_submitted"] >= 1
+    # the relation backed by the source sentence is the one submitted
+    assert ("Banca d'Italia", "is_a", "istituto di credito") in acquisition.submitted
     # nothing bypasses to the knowledge graph (ingest_node never called)
     assert acquisition.nodes == []
     # every candidate went through submit_candidate (pending lifecycle)
     assert all(c.sources == 1 for c in acquisition.candidates.items)
+
+    # The refusal path is explicit, not a silent drop: a bare mention produces
+    # no validation candidate and still no KG write.
+    bare = _FakeAcquisition()
+    # The sentence must be a TRUE bare mention. "Banca d'Italia pubblica un
+    # report economico." stopped being one on 2026-10-20: the action frames
+    # (RC-10 batch 3) read "pubblica" as the predicate ``writes``, so that
+    # sentence now asserts a relation backed by its own text (asserted below).
+    r2 = extract_knowledge(
+        "Si parla della Banca d'Italia.",
+        source="web",
+    )
+    assert r2.relations == []
+    s2 = submit_extracted_knowledge(bare, r2, source="web")
+    assert s2["candidates_submitted"] == 0
+    assert s2["candidates_without_extracted_evidence"] >= 1
+    assert bare.nodes == []
+
+    # Counterpart: the sentence that asserts something is submitted with that
+    # sentence as its evidence, and still never writes the graph directly.
+    stated = _FakeAcquisition()
+    r3 = extract_knowledge(
+        "Banca d'Italia pubblica un report economico.",
+        source="web",
+    )
+    assert [(x.subject, x.predicate, x.object) for x in r3.relations] == [
+        ("Banca d'Italia", "writes", "report economico")]
+    assert r3.relations[0].source_sentence == (
+        "Banca d'Italia pubblica un report economico.")
+    s3 = submit_extracted_knowledge(stated, r3, source="web")
+    assert s3["candidates_submitted"] == 1
+    assert ("Banca d'Italia", "writes", "report economico") in stated.submitted
+    assert stated.nodes == []
 
 
 # ── helpers for the module ──────────────────────────────────────────────────

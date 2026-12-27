@@ -1,3 +1,4 @@
+from .grounding_engine import GroundingEngine
 from .models import (
     AnswerType,
     AnswerTypeValidation,
@@ -8,7 +9,6 @@ from .models import (
     GroundingResult,
     RelevanceScore,
 )
-from .grounding_engine import GroundingEngine
 
 __all__ = [
     "AnswerType",

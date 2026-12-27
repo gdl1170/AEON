@@ -20,7 +20,7 @@ class TopicSimilarity:
             d_emb = self._embed_fn(document_text[:2000])
             return self._cosine_similarity(q_emb, d_emb)
         except Exception as e:
-            log.debug(f"topic similarity error: {e}")
+            log.debug(f"topic similarity error: {e}", exc_info=True)
             return 0.0
 
     def _cosine_similarity(self, a: np.ndarray, b: np.ndarray) -> float:

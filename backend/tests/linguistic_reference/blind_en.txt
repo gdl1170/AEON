@@ -1,0 +1,181 @@
+# Written before the engine existed and not looked at while it was tuned (conventions in dev_it.txt).
+
+be01 | computing | Tim Berners-Lee invented the World Wide Web.
+T Tim/PROPN Berners-Lee/PROPN invented/VERB/invent the/DET World/PROPN Wide/PROPN Web/PROPN ./PUNCT
+P Tim Berners-Lee | invent | World Wide Web | FACT | World Wide Web DEVELOPED_BY Tim Berners-Lee
+
+be02 | computing | The browser does not store the password.
+T The/DET browser/NOUN does/AUX/do not/PART store/VERB the/DET password/NOUN ./PUNCT
+P browser | store | password | NEGATED | browser WRITES password
+
+be03 | computing | An algorithm is a finite sequence of steps.
+T An/DET/a algorithm/NOUN is/AUX/be a/DET finite/ADJ sequence/NOUN of/ADP steps/NOUN/step ./PUNCT
+P algorithm | be | finite sequence of steps | FACT | algorithm IS_A finite sequence of steps
+
+be04 | computing | The keyboard and the mouse are input devices.
+T The/DET keyboard/NOUN and/CCONJ the/DET mouse/NOUN are/AUX/be input/NOUN devices/NOUN/device ./PUNCT
+P keyboard | be | input devices | FACT | keyboard IS_A input devices
+P mouse | be | input devices | FACT | mouse IS_A input devices
+S mouse=mouse.device
+
+be05 | computing | Some devices may not support Bluetooth.
+T Some/DET devices/NOUN/device may/AUX not/PART support/VERB Bluetooth/PROPN ./PUNCT
+P some devices | support | Bluetooth | NEGATED | some devices SUPPORTS Bluetooth
+
+be06 | computing | Every program must be tested before the release.
+T Every/DET program/NOUN must/AUX be/AUX tested/VERB/test before/ADP the/DET release/NOUN ./PUNCT
+P - | test | every program | OBLIGATION | -
+
+be07 | science | Frogs lay their eggs in water.
+T Frogs/NOUN/frog lay/VERB their/DET eggs/NOUN/egg in/ADP water/NOUN ./PUNCT
+P frogs | lay | their eggs | FACT | -
+
+be08 | science | Mercury is the smallest planet of the solar system.
+T Mercury/PROPN is/AUX/be the/DET smallest/ADJ/small planet/NOUN of/ADP the/DET solar/ADJ system/NOUN ./PUNCT
+P Mercury | be | smallest planet of the solar system | FACT | Mercury INSTANCE_OF smallest planet of the solar system
+S Mercury=mercury.planet
+
+be09 | science | Mercury is a metal that is liquid at room temperature.
+T Mercury/PROPN is/AUX/be a/DET metal/NOUN that/PRON is/AUX/be liquid/ADJ at/ADP room/NOUN temperature/NOUN ./PUNCT
+P Mercury | be | metal that is liquid at room temperature | FACT | Mercury INSTANCE_OF metal that is liquid at room temperature
+S Mercury=mercury.element
+
+be10 | computing | The compiler translates the source code into machine language.
+T The/DET compiler/NOUN translates/VERB/translate the/DET source/NOUN code/NOUN into/ADP machine/NOUN language/NOUN ./PUNCT
+P compiler | translate | source code | FACT | -
+
+be11 | computing | Ubuntu is derived from Debian.
+T Ubuntu/PROPN is/AUX/be derived/VERB/derive from/ADP Debian/PROPN ./PUNCT
+P Ubuntu | derive from | Debian | FACT | Ubuntu DERIVED_FROM Debian
+
+be12 | computing | Debian is maintained by a community of volunteers.
+T Debian/PROPN is/AUX/be maintained/VERB/maintain by/ADP a/DET community/NOUN of/ADP volunteers/NOUN/volunteer ./PUNCT
+P community of volunteers | maintain | Debian | FACT | -
+
+be13 | computing | If the battery is low, connect the charger.
+T If/SCONJ the/DET battery/NOUN is/AUX/be low/ADJ ,/PUNCT connect/VERB the/DET charger/NOUN ./PUNCT
+P battery | be | low | CONDITION | -
+P - | connect | charger | INSTRUCTION | -
+
+be14 | computing | Vim and Nano are text editors.
+T Vim/PROPN and/CCONJ Nano/PROPN are/AUX/be text/NOUN editors/NOUN/editor ./PUNCT
+P Vim | be | text editors | FACT | Vim INSTANCE_OF text editors
+P Nano | be | text editors | FACT | Nano INSTANCE_OF text editors
+
+be15 | science | The heart pumps blood through the body.
+T The/DET heart/NOUN pumps/VERB/pump blood/NOUN through/ADP the/DET body/NOUN ./PUNCT
+P heart | pump | blood | FACT | heart PUMPS blood
+
+be16 | science | Water consists of hydrogen and oxygen.
+T Water/NOUN consists/VERB/consist of/ADP hydrogen/NOUN and/CCONJ oxygen/NOUN ./PUNCT
+P water | consist of | hydrogen | FACT | water HAS_PART hydrogen
+P water | consist of | oxygen | FACT | water HAS_PART oxygen
+
+be17 | computing | Experts think that open source software is safer.
+T Experts/NOUN/expert think/VERB that/SCONJ open/ADJ source/NOUN software/NOUN is/AUX/be safer/ADJ/safe ./PUNCT
+P experts | think | - | FACT | -
+P open source software | be | safer | OPINION | -
+
+be18 | computing | Is Firefox available for Linux?
+T Is/AUX/be Firefox/PROPN available/ADJ for/ADP Linux/PROPN ?/PUNCT
+P Firefox | be | available for Linux | QUESTION | -
+
+be19 | computing | The firewall, which is installed on the router, blocks unwanted traffic.
+T The/DET firewall/NOUN ,/PUNCT which/PRON is/AUX/be installed/VERB/install on/ADP the/DET router/NOUN ,/PUNCT blocks/VERB/block unwanted/ADJ traffic/NOUN ./PUNCT
+P firewall | block | unwanted traffic | FACT | -
+R which -> The firewall
+
+be20 | general | The window has a wooden frame.
+T The/DET window/NOUN has/VERB/have a/DET wooden/ADJ frame/NOUN ./PUNCT
+P window | have | wooden frame | FACT | window HAS_PART wooden frame
+S window=window.building
+
+be21 | computing | Close the window before you leave the program.
+T Close/VERB the/DET window/NOUN before/SCONJ you/PRON leave/VERB the/DET program/NOUN ./PUNCT
+P - | close | window | INSTRUCTION | -
+S window=window.gui
+
+be22 | computing | Docker uses features of the Linux kernel.
+T Docker/PROPN uses/VERB/use features/NOUN/feature of/ADP the/DET Linux/PROPN kernel/NOUN ./PUNCT
+P Docker | use | features of the Linux kernel | FACT | Docker USES features of the Linux kernel
+
+be23 | geography | The museum is located in Berlin.
+T The/DET museum/NOUN is/AUX/be located/VERB/locate in/ADP Berlin/PROPN ./PUNCT
+P museum | locate in | Berlin | FACT | museum LOCATED_IN Berlin
+
+be24 | computing | The hard disk was replaced by a technician.
+T The/DET hard/ADJ disk/NOUN was/AUX/be replaced/VERB/replace by/ADP a/DET technician/NOUN ./PUNCT
+P technician | replace | hard disk | FACT | -
+
+be25 | computing | This tool can be used to create images.
+T This/DET tool/NOUN can/AUX be/AUX used/VERB/use to/PART create/VERB images/NOUN/image ./PUNCT
+P this tool | use to | create images | POSSIBILITY | this tool USED_FOR create images
+
+be26 | computing | PHP is written in C and runs on many operating systems.
+T PHP/PROPN is/AUX/be written/VERB/write in/ADP C/PROPN and/CCONJ runs/VERB/run on/ADP many/ADJ operating/NOUN systems/NOUN/system ./PUNCT
+P PHP | write in | C | FACT | PHP IMPLEMENTED_IN C
+P PHP | run on | many operating systems | FACT | PHP RUNS_ON many operating systems
+
+be27 | general | The teacher who won the prize works in Rome.
+T The/DET teacher/NOUN who/PRON won/VERB/win the/DET prize/NOUN works/VERB/work in/ADP Rome/PROPN ./PUNCT
+P teacher | win | prize | FACT | -
+P teacher | work in | Rome | FACT | -
+R who -> The teacher
+
+be28 | computing | MariaDB is a database management system. The software was created by Michael Widenius.
+T MariaDB/PROPN is/AUX/be a/DET database/NOUN management/NOUN system/NOUN ./PUNCT The/DET software/NOUN was/AUX/be created/VERB/create by/ADP Michael/PROPN Widenius/PROPN ./PUNCT
+P MariaDB | be | database management system | FACT | MariaDB INSTANCE_OF database management system
+P Michael Widenius | create | software | FACT | MariaDB DEVELOPED_BY Michael Widenius
+R The software -> MariaDB
+
+be29 | computing | Types of computer networks
+T Types/NOUN/type of/ADP computer/NOUN networks/NOUN/network
+
+be30 | computing | The update will be released next month.
+T The/DET update/NOUN will/AUX be/AUX released/VERB/release next/ADJ month/NOUN ./PUNCT
+P - | release | update | FUTURE | -
+
+be31 | general | The children lost their ball.
+T The/DET children/NOUN/child lost/VERB/lose their/DET ball/NOUN ./PUNCT
+P children | lose | their ball | FACT | -
+
+be32 | computing | A byte contains eight bits.
+T A/DET byte/NOUN contains/VERB/contain eight/NUM bits/NOUN/bit ./PUNCT
+P byte | contain | eight bits | FACT | byte CONTAINS eight bits
+
+be33 | computing | Scripts are executed by the shell.
+T Scripts/NOUN/script are/AUX/be executed/VERB/execute by/ADP the/DET shell/NOUN ./PUNCT
+P shell | execute | scripts | FACT | scripts RUNS_ON shell
+S shell=shell.software
+
+be34 | science | The shell of the egg is fragile.
+T The/DET shell/NOUN of/ADP the/DET egg/NOUN is/AUX/be fragile/ADJ ./PUNCT
+P shell of the egg | be | fragile | FACT | -
+S shell=shell.natural
+
+be35 | general | The company plans to release a new phone.
+T The/DET company/NOUN plans/VERB/plan to/PART release/VERB a/DET new/ADJ phone/NOUN ./PUNCT
+P company | release | new phone | INTENTION | -
+
+be36 | computing | Passwords should be changed regularly.
+T Passwords/NOUN/password should/AUX be/AUX changed/VERB/change regularly/ADV ./PUNCT
+P - | change | passwords | OBLIGATION | -
+
+be37 | computing | The processor has four cores.
+T The/DET processor/NOUN has/VERB/have four/NUM cores/NOUN/core ./PUNCT
+P processor | have | four cores | FACT | processor HAS_PART four cores
+S cores=core.cpu
+
+be38 | computing | The data cannot be recovered.
+T The/DET data/NOUN cannot/AUX/can be/AUX recovered/VERB/recover ./PUNCT
+P - | recover | data | NEGATED | -
+
+be39 | science | The scientist discovered a new species and described it in an article.
+T The/DET scientist/NOUN discovered/VERB/discover a/DET new/ADJ species/NOUN and/CCONJ described/VERB/describe it/PRON in/ADP an/DET/a article/NOUN ./PUNCT
+P scientist | discover | new species | FACT | -
+P scientist | describe | new species | FACT | -
+R it -> a new species
+
+be40 | science | Whales are not fish.
+T Whales/NOUN/whale are/AUX/be not/PART fish/NOUN ./PUNCT
+P whales | be | fish | NEGATED | whales IS_A fish

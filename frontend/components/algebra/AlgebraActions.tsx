@@ -33,7 +33,7 @@ const ActionCard: React.FC<{
         <span className="text-lg">{icon}</span>
         <h3 className="text-sm font-semibold text-white">{title}</h3>
       </div>
-      <p className="text-[10px] text-gray-500 mb-3">{description}</p>
+      <p className="text-2xs text-gray-500 mb-3">{description}</p>
       <div className="space-y-2 mb-3">
         {fields.map(f => (
           <div key={f.key}>

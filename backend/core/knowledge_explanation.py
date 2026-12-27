@@ -38,6 +38,8 @@ from core.cognitive_state_model import (
     state_label,
     state_value,
 )
+from core.conflict_verdicts import classify_candidate
+from core.error_handling import log_silent_error
 
 # Legacy alias: mappa gli stati precedenti del modello a 4 stati. Mantenuta
 # per compatibilità con codice/test che riferiscono i vecchi nomi.
@@ -132,6 +134,71 @@ REASON_LABELS: Dict[str, str] = {
     ),
 }
 
+
+# ── Dichiarazioni coerenti: conflitto ≠ attesa di validazione ────────────────
+# `LEVEL_DESCRIPTIONS` / `LEVEL_ACQUIRED_STATEMENTS` (cognitive_state_model)
+# dipendono dal solo LIVELLO. In due situazioni reali quella dipendenza produce
+# un'affermazione che i dati non sostengono, e quindi una contraddizione fra
+# stato, decisione e testo:
+#   - conflitto: il livello (es. candidate) descriverebbe un'attesa di
+#     validazione che non esiste;
+#   - livello candidate senza alcun candidato `pending` (es. tutti `rejected`).
+# Queste varianti sono le uniche formulazioni ammesse in quei casi: un candidato
+# rifiutato non è un conflitto e non è un'attesa.
+# The opening of every honest abstention. A conflict is the one exception: there
+# the evidence exists and disagrees, so it is declared instead.
+ABSTENTION_LEAD = (
+    "Non lo so. Non ho evidenze sufficienti nel mio grafo per rispondere, "
+    "e non invento."
+)
+
+CONFLICT_STATE_DESCRIPTION = (
+    "Le informazioni disponibili sono in conflitto tra loro: nessuna versione "
+    "è stata confermata."
+)
+CONFLICT_ACQUIRED_STATEMENT = (
+    "Le informazioni disponibili sono in conflitto tra loro: la conoscenza non "
+    "è acquisita finché il conflitto non è risolto."
+)
+NO_PENDING_CANDIDATES_STATEMENT = (
+    "I candidati individuati sono già stati valutati e nessuno risulta "
+    "pendente: la conoscenza non è ancora acquisita."
+)
+# Descrizione di livello per lo stesso caso: il livello `candidate` afferma
+# un'attesa di validazione solo se esistono candidati `pending`.
+NO_PENDING_CANDIDATES_DESCRIPTION = (
+    "Esistono candidati già valutati e nessuno risulta pendente."
+)
+
+
+def state_description(status: KnowledgeStatus) -> str:
+    """Descrizione dello stato, coerente con i dati reali.
+
+    Precedenze: conflitto reale → conflitto; livello `candidate` → attesa di
+    validazione SOLO con candidati `pending`; altrimenti il livello.
+    """
+    if status.state == KnowledgeState.CONFLICT.value:
+        return CONFLICT_STATE_DESCRIPTION
+    if int(status.level) == KnowledgeLevel.CANDIDATE.value and not status.pending_candidates:
+        return NO_PENDING_CANDIDATES_DESCRIPTION
+    return LEVEL_DESCRIPTIONS.get(status.level, "")
+
+
+def acquisition_statement(status: KnowledgeStatus) -> str:
+    """Dichiarazione "non ancora conoscenza", mai in contraddizione coi dati.
+
+    Precedenze (l'unica sequenza ammessa):
+      1. conflitto reale → si parla del conflitto, mai di un'attesa;
+      2. livello candidate senza candidati `pending` → nessuna attesa dichiarata;
+      3. altrimenti la dichiarazione del livello (contratto invariato).
+    """
+    if status.state == KnowledgeState.CONFLICT.value:
+        return CONFLICT_ACQUIRED_STATEMENT
+    if int(status.level) == KnowledgeLevel.CANDIDATE.value and not status.pending_candidates:
+        return NO_PENDING_CANDIDATES_STATEMENT
+    return LEVEL_ACQUIRED_STATEMENTS.get(status.level, "")
+
+
 CONSOLIDATION_STEPS: Dict[str, List[str]] = {
     KnowledgeState.UNKNOWN.value: [
         "Fornire contenuti o documenti che descrivano il concetto.",
@@ -201,6 +268,17 @@ class KnowledgeStatus:
     candidates: int = 0
     pending_candidates: int = 0
     conflicting_candidates: int = 0
+    # Sub-population of `conflicting_candidates`: verdicts recorded before the
+    # R6/R7 conflict semantics that the certified detector does NOT reproduce.
+    # They stay in the lifecycle count (the state partition must reconcile with
+    # the CandidateStore) but they are not a conflict and must not decide an
+    # abstention.
+    superseded_conflict_candidates: int = 0
+    # Candidati respinti in validazione: conteggio SEPARATO da
+    # `conflicting_candidates`. Un candidato `rejected` non è un conflitto: è
+    # stato valutato e scartato. Confonderli produce falsi "Conoscenza in
+    # conflitto" e una decisione di astensione non giustificata.
+    rejected_candidates: int = 0
     validated_facts: int = 0
     hypotheses: int = 0
     sources: int = 0
@@ -219,6 +297,10 @@ class KnowledgeStatus:
     facts: List[str] = field(default_factory=list)
     candidate_summary: List[str] = field(default_factory=list)
     relation_summary: List[str] = field(default_factory=list)
+    # Set when the router refused on ethical grounds (formal protocol P3): the
+    # refusal is the answer, not a knowledge gap, so it is never rewritten
+    # into "Non lo so".
+    refusal_text: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         state_label_ = state_label(
@@ -228,8 +310,8 @@ class KnowledgeStatus:
             "state": self.state,
             "level": self.level,
             "state_label": state_label_,
-            "state_description": LEVEL_DESCRIPTIONS.get(self.level, ""),
-            "knowledge_acquisition": LEVEL_ACQUIRED_STATEMENTS.get(self.level, ""),
+            "state_description": state_description(self),
+            "knowledge_acquisition": acquisition_statement(self),
             "concepts": self.concepts[:8],
             "activated_concepts": self.activated_concepts,
             "consolidated_facts": self.consolidated_facts,
@@ -237,6 +319,8 @@ class KnowledgeStatus:
             "candidates": self.candidates,
             "pending_candidates": self.pending_candidates,
             "conflicting_candidates": self.conflicting_candidates,
+            "superseded_conflict_candidates": self.superseded_conflict_candidates,
+            "rejected_candidates": self.rejected_candidates,
             "validated_facts": self.validated_facts,
             "hypotheses": self.hypotheses,
             "sources": self.sources,
@@ -274,6 +358,24 @@ def _references(concepts: List[str], text: str) -> bool:
 
 
 # ── Rilevamento stato ────────────────────────────────────────────────────────
+
+def _topic_first(concepts: List[str], topic: Any) -> List[str]:
+    """Concepts with the question's topic first; the first one titles an abstention.
+
+    The router names the topic from the query ("Cosa produce la fotosintesi?"
+    -> "fotosintesi"). It leads only when made of the question's concepts, so
+    a topic can reorder or join them ("Andrea" + "Camilleri") but never add a
+    subject. Counting is done before, on the concepts unchanged.
+    """
+    topic = str(topic or "").strip()
+    if not topic or not concepts:
+        return list(concepts)
+    words = set(_tokens(topic))
+    pool = {t for c in concepts for t in _tokens(c)}
+    if not words or not words <= pool:
+        return list(concepts)
+    return [topic] + [c for c in concepts if str(c).strip().lower() != topic.lower()]
+
 
 def detect_knowledge_state(
     router_result: Optional[Dict[str, Any]] = None,
@@ -320,24 +422,41 @@ def detect_knowledge_state(
                 )
                 if _references(concepts, text) and text not in facts:
                     facts.append(str(fact.get("content", text))[:200])
+            _nodes = getattr(kg, "nodes", None) or {}
+
+            def _label(node_id: str) -> str:
+                node = _nodes.get(node_id) if isinstance(_nodes, dict) else None
+                return str(getattr(node, "label", "") or "") if node is not None else ""
+
             for edge in getattr(kg, "edges", []) or []:
                 try:
-                    src = getattr(edge, "source", "") or ""
-                    dst = getattr(edge, "target", "") or ""
+                    # GraphEdge espone source_id/target_id (id di nodo); i
+                    # label si risolvono tramite i nodi del grafo.
+                    src = _label(getattr(edge, "source_id", "") or "")
+                    dst = _label(getattr(edge, "target_id", "") or "")
                     if _references(concepts, f"{src} {dst}"):
-                        relations.append(
-                            f"{src} — {getattr(edge, 'relation_type', '')} — {dst}"
-                        )
+                        rel_text = f"{src} — {getattr(edge, 'relation_type', '')} — {dst}"
+                        relations.append(rel_text)
+                        # Edge scritto dal percorso autorizzato (KAE): la
+                        # regola "validated:<candidate_id>" è la prova che la
+                        # catena Extraction→Validation→KAE→KG è completa, quindi
+                        # il fatto è CONSOLIDATO, non solo validato.
+                        rules = getattr(edge, "rules", None) or []
+                        if any(isinstance(r, str) and r.startswith("validated:")
+                               for r in rules):
+                            facts.append(rel_text[:200])
                 except Exception:
                     continue
-    except Exception:
-        pass
+    except Exception as exc:
+        log_silent_error("knowledge_explanation", "internal", exc=exc)
     consolidated_facts = len(facts)
 
     # 2) Candidati (solo lettura).
     candidates = 0
     pending_candidates = 0
     conflicting_candidates = 0
+    superseded_conflict_candidates = 0
+    rejected_candidates = 0
     validated_facts = 0
     candidate_summary: List[str] = []
     try:
@@ -356,15 +475,26 @@ def detect_knowledge_state(
                     pending_candidates += 1
                 elif state == "validated":
                     validated_facts += 1
-                elif state in ("conflicting", "rejected"):
-                    conflicting_candidates += 1
+                elif state == "conflicting":
+                    # A persisted "conflicting" state is a HISTORICAL verdict.
+                    # Only a conflict the certified detector still demonstrates
+                    # may decide an abstention; a pre-R6/R7 verdict that it does
+                    # not reproduce is counted separately and disclosed.
+                    verdict = classify_candidate(c, ontology=kg)
+                    if verdict["effective"]:
+                        conflicting_candidates += 1
+                    else:
+                        superseded_conflict_candidates += 1
+                elif state == "rejected":
+                    # Respinta in validazione ≠ conflitto: conteggio separato.
+                    rejected_candidates += 1
                 if len(candidate_summary) < 8:
                     candidate_summary.append(
                         f"{getattr(c, 'subject', '')} {getattr(c, 'predicate', '')} "
                         f"{getattr(c, 'object', '')} [{state or 'pending'}]"
                     )
-    except Exception:
-        pass
+    except Exception as exc:
+        log_silent_error("knowledge_explanation", "internal", exc=exc)
 
     # 3) Segnali / memoria (informazioni recuperate, non conoscenza).
     memory_hits = 0
@@ -376,8 +506,8 @@ def detect_knowledge_state(
                 memory_hits += 1
             if "hypothes" in getattr(m, "source", "").lower():
                 hypotheses += 1
-    except Exception:
-        pass
+    except Exception as exc:
+        log_silent_error("knowledge_explanation", "internal", exc=exc)
 
     # 4) Fonti documentali / provenienza (Caso 3: file caricati visibili).
     evidence = router_result.get("evidence") or []
@@ -395,8 +525,8 @@ def detect_knowledge_state(
                 src = str(d.get("source", "") or "").strip()
                 if src:
                     provenance_sources.append(f"file_upload/{src}")
-    except Exception:
-        pass
+    except Exception as exc:
+        log_silent_error("knowledge_explanation", "internal", exc=exc)
 
     source_list = sorted(set(evidence_sources + provenance_sources))
     sources = len(source_list)
@@ -439,13 +569,15 @@ def detect_knowledge_state(
     status = KnowledgeStatus(
         state=state,
         level=int(level),
-        concepts=concepts,
+        concepts=_topic_first(concepts, router_result.get("abstention_topic")),
         activated_concepts=activated_concepts,
         consolidated_facts=consolidated_facts,
         relations=len(relations),
         candidates=candidates,
         pending_candidates=pending_candidates,
         conflicting_candidates=conflicting_candidates,
+        superseded_conflict_candidates=superseded_conflict_candidates,
+        rejected_candidates=rejected_candidates,
         validated_facts=validated_facts,
         hypotheses=hypotheses,
         sources=sources,
@@ -465,6 +597,11 @@ def detect_knowledge_state(
     status.consolidation_steps = build_consolidation_steps(status)
     status.indicators = build_indicators(router_result)
     status.explanation = build_explanation(status)
+    refusal = router_result.get("refusal")
+    if isinstance(refusal, dict) and router_result.get("answer"):
+        status.refusal_text = str(router_result["answer"])
+        status.decision = "refused"
+        status.block_reason_text = "Richiesta bloccata dalla fase etica (P3)"
     return status
 
 
@@ -514,7 +651,22 @@ def build_block_reason(status: KnowledgeStatus,
 
 
 def build_consolidation_steps(status: KnowledgeStatus) -> List[str]:
-    return list(CONSOLIDATION_STEPS.get(status.state, []))
+    steps = list(CONSOLIDATION_STEPS.get(status.state, []))
+    # Con zero candidati `pending` le azioni "attendere la validazione dei
+    # candidati in attesa" e "ripetere la domanda dopo la validazione"
+    # presuppongono una validazione in corso che non esiste (es. candidati tutti
+    # respinti): sostituite con l'azione realmente utile.
+    if status.state == KnowledgeState.CANDIDATE.value and not status.pending_candidates:
+        steps = [
+            s for s in steps
+            if "Attendere la validazione" not in s
+            and "Ripetere la domanda dopo la validazione" not in s
+        ]
+        steps.append(
+            "Nessun candidato risulta pendente: fornire fonti indipendenti "
+            "con contenuto verificabile sul concetto."
+        )
+    return steps
 
 
 # ── Indicatori interpretabili ────────────────────────────────────────────────
@@ -588,6 +740,10 @@ def build_indicators(router_result: Optional[Dict[str, Any]]) -> List[Indicator]
 
     out: List[Indicator] = []
     for key, value in values.items():
+        # A retrieval measure the path never computed is absent, not 0%:
+        # the graph answer showed "Fonti consultate: 0" next to four sources.
+        if key != "overall" and key not in explanation:
+            continue
         if key == "knowledge_sources":
             indicator_value = value
             meaning = _INDICATOR_DEFS[key]["meaning"]
@@ -612,18 +768,30 @@ def build_indicators(router_result: Optional[Dict[str, Any]]) -> List[Indicator]
 # ── Testo narrativo ──────────────────────────────────────────────────────────
 
 def build_explanation(status: KnowledgeStatus) -> str:
-    parts = [LEVEL_DESCRIPTIONS.get(status.level, "")]
+    # La descrizione di testa non può affermare un'attesa di validazione quando
+    # lo stato è un conflitto reale: usa la variante coerente.
+    parts = [state_description(status)]
     if status.state == KnowledgeState.CONSOLIDATED.value:
         parts.append(
             f"{status.consolidated_facts} fatto/i consolidato/i, "
             f"{status.relations} relazione/i, {status.sources} fonte/i."
         )
     elif status.state == KnowledgeState.CANDIDATE.value:
-        parts.append(
-            f"{status.candidates} candidato/i (di cui {status.pending_candidates} "
-            f"in attesa di validazione), {status.validated_facts} validato/i, "
-            f"{status.retrieved_items} elemento/i recuperato/i."
-        )
+        # L'attesa di validazione è un fatto, non un'etichetta del livello:
+        # si dichiara solo se esistono realmente candidati `pending`.
+        if status.pending_candidates:
+            parts.append(
+                f"{status.candidates} candidato/i (di cui "
+                f"{status.pending_candidates} in attesa di validazione), "
+                f"{status.validated_facts} validato/i, "
+                f"{status.retrieved_items} elemento/i recuperato/i."
+            )
+        else:
+            parts.append(
+                f"{status.candidates} candidato/i, nessuno pendente, "
+                f"{status.validated_facts} validato/i, "
+                f"{status.retrieved_items} elemento/i recuperato/i."
+            )
     elif status.state == KnowledgeState.INFORMATION.value:
         parts.append(
             f"{status.retrieved_items} informazione/i recuperata/e da "
@@ -669,19 +837,38 @@ def build_refusal_answer(
         Azione necessaria:
         Per consolidare: ...
     """
+    if status.refusal_text:
+        return status.refusal_text
     topic = topic or (status.concepts[0] if status.concepts else "")
-    label = state_label(
-        KnowledgeLevel(status.level),
-        in_conflict=(status.state == KnowledgeState.CONFLICT.value),
-    )
-    acquired = LEVEL_ACQUIRED_STATEMENTS.get(status.level, "")
+    in_conflict = status.state == KnowledgeState.CONFLICT.value
+    label = state_label(KnowledgeLevel(status.level), in_conflict=in_conflict)
+    # Mai un'attesa di validazione sotto conflitto o senza candidati `pending`.
+    acquired = acquisition_statement(status)
 
-    lines = [f"Stato della conoscenza su {topic}: {label}."]
+    lines = [] if in_conflict else [ABSTENTION_LEAD, ""]
+    lines.append(f"Stato della conoscenza su {topic}: {label}.")
     if acquired:
         lines.append(acquired)
 
     evidence_lines = ["", "Evidenze:"]
     evidence_lines.append(f"Candidati: {status.candidates}")
+    # Scomposizione dichiarata solo quando esiste: il totale da solo lascia
+    # credere che un candidato respinto o in conflitto sia in attesa.
+    if status.conflicting_candidates:
+        evidence_lines.append(
+            f"Candidati in conflitto: {status.conflicting_candidates}"
+        )
+    if status.superseded_conflict_candidates:
+        evidence_lines.append(
+            "Candidati con verdetto di conflitto storico superato: "
+            f"{status.superseded_conflict_candidates} "
+            "(registrati prima della semantica R6/R7; il detector certificato "
+            "non li riproduce, quindi non contano come conflitto)"
+        )
+    if status.rejected_candidates:
+        evidence_lines.append(
+            f"Candidati rifiutati in validazione: {status.rejected_candidates}"
+        )
     evidence_lines.append(f"Fatti validati: {status.validated_facts}")
     evidence_lines.append(f"Informazioni recuperate: {status.retrieved_items}")
     if status.source_list:
@@ -704,3 +891,64 @@ def build_refusal_answer(
                             "creare candidati, validare.")
 
     return "\n".join(lines + evidence_lines + motivation_lines + action_lines)
+
+
+# ── Audit del recupero: diagnosi strutturata ────────────────────────────────
+
+# Il layer successivo mancante per ogni stato del Cognitive State Model.
+# La catena completa è:
+#   source → information → cognitive_object → candidate → validation →
+#   knowledge(validated) → knowledge_graph(consolidated) → knowledge_state →
+#   memory → cognitive_retrieval
+# missing_layer indica SEMPRE il primo anello della catena non raggiunto:
+# mai "consolidated" quando esiste solo informazione, e mai "information"
+# quando non esiste alcun dato.
+_MISSING_LAYER_BY_STATE: Dict[str, str] = {
+    KnowledgeState.UNKNOWN.value: "information",
+    KnowledgeState.SEMANTIC_SIGNAL.value: "information",
+    KnowledgeState.INFORMATION.value: "candidate",
+    KnowledgeState.CANDIDATE.value: "validation",
+    KnowledgeState.VALIDATED.value: "knowledge_graph",
+    KnowledgeState.CONSOLIDATED.value: "none",
+    KnowledgeState.CONFLICT.value: "conflict_resolution",
+}
+
+
+def compute_recovery_diagnosis(
+    status: KnowledgeStatus,
+    query: str = "",
+    inference_available: bool = False,
+) -> Dict[str, Any]:
+    """Diagnosi strutturata del recupero per una query.
+
+    È di sola lettura: deriva ogni campo da un ``KnowledgeStatus`` già
+    calcolato (vedi ``detect_knowledge_state``) e non tocca alcuna fonte.
+
+    Non confonde MAI "nessuna conoscenza consolidata" con "nessuna
+    informazione disponibile": i due stati producono campi e layer mancanti
+    diversi (``missing_layer="information"`` vs ``missing_layer="candidate"``).
+    """
+    information_found = bool(
+        status.retrieved_items > 0
+        or status.memory_hits > 0
+        or status.sources > 0
+        or bool(status.provenance)
+    )
+    return {
+        "query": query,
+        "information_found": information_found,
+        "cognitive_objects": int(status.activated_concepts),
+        "candidates": int(status.candidates),
+        "validated": int(status.validated_facts),
+        "relations": int(status.relations),
+        "provenance": [p for p in status.provenance[:10]],
+        "knowledge_state": status.state,
+        "consolidated": int(status.consolidated_facts),
+        "inference_available": bool(inference_available),
+        "answer_confidence": round(float(status.confidence), 3),
+        "missing_layer": _MISSING_LAYER_BY_STATE.get(status.state, "information"),
+        "decision": status.decision,
+        "block_reason": status.block_reason,
+        "block_reason_text": status.block_reason_text,
+        "consolidation_steps": list(status.consolidation_steps),
+    }

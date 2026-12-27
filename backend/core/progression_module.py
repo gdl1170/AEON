@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, List, Optional
-
-import numpy as np
+from typing import Any, Dict, List
 
 from core.evolutionary_memory import EvolutionaryMemory
-from models.state import ProgressionVector, ProgressionVectorAdvanced
+from models.state import ProgressionVectorAdvanced
 
 
 class ProgressionModule:

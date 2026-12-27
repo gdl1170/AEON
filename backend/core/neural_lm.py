@@ -110,7 +110,7 @@ def _score_answer_quality(text: str, question_words: set) -> float:
     words = text.split()
     if len(words) < 5 or len(words) > 200:
         return 0.3
-    if not text[-1] in '.!?':
+    if text[-1] not in '.!?':
         return 0.2
     lower = text.lower()
     q_match = sum(1 for w in question_words if w in lower)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 log = logging.getLogger("aeon.knowledge_consolidation")
 
@@ -55,12 +55,42 @@ class KnowledgeConsolidationSystem:
         verified: bool = False,
         base: float = 0.0,
         reasonings: int = 0,
+        contradiction_count: int = 0,
+        duplicate_count: int = 0,
+        semantic_consistency: Optional[float] = None,
+        temporal_consistency: Optional[float] = None,
     ) -> float:
-        """Composite consolidation score for a concept."""
+        """Composite consolidation score for a concept.
+
+        R8 — the occurrence count never inflates the score on its own:
+        ``sources``/``uses`` are saturated factors (source/3, use/10), so
+        re-encountering the same fact does not keep growing an unbounded
+        score. The R8 dimensions are quality penalties/rewards computed on a
+        bounded scale:
+
+        - contradiction_count      : duplicative/conflicting assertions reduce.
+        - duplicate_count          : duplicated evidence reduces.
+        - semantic_consistency     : 0..1 coherence of connected meanings.
+        - temporal_consistency     : 0..1 stability of the evidence over time.
+
+        The base 0.75*confidence + factors sum is unchanged when the R8
+        arguments are omitted, keeping every legacy caller bit-identical.
+        """
         source_factor = min(1.0, sources / 3.0)
         use_factor = min(1.0, uses / 10.0)
         connection_factor = min(1.0, connections / 5.0)
         reasoning_factor = min(1.0, reasonings / 3.0)
+        quality_adj = 0.0
+        # R8 — bounded penalties: each extra contradiction/duplicate degrades
+        # a capped band, so the score never becomes a raw occurrence counter.
+        if contradiction_count > 0:
+            quality_adj -= min(0.10, 0.03 * contradiction_count)
+        if duplicate_count > 0:
+            quality_adj -= min(0.10, 0.02 * duplicate_count)
+        if semantic_consistency is not None:
+            quality_adj += 0.05 * min(1.0, max(0.0, semantic_consistency))
+            if temporal_consistency is not None:
+                quality_adj += 0.05 * min(1.0, max(0.0, temporal_consistency))
         score = (
             0.75 * confidence
             + 0.05 * source_factor
@@ -69,6 +99,7 @@ class KnowledgeConsolidationSystem:
             + (self.verify_bonus if verified else 0.0)
             + 0.05 * min(1.0, base)
             + 0.05 * reasoning_factor
+            + quality_adj
         )
         return round(min(1.0, max(0.0, score)), 4)
 

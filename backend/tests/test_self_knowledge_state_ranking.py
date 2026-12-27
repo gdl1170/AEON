@@ -12,7 +12,7 @@ familiarità come "consolidazione":
 from __future__ import annotations
 
 from core.cognitive.self_knowledge import SelfKnowledgeLayer
-from core.domain_knowledge import DomainKnowledgeService, KnowledgeProfile
+from core.domain_knowledge import KnowledgeProfile
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.knowledge_acquisition_engine import authorized_write
 from core.knowledge_object import KnowledgeObject, KnowledgeObjectStore
@@ -58,7 +58,7 @@ def _layer(kg, profile=None):
 
 def _kg_validated():
     kg = EnhancedKnowledgeGraph()
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         n = kg.add_node("python", node_type="linguaggio",
                         embedding=[0.0] * 8, confidence=0.99, source="KAE")
         o = kg.add_node("linguaggio", node_type="classe",

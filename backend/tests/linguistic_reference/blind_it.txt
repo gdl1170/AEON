@@ -1,0 +1,231 @@
+# Written before the engine existed and not looked at while it was tuned (conventions in dev_it.txt).
+
+bi01 | informatica | La stampante laser è stata inventata da Gary Starkweather.
+T La/DET/il stampante/NOUN laser/NOUN è/AUX/essere stata/AUX/essere inventata/VERB/inventare da/ADP Gary/PROPN Starkweather/PROPN ./PUNCT
+P Gary Starkweather | inventare | stampante laser | FACT | stampante laser DEVELOPED_BY Gary Starkweather
+
+bi02 | informatica | Il browser memorizza i cookie nella cartella dell'utente.
+T Il/DET browser/NOUN memorizza/VERB/memorizzare i/DET/il cookie/NOUN nella/ADP/in cartella/NOUN dell'/ADP/di utente/NOUN ./PUNCT
+P browser | memorizzare | cookie | FACT | browser WRITES cookie
+
+bi03 | informatica | Un algoritmo è una sequenza finita di istruzioni.
+T Un/DET/uno algoritmo/NOUN è/AUX/essere una/DET/uno sequenza/NOUN finita/ADJ/finito di/ADP istruzioni/NOUN/istruzione ./PUNCT
+P algoritmo | essere | sequenza finita di istruzioni | FACT | algoritmo IS_A sequenza finita di istruzioni
+
+bi04 | informatica | Le reti neurali non sono programmi tradizionali.
+T Le/DET/il reti/NOUN/rete neurali/ADJ/neurale non/ADV sono/AUX/essere programmi/NOUN/programma tradizionali/ADJ/tradizionale ./PUNCT
+P reti neurali | essere | programmi tradizionali | NEGATED | reti neurali IS_A programmi tradizionali
+
+bi05 | informatica | I dischi a stato solido sono più veloci dei dischi magnetici.
+T I/DET/il dischi/NOUN/disco a/ADP stato/NOUN solido/ADJ sono/AUX/essere più/ADV veloci/ADJ/veloce dei/ADP/di dischi/NOUN/disco magnetici/ADJ/magnetico ./PUNCT
+P dischi a stato solido | essere | più veloci dei dischi magnetici | FACT | -
+
+bi06 | informatica | Java fu progettato da James Gosling.
+T Java/PROPN fu/AUX/essere progettato/VERB/progettare da/ADP James/PROPN Gosling/PROPN ./PUNCT
+P James Gosling | progettare | Java | FACT | Java DEVELOPED_BY James Gosling
+S Java=java.language
+
+bi07 | geografia | Giava è un'isola dell'Indonesia.
+T Giava/PROPN è/AUX/essere un'/DET/uno isola/NOUN dell'/ADP/di Indonesia/PROPN ./PUNCT
+P Giava | essere | isola dell'Indonesia | FACT | Giava INSTANCE_OF isola dell'Indonesia ; Giava PART_OF Indonesia (IMPLICIT)
+
+bi08 | informatica | La tastiera e il mouse sono dispositivi di input.
+T La/DET/il tastiera/NOUN e/CCONJ il/DET mouse/NOUN sono/AUX/essere dispositivi/NOUN/dispositivo di/ADP input/NOUN ./PUNCT
+P tastiera | essere | dispositivi di input | FACT | tastiera IS_A dispositivi di input
+P mouse | essere | dispositivi di input | FACT | mouse IS_A dispositivi di input
+S mouse=mouse.device
+
+bi09 | informatica | Il firewall protegge la rete dagli attacchi esterni.
+T Il/DET firewall/NOUN protegge/VERB/proteggere la/DET/il rete/NOUN dagli/ADP/da attacchi/NOUN/attacco esterni/ADJ/esterno ./PUNCT
+P firewall | proteggere | rete | FACT | firewall PROTECTS rete
+S rete=network.computer
+
+bi10 | informatica | Questa versione potrebbe non funzionare su computer vecchi.
+T Questa/DET/questo versione/NOUN potrebbe/AUX/potere non/ADV funzionare/VERB su/ADP computer/NOUN vecchi/ADJ/vecchio ./PUNCT
+P questa versione | funzionare su | computer vecchi | NEGATED | questa versione RUNS_ON computer vecchi
+
+bi11 | informatica | Il sistema dovrà essere aggiornato entro marzo.
+T Il/DET sistema/NOUN dovrà/AUX/dovere essere/AUX aggiornato/VERB/aggiornare entro/ADP marzo/NOUN ./PUNCT
+P - | aggiornare | sistema | OBLIGATION | -
+
+bi12 | scienze | Gli anfibi vivono nell'acqua e sulla terra.
+T Gli/DET/il anfibi/NOUN/anfibio vivono/VERB/vivere nell'/ADP/in acqua/NOUN e/CCONJ sulla/ADP/su terra/NOUN ./PUNCT
+P anfibi | vivere in | acqua | FACT | -
+S terra=earth.ground
+
+bi13 | storia | Dante scrisse la Divina Commedia.
+T Dante/PROPN scrisse/VERB/scrivere la/DET/il Divina/PROPN Commedia/PROPN ./PUNCT
+P Dante | scrivere | Divina Commedia | FACT | Divina Commedia DEVELOPED_BY Dante
+
+bi14 | geografia | Il vulcano Etna si trova in Sicilia.
+T Il/DET vulcano/NOUN Etna/PROPN si/PRON trova/VERB/trovare in/ADP Sicilia/PROPN ./PUNCT
+P vulcano Etna | trovare in | Sicilia | FACT | vulcano Etna LOCATED_IN Sicilia
+
+bi15 | scienze | L'acqua è composta da idrogeno e ossigeno.
+T L'/DET/il acqua/NOUN è/AUX/essere composta/VERB/comporre da/ADP idrogeno/NOUN e/CCONJ ossigeno/NOUN ./PUNCT
+P acqua | comporre da | idrogeno | FACT | acqua HAS_PART idrogeno
+P acqua | comporre da | ossigeno | FACT | acqua HAS_PART ossigeno
+
+bi16 | scienze | Il cuore pompa il sangue in tutto il corpo.
+T Il/DET cuore/NOUN pompa/VERB/pompare il/DET sangue/NOUN in/ADP tutto/DET il/DET corpo/NOUN ./PUNCT
+P cuore | pompare | sangue | FACT | cuore PUMPS sangue
+
+bi17 | scienze | Marte è il quarto pianeta del sistema solare.
+T Marte/PROPN è/AUX/essere il/DET quarto/ADJ pianeta/NOUN del/ADP/di sistema/NOUN solare/ADJ ./PUNCT
+P Marte | essere | quarto pianeta del sistema solare | FACT | Marte INSTANCE_OF quarto pianeta del sistema solare
+S Marte=mars.planet
+
+bi18 | storia | Gli antichi Romani adoravano Marte, il dio della guerra.
+T Gli/DET/il antichi/ADJ/antico Romani/PROPN adoravano/VERB/adorare Marte/PROPN ,/PUNCT il/DET dio/NOUN della/ADP/di guerra/NOUN ./PUNCT
+P antichi Romani | adorare | Marte | PAST | -
+P Marte | essere | dio della guerra | IMPLICIT | Marte INSTANCE_OF dio della guerra
+S Marte=mars.god
+
+bi19 | generale | Il foglio è caduto dal tavolo.
+T Il/DET foglio/NOUN è/AUX/essere caduto/VERB/cadere dal/ADP/da tavolo/NOUN ./PUNCT
+P foglio | cadere da | tavolo | FACT | -
+S foglio=sheet.paper
+
+bi20 | informatica | Ogni foglio contiene migliaia di celle.
+T Ogni/DET foglio/NOUN contiene/VERB/contenere migliaia/NOUN di/ADP celle/NOUN/cella ./PUNCT
+P foglio | contenere | migliaia di celle | FACT | foglio CONTAINS migliaia di celle
+S foglio=sheet.spreadsheet celle=cell.spreadsheet
+
+bi21 | generale | Le celle del carcere sono vuote.
+T Le/DET/il celle/NOUN/cella del/ADP/di carcere/NOUN sono/AUX/essere vuote/ADJ/vuoto ./PUNCT
+P celle del carcere | essere | vuote | FACT | -
+S celle=cell.prison
+
+bi22 | informatica | MySQL viene utilizzato per gestire grandi quantità di dati.
+T MySQL/PROPN viene/AUX/venire utilizzato/VERB/utilizzare per/ADP gestire/VERB grandi/ADJ/grande quantità/NOUN di/ADP dati/NOUN/dato ./PUNCT
+P MySQL | utilizzare per | gestire grandi quantità di dati | FACT | MySQL USED_FOR gestire grandi quantità di dati
+
+bi23 | informatica | Il programma, una volta installato, occupa poca memoria.
+T Il/DET programma/NOUN ,/PUNCT una/DET/uno volta/NOUN installato/VERB/installare ,/PUNCT occupa/VERB/occupare poca/DET/poco memoria/NOUN ./PUNCT
+P programma | occupare | poca memoria | FACT | -
+S memoria=memory.computer
+
+bi24 | informatica | Non tutti i dispositivi supportano il Bluetooth.
+T Non/ADV tutti/DET/tutto i/DET/il dispositivi/NOUN/dispositivo supportano/VERB/supportare il/DET Bluetooth/PROPN ./PUNCT
+P tutti i dispositivi | supportare | Bluetooth | NEGATED | tutti i dispositivi SUPPORTS Bluetooth
+
+bi25 | scuola | La scuola ha acquistato dieci tablet per gli alunni.
+T La/DET/il scuola/NOUN ha/AUX/avere acquistato/VERB/acquistare dieci/NUM tablet/NOUN per/ADP gli/DET/il alunni/NOUN/alunno ./PUNCT
+P scuola | acquistare | dieci tablet | FACT | -
+
+bi26 | informatica | Alcuni esperti ritengono che il software libero sia più sicuro.
+T Alcuni/DET/alcuno esperti/NOUN/esperto ritengono/VERB/ritenere che/SCONJ il/DET software/NOUN libero/ADJ sia/AUX/essere più/ADV sicuro/ADJ ./PUNCT
+P esperti | ritenere | - | FACT | -
+P software libero | essere | più sicuro | OPINION | -
+
+bi27 | informatica | Se la batteria è scarica, collega il caricatore alla presa.
+T Se/SCONJ la/DET/il batteria/NOUN è/AUX/essere scarica/ADJ/scarico ,/PUNCT collega/VERB/collegare il/DET caricatore/NOUN alla/ADP/a presa/NOUN ./PUNCT
+P batteria | essere | scarica | CONDITION | -
+P - | collegare | caricatore | INSTRUCTION | caricatore CONNECTS_TO presa
+
+bi28 | geografia | Bologna è un comune italiano dell'Emilia-Romagna.
+T Bologna/PROPN è/AUX/essere un/DET/uno comune/NOUN italiano/ADJ dell'/ADP/di Emilia-Romagna/PROPN ./PUNCT
+P Bologna | essere | comune italiano dell'Emilia-Romagna | FACT | Bologna INSTANCE_OF comune italiano dell'Emilia-Romagna ; Bologna PART_OF Emilia-Romagna (IMPLICIT)
+
+bi29 | informatica | Il compilatore traduce il codice sorgente in linguaggio macchina.
+T Il/DET compilatore/NOUN traduce/VERB/tradurre il/DET codice/NOUN sorgente/ADJ in/ADP linguaggio/NOUN macchina/NOUN ./PUNCT
+P compilatore | tradurre | codice sorgente | FACT | -
+
+bi30 | informatica | Esistono diversi tipi di licenze.
+T Esistono/VERB/esistere diversi/DET/diverso tipi/NOUN/tipo di/ADP licenze/NOUN/licenza ./PUNCT
+P diversi tipi di licenze | esistere | - | FACT | -
+
+bi31 | informatica | Nel 1991 Linus Torvalds pubblicò la prima versione di Linux.
+T Nel/ADP/in 1991/NUM Linus/PROPN Torvalds/PROPN pubblicò/VERB/pubblicare la/DET/il prima/ADJ/primo versione/NOUN di/ADP Linux/PROPN ./PUNCT
+P Linus Torvalds | pubblicare | prima versione di Linux | FACT | Linus Torvalds PRODUCES prima versione di Linux
+
+bi32 | scienze | La rana depone le uova nello stagno.
+T La/DET/il rana/NOUN depone/VERB/deporre le/DET/il uova/NOUN/uovo nello/ADP/in stagno/NOUN ./PUNCT
+P rana | deporre | uova | FACT | -
+
+bi33 | informatica | Quanti bit contiene un byte?
+T Quanti/DET/quanto bit/NOUN contiene/VERB/contenere un/DET/uno byte/NOUN ?/PUNCT
+P byte | contenere | bit | QUESTION | -
+
+bi34 | generale | Vogliamo pubblicare la nuova versione a giugno.
+T Vogliamo/AUX/volere pubblicare/VERB la/DET/il nuova/ADJ/nuovo versione/NOUN a/ADP giugno/NOUN ./PUNCT
+P - | pubblicare | nuova versione | INTENTION | -
+
+bi35 | informatica | Lo schermo mostra le immagini; le casse riproducono i suoni.
+T Lo/DET/il schermo/NOUN mostra/VERB/mostrare le/DET/il immagini/NOUN/immagine ;/PUNCT le/DET/il casse/NOUN/cassa riproducono/VERB/riprodurre i/DET/il suoni/NOUN/suono ./PUNCT
+P schermo | mostrare | immagini | FACT | -
+P casse | riprodurre | suoni | FACT | -
+
+bi36 | informatica | Il modem è collegato alla linea telefonica.
+T Il/DET modem/NOUN è/AUX/essere collegato/VERB/collegare alla/ADP/a linea/NOUN telefonica/ADJ/telefonico ./PUNCT
+P modem | collegare a | linea telefonica | FACT | modem CONNECTS_TO linea telefonica
+
+bi37 | informatica | Google Chrome, sviluppato da Google, è il browser più diffuso.
+T Google/PROPN Chrome/PROPN ,/PUNCT sviluppato/VERB/sviluppare da/ADP Google/PROPN ,/PUNCT è/AUX/essere il/DET browser/NOUN più/ADV diffuso/ADJ ./PUNCT
+P Google | sviluppare | Google Chrome | FACT | Google Chrome DEVELOPED_BY Google
+P Google Chrome | essere | browser più diffuso | FACT | Google Chrome INSTANCE_OF browser più diffuso
+
+bi38 | informatica | Struttura di un documento HTML
+T Struttura/NOUN di/ADP un/DET/uno documento/NOUN HTML/PROPN
+
+bi39 | informatica | Il server elabora le richieste e invia le risposte ai client.
+T Il/DET server/NOUN elabora/VERB/elaborare le/DET/il richieste/NOUN/richiesta e/CCONJ invia/VERB/inviare le/DET/il risposte/NOUN/risposta ai/ADP/a client/NOUN ./PUNCT
+P server | elaborare | richieste | FACT | -
+P server | inviare | risposte | FACT | -
+
+bi40 | informatica | La memoria centrale perde i dati quando il computer viene spento.
+T La/DET/il memoria/NOUN centrale/ADJ perde/VERB/perdere i/DET/il dati/NOUN/dato quando/SCONJ il/DET computer/NOUN viene/AUX/venire spento/VERB/spegnere ./PUNCT
+P memoria centrale | perdere | dati | FACT | -
+P - | spegnere | computer | FACT | -
+S memoria=memory.computer
+
+bi41 | informatica | Il file system organizza i file in cartelle.
+T Il/DET file/NOUN system/NOUN organizza/VERB/organizzare i/DET/il file/NOUN in/ADP cartelle/NOUN/cartella ./PUNCT
+P file system | organizzare | file | FACT | -
+
+bi42 | informatica | Ubuntu deriva da Debian.
+T Ubuntu/PROPN deriva/VERB/derivare da/ADP Debian/PROPN ./PUNCT
+P Ubuntu | derivare da | Debian | FACT | Ubuntu DERIVED_FROM Debian
+
+bi43 | scienze | I pesci respirano con le branchie, che sono organi specializzati.
+T I/DET/il pesci/NOUN/pesce respirano/VERB/respirare con/ADP le/DET/il branchie/NOUN/branchia ,/PUNCT che/PRON sono/AUX/essere organi/NOUN/organo specializzati/ADJ/specializzato ./PUNCT
+P branchie | essere | organi specializzati | FACT | branchie IS_A organi specializzati
+R che -> le branchie
+
+bi44 | informatica | Excel e Calc sono fogli elettronici.
+T Excel/PROPN e/CCONJ Calc/PROPN sono/AUX/essere fogli/NOUN/foglio elettronici/ADJ/elettronico ./PUNCT
+P Excel | essere | fogli elettronici | FACT | Excel INSTANCE_OF fogli elettronici
+P Calc | essere | fogli elettronici | FACT | Calc INSTANCE_OF fogli elettronici
+S Calc=calc.software
+
+bi45 | informatica | Il robot è dotato di sensori.
+T Il/DET robot/NOUN è/AUX/essere dotato/VERB/dotare di/ADP sensori/NOUN/sensore ./PUNCT
+P robot | dotare di | sensori | FACT | robot HAS_PART sensori
+
+bi46 | generale | Pietro ha preso il libro e lo ha restituito alla biblioteca.
+T Pietro/PROPN ha/AUX/avere preso/VERB/prendere il/DET libro/NOUN e/CCONJ lo/PRON ha/AUX/avere restituito/VERB/restituire alla/ADP/a biblioteca/NOUN ./PUNCT
+P Pietro | prendere | libro | FACT | -
+P Pietro | restituire | libro | FACT | -
+R lo -> il libro
+S biblioteca=library.building
+
+bi47 | scienze | Le balene non sono pesci, ma mammiferi.
+T Le/DET/il balene/NOUN/balena non/ADV sono/AUX/essere pesci/NOUN/pesce ,/PUNCT ma/CCONJ mammiferi/NOUN/mammifero ./PUNCT
+P balene | essere | pesci | NEGATED | balene IS_A pesci
+
+bi48 | informatica | Il termine bug indica un errore nel programma.
+T Il/DET termine/NOUN bug/NOUN indica/VERB/indicare un/DET/uno errore/NOUN nel/ADP/in programma/NOUN ./PUNCT
+P termine bug | indicare | errore nel programma | FACT | -
+S bug=bug.software
+
+bi49 | informatica | Apache è un server web. Il programma è gratuito ed è mantenuto da una fondazione.
+T Apache/PROPN è/AUX/essere un/DET/uno server/NOUN web/NOUN ./PUNCT Il/DET programma/NOUN è/AUX/essere gratuito/ADJ ed/CCONJ/e è/AUX/essere mantenuto/VERB/mantenere da/ADP una/DET/uno fondazione/NOUN ./PUNCT
+P Apache | essere | server web | FACT | Apache INSTANCE_OF server web
+P programma | essere | gratuito | FACT | -
+P fondazione | mantenere | programma | FACT | -
+R Il programma -> Apache
+
+bi50 | generale | La biblioteca sarà aperta dal lunedì al venerdì.
+T La/DET/il biblioteca/NOUN sarà/AUX/essere aperta/ADJ/aperto dal/ADP/da lunedì/NOUN al/ADP/a venerdì/NOUN ./PUNCT
+P biblioteca | essere | aperta | FUTURE | -
+S biblioteca=library.building

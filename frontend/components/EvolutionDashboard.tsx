@@ -5,6 +5,7 @@ import {
 } from "recharts";
 import NetworkGraph from "./NetworkGraph";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface SystemState {
   alive: boolean;
@@ -123,7 +124,7 @@ export default function EvolutionDashboard() {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, 3000);
+    const interval = visibleInterval(fetchData, 3000);
     return () => clearInterval(interval);
   }, []);
 
@@ -222,8 +223,8 @@ export default function EvolutionDashboard() {
   const activeLines = chartLines[chartMetric] || chartLines.neurons;
 
   return (
-    <div className="p-4 space-y-6 overflow-y-auto h-full scrollbar-thin">
-      <h2 className="text-lg font-semibold">System Evolution</h2>
+    <div className="p-4 sm:p-6 space-y-6 overflow-y-auto h-full scrollbar-thin">
+      <h2 className="text-lg font-semibold tracking-tight text-white">System Evolution</h2>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <MetricCard label="Neurons" value={s.neuron_count} />
@@ -277,7 +278,7 @@ export default function EvolutionDashboard() {
               const val = (data.progression!.current as Record<string, number>)[metric.key] ?? 0;
               return (
                 <div key={metric.key} className="bg-white/5 rounded-lg p-3">
-                  <div className="text-[10px] text-gray-500 mb-1">{metric.label}</div>
+                  <div className="text-2xs text-gray-500 mb-1">{metric.label}</div>
                   <div className={`text-base font-mono font-bold ${metric.color}`}>
                     {(val * 100).toFixed(1)}%
                   </div>
@@ -301,7 +302,7 @@ export default function EvolutionDashboard() {
       <div className="glass rounded-xl p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-semibold">Neural Network Graph</h3>
-          <span className="text-[10px] text-gray-500">Live · Force-directed layout</span>
+          <span className="text-2xs text-gray-500">Live · Force-directed layout</span>
         </div>
         <NetworkGraph />
       </div>
@@ -318,7 +319,7 @@ export default function EvolutionDashboard() {
               <button
                 key={m.key}
                 onClick={() => setChartMetric(m.key)}
-                className={`px-2.5 py-1 rounded text-[10px] font-medium transition-colors ${
+                className={`px-2.5 py-1 rounded text-2xs font-medium transition-colors ${
                   chartMetric === m.key
                     ? "bg-primary/20 text-primary border border-primary/30"
                     : "text-gray-500 border border-transparent hover:border-white/10"
@@ -436,7 +437,7 @@ export default function EvolutionDashboard() {
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             Self-Training Mode
-            <span className={`text-[10px] px-2 py-0.5 rounded-full ${
+            <span className={`text-2xs px-2 py-0.5 rounded-full ${
               selfTrainActive ? "bg-green-500/20 text-green-400" : "bg-gray-500/20 text-gray-400"
             }`}>
               {selfTrainActive ? "ACTIVE" : "OFF"}
@@ -459,11 +460,11 @@ export default function EvolutionDashboard() {
             {currentResult ? (
               <>
                 <div className="bg-white/5 rounded-lg p-3">
-                  <div className="text-[10px] text-gray-500 mb-1 uppercase tracking-wide">Input Question</div>
+                  <div className="text-2xs text-gray-500 mb-1 uppercase tracking-wide">Input Question</div>
                   <div className="text-sm text-gray-200">{currentResult.question}</div>
                 </div>
                 <div className="bg-white/5 rounded-lg p-3">
-                  <div className="text-[10px] text-gray-500 mb-1 uppercase tracking-wide">Output Answer</div>
+                  <div className="text-2xs text-gray-500 mb-1 uppercase tracking-wide">Output Answer</div>
                   <div className="text-sm text-gray-300 leading-relaxed">{currentResult.answer}</div>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-gray-500">
@@ -487,28 +488,28 @@ export default function EvolutionDashboard() {
           </div>
 
           <div className="space-y-2">
-            <div className="text-[10px] text-gray-500 uppercase tracking-wide mb-2">Dynamic Parameters</div>
+            <div className="text-2xs text-gray-500 uppercase tracking-wide mb-2">Dynamic Parameters</div>
             <div className="grid grid-cols-2 gap-2">
               <div className="bg-white/5 rounded-lg p-2.5">
-                <div className="text-[9px] text-gray-500">Neurons</div>
+                <div className="text-2xs text-gray-500">Neurons</div>
                 <div className="text-sm font-mono font-bold text-primary">
                   {currentResult?.neuron_count ?? s.neuron_count}
                 </div>
               </div>
               <div className="bg-white/5 rounded-lg p-2.5">
-                <div className="text-[9px] text-gray-500">Connections</div>
+                <div className="text-2xs text-gray-500">Connections</div>
                 <div className="text-sm font-mono font-bold text-secondary">
                   {currentResult?.connection_count ?? s.connection_count}
                 </div>
               </div>
               <div className="bg-white/5 rounded-lg p-2.5">
-                <div className="text-[9px] text-gray-500">Avg Confidence</div>
+                <div className="text-2xs text-gray-500">Avg Confidence</div>
                 <div className="text-sm font-mono font-bold text-yellow-400">
                   {((currentResult?.avg_confidence ?? s.average_confidence) * 100).toFixed(1)}%
                 </div>
               </div>
               <div className="bg-white/5 rounded-lg p-2.5">
-                <div className="text-[9px] text-gray-500">Stability</div>
+                <div className="text-2xs text-gray-500">Stability</div>
                 <div className="text-sm font-mono font-bold text-blue-400">
                   {((currentResult?.identity_stability ?? s.identity_stability) * 100).toFixed(1)}%
                 </div>
@@ -517,7 +518,7 @@ export default function EvolutionDashboard() {
 
             {selfTrainResults.length > 1 && (
               <div className="mt-3">
-                <div className="text-[10px] text-gray-500 uppercase tracking-wide mb-1">Confidence Trend</div>
+                <div className="text-2xs text-gray-500 uppercase tracking-wide mb-1">Confidence Trend</div>
                 <ResponsiveContainer width="100%" height={80}>
                   <AreaChart data={selfTrainResults.map((r, i) => ({ i, c: +(r.confidence * 100).toFixed(1) }))}>
                     <Area type="monotone" dataKey="c" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.1} strokeWidth={1.5} dot={false} isAnimationActive={false} />

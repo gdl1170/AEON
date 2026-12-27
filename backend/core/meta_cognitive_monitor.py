@@ -4,7 +4,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List
 
 import numpy as np
 
@@ -73,11 +73,33 @@ class BiasDetection:
         }
 
 
+#: The seven bias detectors run on every question. Each is computed from what
+#: retrieval and reasoning actually produced; see ``assess_interaction``.
+BIAS_DETECTORS: Dict[str, str] = {
+    BiasType.OVERCONFIDENCE.value:
+        "reasoning confidence exceeds retrieved support (items/3 x mean confidence) by more than 0.4",
+    BiasType.AVAILABILITY.value:
+        "at least 80% of 2+ retrieved items come from one source",
+    BiasType.ANCHORING.value:
+        "the best retrieved item beats the second by at least 0.25 cosine",
+    BiasType.RECENCY.value:
+        "at least 80% of 3+ retrieved items are in the newest quarter of 8+ memory items",
+    BiasType.FREQUENCY.value:
+        "at least 50% of the last 5+ questions are near-duplicates (cosine >= 0.9) of this one",
+    BiasType.SIMILARITY.value:
+        "items were retrieved although their mean cosine with the question is below 0.3",
+    BiasType.CONFIRMATION.value:
+        "3+ retrieved items agree with each other (mean pairwise cosine >= 0.85) and none has low confidence",
+}
+
+
 class MetaCognitiveMonitor:
     def __init__(self, embed_fn: Callable = None):
         self.embed_fn = embed_fn or (lambda x: np.zeros(384))
         self.observations: List[CognitiveObservation] = []
         self.biases: List[BiasDetection] = []
+        self.last_assessment: Dict[str, Dict[str, Any]] = {}
+        self.assessments: int = 0
         self._thresholds = {
             "reasoning_confidence": 0.3,
             "attention_salience": 0.1,
@@ -88,9 +110,10 @@ class MetaCognitiveMonitor:
         }
 
     def observe(self, process: str, metric: str, value: float,
-                context: Dict = None) -> CognitiveObservation:
+                context: Dict = None, detect_bias: bool = True) -> CognitiveObservation:
         threshold = self._thresholds.get(metric, 0.2)
-        is_anomaly = value < threshold if "confidence" in metric or "accuracy" in metric else value > threshold
+        low_is_bad = "confidence" in metric or "accuracy" in metric or "relevance" in metric
+        is_anomaly = value < threshold if low_is_bad else value > threshold
         obs = CognitiveObservation(
             id=str(uuid.uuid4())[:8], process=process, metric=metric,
             value=value, threshold=threshold, is_anomaly=is_anomaly,
@@ -99,9 +122,104 @@ class MetaCognitiveMonitor:
         self.observations.append(obs)
         if len(self.observations) > 1000:
             self.observations = self.observations[-500:]
-        if is_anomaly:
+        if is_anomaly and detect_bias:
             self._detect_bias(process, metric, value)
         return obs
+
+    def assess_interaction(self, signals: Dict[str, Any]) -> List[BiasDetection]:
+        """Run the seven detectors on the signals of one question.
+
+        A detector without enough signal reports ``evaluated: False`` instead of
+        a score, so "no data" is never shown as "no bias".
+        """
+        sims = [float(s) for s in signals.get("similarities", [])]
+        sources = [str(s) for s in signals.get("sources", [])]
+        confidences = [float(c) for c in signals.get("confidences", [])]
+        pairwise = signals.get("pairwise_mean")
+        newest_share = signals.get("newest_share")
+        memory_size = int(signals.get("memory_size", 0))
+        repeat_share = signals.get("repeat_share")
+        history_size = int(signals.get("history_size", 0))
+        reasoning_conf = signals.get("reasoning_confidence")
+
+        results: Dict[str, Dict[str, Any]] = {}
+
+        def record(kind: str, evaluated: bool, score: float, fired: bool, evidence: str) -> None:
+            results[kind] = {
+                "evaluated": evaluated,
+                "score": round(float(score), 3) if evaluated else None,
+                "fired": bool(fired and evaluated),
+                "evidence": evidence if evaluated else "not enough signal",
+            }
+
+        if reasoning_conf is not None:
+            support = min(1.0, len(sims) / 3.0) * (float(np.mean(confidences)) if confidences else 0.0)
+            gap = float(reasoning_conf) - support
+            record(BiasType.OVERCONFIDENCE.value, True, max(0.0, gap), gap > 0.4,
+                   f"reasoning confidence {float(reasoning_conf):.2f} against support {support:.2f}")
+        else:
+            record(BiasType.OVERCONFIDENCE.value, False, 0.0, False, "")
+
+        if len(sources) >= 2:
+            share = max(sources.count(s) for s in set(sources)) / len(sources)
+            record(BiasType.AVAILABILITY.value, True, share, share >= 0.8,
+                   f"{share:.0%} of {len(sources)} items from one source")
+        else:
+            record(BiasType.AVAILABILITY.value, False, 0.0, False, "")
+
+        if len(sims) >= 2:
+            ranked = sorted(sims, reverse=True)
+            lead = ranked[0] - ranked[1]
+            record(BiasType.ANCHORING.value, True, max(0.0, lead), lead >= 0.25,
+                   f"best item leads the second by {lead:.2f}")
+        else:
+            record(BiasType.ANCHORING.value, False, 0.0, False, "")
+
+        if newest_share is not None and len(sims) >= 3 and memory_size >= 8:
+            record(BiasType.RECENCY.value, True, float(newest_share), float(newest_share) >= 0.8,
+                   f"{float(newest_share):.0%} of items in the newest quarter of {memory_size}")
+        else:
+            record(BiasType.RECENCY.value, False, 0.0, False, "")
+
+        if repeat_share is not None and history_size >= 5:
+            record(BiasType.FREQUENCY.value, True, float(repeat_share), float(repeat_share) >= 0.5,
+                   f"{float(repeat_share):.0%} of the last {history_size} questions repeat this one")
+        else:
+            record(BiasType.FREQUENCY.value, False, 0.0, False, "")
+
+        if sims:
+            mean_sim = float(np.mean(sims))
+            record(BiasType.SIMILARITY.value, True, max(0.0, 1.0 - mean_sim), mean_sim < 0.3,
+                   f"mean cosine of retrieved items {mean_sim:.2f}")
+        else:
+            record(BiasType.SIMILARITY.value, False, 0.0, False, "")
+
+        if pairwise is not None and len(sims) >= 3:
+            one_sided = not any(c < 0.3 for c in confidences)
+            record(BiasType.CONFIRMATION.value, True, float(pairwise),
+                   float(pairwise) >= 0.85 and one_sided,
+                   f"mean pairwise cosine {float(pairwise):.2f}, one-sided={one_sided}")
+        else:
+            record(BiasType.CONFIRMATION.value, False, 0.0, False, "")
+
+        self.last_assessment = results
+        self.assessments += 1
+        detections: List[BiasDetection] = []
+        for kind, outcome in results.items():
+            if not outcome["fired"]:
+                continue
+            detections.append(BiasDetection(
+                id=str(uuid.uuid4())[:8], bias_type=kind,
+                confidence=min(1.0, outcome["score"]),
+                evidence=[outcome["evidence"]],
+                affected_process=str(signals.get("process", "memory_retrieval")),
+                severity=min(1.0, outcome["score"]),
+                mitigation=self._suggest_mitigation(kind, "interaction"),
+            ))
+        self.biases.extend(detections)
+        if len(self.biases) > 200:
+            self.biases = self.biases[-100:]
+        return detections
 
     def _detect_bias(self, process: str, metric: str, value: float) -> None:
         bias_type = BiasType.OVERCONFIDENCE
@@ -132,6 +250,8 @@ class MetaCognitiveMonitor:
             "availability": "Use base rates, consider less accessible information",
             "anchoring": "Consider alternative reference points",
             "recency": "Weight historical data more evenly",
+            "frequency": "Check whether a repeated question should be answered from new evidence",
+            "similarity": "Do not rely on weakly similar items; report the gap instead",
             "status_quo": "Consider opportunity cost of inaction",
         }
         return mitigations.get(bias_type, "Self-calibrate through reflection")

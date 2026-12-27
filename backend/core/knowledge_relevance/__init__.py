@@ -1,8 +1,8 @@
 from .models import (
+    RejectedItem,
     RelevanceIntent,
     RelevanceScore,
     RelevanceVerdict,
-    RejectedItem,
     RelevantKnowledgeResult,
 )
 from .relevance_filter import RelevanceFilter

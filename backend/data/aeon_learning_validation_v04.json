@@ -1,0 +1,133 @@
+{
+  "metadata": {
+    "dataset": "AEON Learning Validation v0.4",
+    "description": "Dataset per validazione ciclo cognitivo: importazione, consolidamento, conflitto, aggiornamento, risposta, evoluzione",
+    "version": "0.4",
+    "created": "2026-07-14"
+  },
+  "tests": [
+    {
+      "id": "TEST_001",
+      "type": "knowledge_import",
+      "description": "Importazione conoscenza corretta",
+      "input": {
+        "content": "La velocità della luce nel vuoto è 299.792.458 metri al secondo.",
+        "source": "physics_standard.json",
+        "domain": "physics"
+      },
+      "expected": {
+        "confidence_floor": 0.5,
+        "state": "observation",
+        "memory_count_increase": true
+      }
+    },
+    {
+      "id": "TEST_002",
+      "type": "consolidation",
+      "description": "Consolidamento dopo esposizione ripetuta",
+      "input": {
+        "content": "L'acqua bolle a 100°C a livello del mare.",
+        "source": "chemistry_basics.json",
+        "domain": "chemistry",
+        "repetitions": 3
+      },
+      "expected": {
+        "eventual_state": "validated",
+        "confidence_target": 0.7
+      }
+    },
+    {
+      "id": "TEST_003",
+      "type": "conflict",
+      "description": "Conflitto tra fonti contraddittorie",
+      "input": {
+        "statements": [
+          {
+            "content": "Il monte Everest è alto 8848 metri.",
+            "source": "old_survey.json",
+            "confidence": 0.9
+          },
+          {
+            "content": "Il monte Everest è alto 8849 metri.",
+            "source": "new_survey.json",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected": {
+        "conflict_detected": true,
+        "resolution_strategy": "prefer_higher_confidence"
+      }
+    },
+    {
+      "id": "TEST_004",
+      "type": "memory_update",
+      "description": "Aggiornamento conoscenza esistente con nuova versione",
+      "input": {
+        "initial": {
+          "content": "La popolazione di Tokyo è 13.9 milioni.",
+          "source": "census_2020.json"
+        },
+        "update": {
+          "content": "La popolazione di Tokyo è 14.0 milioni.",
+          "source": "census_2025.json"
+        }
+      },
+      "expected": {
+        "version_incremented": true,
+        "history_tracked": true,
+        "previous_content_preserved": true
+      }
+    },
+    {
+      "id": "TEST_005",
+      "type": "answer_with_source",
+      "description": "Risposta con tracciabilità della fonte",
+      "input": {
+        "question": "Qual è la velocità della luce?",
+        "imported_knowledge": "La velocità della luce nel vuoto è 299.792.458 metri al secondo."
+      },
+      "expected": {
+        "source_trace_present": true,
+        "answer_uses_imported": true,
+        "knowledge_status": "validated"
+      }
+    },
+    {
+      "id": "TEST_006",
+      "type": "answer_with_uncertainty",
+      "description": "Risposta con incertezza quando la conoscenza è incompleta",
+      "input": {
+        "question": "Qual è la popolazione di Giove?",
+        "available_knowledge": []
+      },
+      "expected": {
+        "uncertainty_flagged": true,
+        "missing_information_listed": true,
+        "knowledge_status": "hypothesis"
+      }
+    },
+    {
+      "id": "TEST_007",
+      "type": "evolution",
+      "description": "Evoluzione stato S(t) → S(t+1) dopo importazione dati",
+      "input": {
+        "initial_metrics": {
+          "knowledge_nodes": 100,
+          "relations": 50,
+          "avg_confidence": 0.5
+        },
+        "import_data": [
+          "L'ossigeno è un elemento chimico.",
+          "L'idrogeno è l'elemento più leggero.",
+          "L'acqua è composta da idrogeno e ossigeno."
+        ]
+      },
+      "expected": {
+        "knowledge_nodes_increased": true,
+        "relations_created": true,
+        "confidence_dynamics": true
+      }
+    }
+  ]
+}

@@ -98,6 +98,15 @@ class NeuralPopulationEngine:
         pop.fitness = min(1.0, pop.fitness + delta)
         pop.coherence = min(1.0, pop.coherence + delta * 0.5)
 
+    def weaken(self, pop_id: str, delta: float = 0.05) -> None:
+        """Negative experience-driven plasticity: lower population fitness and
+        coherence incrementally (bounded, never destructive)."""
+        pop = self.populations.get(pop_id)
+        if pop is None:
+            return
+        pop.fitness = max(0.0, pop.fitness - delta)
+        pop.coherence = max(0.0, pop.coherence - delta * 0.5)
+
     def prune(self, min_fitness: float = 0.1, max_age: float = 3600) -> int:
         now = time.time()
         to_prune = [

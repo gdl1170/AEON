@@ -18,7 +18,7 @@ import math
 import time
 import uuid
 from collections import Counter, deque
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Set
 
 log = logging.getLogger("aeon.neural_observatory")
@@ -376,7 +376,8 @@ class NeuralObservatoryService:
     def stats(self, window: int = 200) -> Dict[str, Any]:
         recent = list(self._history)[-window:]
         n = len(recent)
-        avg = lambda values: (sum(values) / len(values)) if values else 0.0
+        def avg(values):
+            return (sum(values) / len(values)) if values else 0.0
 
         def per_key(key_fn):
             acc: Dict[str, Dict[str, float]] = {}

@@ -12,15 +12,14 @@ invent knowledge on rejection.
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
 from core.concept_validation_layer import ConceptValidationLayer
-from core.knowledge_facts import KIND_FACT, KnowledgeFact, Provenance
+from core.knowledge_acquisition_engine import is_write_authorized
+from core.knowledge_facts import KIND_FACT, Provenance
 from core.quality_contract import (
-    ConceptCandidate,
-    RelationCandidate,
     get_quality_contract_layer,
 )
 from core.relation_validator import RelationValidator
@@ -75,8 +74,7 @@ def safe_add_node(
     ):
         log.debug(
             "KG ingest: rifiutato nodo '%s' (source=%s): contratto di qualità non rispettato",
-            label[:40], source,
-        )
+            label[:40], source)
         return None
     validator = concept_validator or _default_concept_validator()
     if not validator.is_valid(label, context):
@@ -87,17 +85,54 @@ def safe_add_node(
         return None
     existing = kg.find_node(label)
     if existing is not None:
+        # Re-encountered concept: register this document as node-level
+        # provenance even when the node already exists, so aggregate() never
+        # mislabels a sourced concept as an unprovenanced "signal".
+        try:
+            if source and source != "derived":
+                kg.register_source(existing.id, source)
+        except Exception as exc:
+            log.warning(
+                "KG ingest: register_source fallito per nodo esistente '%s' "
+                "(source=%s): %s", label[:40], source, exc,
+            )
         return existing.id
     emb = embed_fn(label) if embed_fn else np.zeros(384)
-    return kg.add_node(
+    nid = kg.add_node(
         label=label,
         node_type=node_type,
         embedding=emb,
-        description=description or f"Concetto: {label}",
+        description=description or "",
         confidence=confidence,
         source=source,
         properties=properties,
     )
+    if nid is not None and source and source != "derived":
+        try:
+            kg.register_source(nid, source)
+        except Exception as exc:
+            log.warning(
+                "KG ingest: register_source fallito per nodo '%s' "
+                "(source=%s): %s", label[:40], source, exc,
+            )
+    return nid
+
+
+def _provenance_sources(provenance: Any) -> Optional[List[Dict[str, Any]]]:
+    """Normalize provenance into a list of dicts. Accepts a single
+    Provenance, a list of Provenances, or None (M3 multi-provenance)."""
+    if provenance is None:
+        return None
+    items = provenance if isinstance(provenance, (list, tuple)) else [provenance]
+    out: List[Dict[str, Any]] = []
+    for p in items:
+        if hasattr(p, "to_dict"):
+            out.append(p.to_dict())
+        elif isinstance(p, dict):
+            out.append(dict(p))
+        else:
+            out.append({"source": str(p)})
+    return out or None
 
 
 def safe_add_edge(
@@ -113,7 +148,7 @@ def safe_add_edge(
     kind: str = KIND_FACT,
     premises: Optional[List[str]] = None,
     rules: Optional[List[str]] = None,
-    provenance: Optional[Provenance] = None,
+    provenance: Optional[Sequence[Provenance]] = None,
     concept_validator: Optional[ConceptValidationLayer] = None,
     relation_validator: Optional[RelationValidator] = None,
 ) -> Optional[str]:
@@ -136,8 +171,7 @@ def safe_add_edge(
             "KG ingest: rifiutata tripla ('%s', %s, '%s') (source=%s): "
             "contratto di qualità non rispettato",
             str(source_label)[:40], str(predicate)[:40],
-            str(target_label)[:40], source,
-        )
+            str(target_label)[:40], source)
         return None
     ok, reason, canonical = rv.validate_triple(
         source_label, predicate, target_label, context
@@ -146,8 +180,7 @@ def safe_add_edge(
         log.debug(
             "KG ingest: rifiutata tripla ('%s', %s, '%s') (source=%s): %s",
             str(source_label)[:40], str(predicate)[:40],
-            str(target_label)[:40], source, reason,
-        )
+            str(target_label)[:40], source, reason)
         return None
     src_id = safe_add_node(
         kg, source_label, embed_fn=embed_fn, context=context,
@@ -175,7 +208,7 @@ def safe_add_edge(
         kind=kind,
         premises=premises,
         rules=rules,
-        sources=[provenance.to_dict()] if provenance is not None else None,
+        sources=_provenance_sources(provenance),
     )
 
 
@@ -189,7 +222,25 @@ def safe_add_fact(
     premises: Optional[List[str]] = None,
     rules: Optional[List[str]] = None,
 ) -> bool:
-    """Attach a KnowledgeFact to an existing node (Problem 3/5)."""
+    """Attach a KnowledgeFact to an existing node (Problem 3/5).
+
+    Fact mutation is a Knowledge Graph write and therefore respects the
+    single cognitive write authority (INV-10/INV-11): it must run inside
+    ``authorized_write()`` (i.e. via the KAE). Outside that context the
+    mutation is rejected (fail-closed), exactly like node/edge mutations.
+    """
+    if not is_write_authorized():
+        if hasattr(kg, "_guard_violations"):
+            kg._guard_violations.append({
+                "op": "add_fact",
+                "timestamp": __import__("time").time(),
+                "message": "KG write outside Knowledge Acquisition Engine",
+            })
+        raise PermissionError(
+            "KG write 'add_fact' denied: the Knowledge Graph is shared "
+            "semantic memory; only the Knowledge Acquisition Engine may "
+            "modify it (cognitive invariant)."
+        )
     node = kg.nodes.get(node_id)
     if node is None or not (content or "").strip():
         return False
@@ -201,3 +252,31 @@ def safe_add_fact(
         premises=premises or [],
         rules=rules or [],
     )
+
+
+def safe_mark_edge_obsolete(
+    kg: Any,
+    edge_id: str,
+    reason: str,
+    superseded_by: Optional[str] = None,
+) -> bool:
+    """Mark a Knowledge Graph edge obsolete (F3 guided obsolescence).
+
+    Obsolescence is a Knowledge Graph write and therefore respects the
+    single cognitive write authority (INV-10/INV-11): it must run inside
+    ``authorized_write()`` (i.e. via the KAE). Outside that context the
+    mutation is rejected (fail-closed), exactly like node/edge mutations.
+    """
+    if not is_write_authorized():
+        if hasattr(kg, "_guard_violations"):
+            kg._guard_violations.append({
+                "op": "mark_edge_obsolete",
+                "timestamp": __import__("time").time(),
+                "message": "KG write outside Knowledge Acquisition Engine",
+            })
+        raise PermissionError(
+            "KG write 'mark_edge_obsolete' denied: the Knowledge Graph is "
+            "shared semantic memory; only the Knowledge Acquisition Engine "
+            "may modify it (cognitive invariant)."
+        )
+    return kg.mark_edge_obsolete(edge_id, reason, superseded_by=superseded_by)

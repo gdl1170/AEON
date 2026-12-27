@@ -1,185 +1,205 @@
 from __future__ import annotations
 
 import logging
+from typing import Any, Callable
 
-import numpy as np
-
-from core.cognitive_orchestrator_v2 import CognitiveOrchestratorV2
-from core.cognitive_response_engine import CognitiveResponseEngine
 from core.state_manager import get_state
-from core.interaction_controller import InteractionController
 
 log = logging.getLogger("aeon")
 
-_sm = get_state()
 
-engine = _sm.engine
-memory = _sm.memory
-learning = _sm.learning
-ontology = _sm.ontology
-knowledge_graph = _sm.knowledge_graph
-procedural_memory = _sm.procedural_memory
-adaptation_tracker = _sm.adaptation_tracker
-reasoning_engine = _sm.reasoning_engine
-attention = _sm.attention
-simulation_engine = _sm.simulation_engine
-meta_cognition = _sm.meta_cognition
-value_system = _sm.value_system
-goal_generator = _sm.goal_generator
-decision_engine = _sm.decision_engine
-creative_synthesis = _sm.creative_synthesis
-social_cognition = _sm.social_cognition
-narrative_identity = _sm.narrative_identity
-cognitive_economy = _sm.cognitive_economy
-global_workspace = _sm.global_workspace
-observatory = _sm.observatory
+class _LazyState:
+    """Lazy proxy over the global AEON state.
 
-cre = CognitiveResponseEngine()
-orchestrator_v2 = CognitiveOrchestratorV2(
-    engine=engine,
-    memory=memory,
-    ontology=ontology,
-    knowledge_graph=knowledge_graph,
-    reasoning_engine=reasoning_engine,
-    reasoning_module=_sm.reasoning,
-    simulation_module=_sm.simulation,
-    simulation_engine=simulation_engine,
-    language_cognition=_sm.language_cognition,
-    semantic_graph=_sm.semantic_graph,
-    creativity=creative_synthesis,
-)
+    AD-3: importing this module (and thus the API package) must not construct
+    the cognitive state nor load the embedding model. The proxy resolves
+    ``get_state()`` only on first attribute access, which happens at request
+    runtime.
+    """
 
-meta = _sm.meta
-evaluator = _sm.evaluator
-budget = _sm.budget
-identity = _sm.identity
-identity_evolution = _sm.identity_evolution
-bootstrap = _sm.bootstrap
-lineage = _sm.lineage
-capability = _sm.capability
-state = _sm.state
-scanner = _sm.scanner
-file_parser = _sm.file_parser
-orchestrator = _sm.orchestrator
-reasoning = _sm.reasoning
-simulation = _sm.simulation
-autonomy = _sm.autonomy
-exploration = _sm.exploration
-progression = _sm.progression
-communication = _sm.communication
-plugins = _sm.plugins
-self_model = _sm.self_model
-goal_manager = _sm.goal_manager
-world_model = _sm.world_model
-curiosity_engine = _sm.curiosity_engine
-motivation = _sm.motivation
-reflection = _sm.reflection
-knowledge_validation = _sm.knowledge_validation
-time_engine = _sm.time_engine
-experience_engine = _sm.experience_engine
-stability_engine = _sm.stability_engine
-maturity_engine = _sm.maturity_engine
-truth_engine = _sm.truth_engine
-coherence_engine = _sm.coherence_engine
-runtime = _sm.runtime
-scheduler = _sm.scheduler
-message_bus = _sm.message_bus
-thought_engine = _sm.thought_engine
-semantic_graph = _sm.semantic_graph
-language_cognition = _sm.language_cognition
-language_generator = _sm.language_generator
-language_learning = _sm.language_learning
-internal_language = _sm.internal_language
-concept_formation = _sm.concept_formation
-concept_space = _sm.concept_space
-internal_representation = _sm.internal_representation
-multilingual_mapper = _sm.multilingual_mapper
-semantic_language_engine = _sm.semantic_language_engine
-language_acquisition = _sm.language_acquisition
-grammar_engine = _sm.grammar_engine
-language_state = _sm.language_state
-language_evolution_state = _sm.language_evolution_state
-reality_alignment = _sm.reality_alignment
-concept_emergence = _sm.concept_emergence
-dynamic_concept_space = _sm.dynamic_concept_space
-meta_learning = _sm.meta_learning
-evolution_controller = _sm.evolution_controller
-knowledge_generation = _sm.knowledge_generation
-user_model = _sm.user_model
-user_interface = _sm.user_interface
-explanation_engine = _sm.explanation_engine
-neural_specialization = _sm.neural_specialization
-neural_plasticity = _sm.neural_plasticity
-neural_population = _sm.neural_population
-concept_space_engine = _sm.concept_space_engine
-language_evolution = _sm.language_evolution
-self_organization = _sm.self_organization
-collective_intelligence = _sm.collective_intelligence
-cognitive_state = _sm.cognitive_state
-validation = _sm.validation
-kacf_engine = getattr(_sm, 'kacf_engine', None)
-kacf_orchestrator = getattr(_sm, 'kacf_orchestrator', None)
-acef_engine = getattr(_sm, 'acef_engine', None)
-cmc = getattr(_sm, 'cmc', None)
-fabric = getattr(_sm, 'fabric', None)
-fabric_runtime = getattr(_sm, 'fabric_runtime', None)
+    _instance: "_LazyState | None" = None
 
-# ── Perception lifecycle owner (injected by main.py at startup) ──
-# The PerceptionManager owns the web-scanner background loop. It is created
-# in main.py (so boot stays independent from external acquisition) and
-# registered here so API routes can start it on demand (e.g. /web/schedule).
-perception = None
+    def __new__(cls) -> "_LazyState":
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
 
-# ── Cognitive cycle (prediction → error → learning → revision) ──
-prediction_engine = getattr(_sm, 'prediction_engine', None)
-memory_of_change = getattr(_sm, 'memory_of_change', None)
-cognitive_cycle = getattr(_sm, 'cognitive_cycle', None)
+    def __getattr__(self, name: str) -> Any:
+        return getattr(get_state(), name)
 
-# ── Service interfaces (Protocol-based, injectable) ──
-services = getattr(_sm, 'services', None)
-learning_controller = getattr(_sm, 'learning_controller', None)
-reflection_engine = getattr(_sm, 'reflection_engine', None)
-experience_replay = getattr(_sm, 'experience_replay', None)
-state_analyzer = getattr(_sm, 'state_analyzer', None)
-interaction_orchestrator = getattr(_sm, 'interaction_orchestrator', None)
-interaction_controller = getattr(_sm, 'interaction_controller', None) or InteractionController(
-    curiosity_engine=curiosity_engine,
-)
-cognitive_transparency = getattr(_sm, 'cognitive_transparency', None)
-sufficiency_engine = getattr(_sm, 'sufficiency_engine', None)
-neural_observatory = getattr(_sm, 'neural_observatory', None)
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name.startswith("_"):
+            super().__setattr__(name, value)
+            return
+        setattr(get_state(), name, value)
 
-cognitive_router = getattr(_sm, 'cognitive_router', None)
-trace = getattr(cognitive_router, 'trace', None) if cognitive_router else None
-retrieval_trace = getattr(cognitive_router, 'retrieval_trace', None) if cognitive_router else None
-intent_classifier = getattr(_sm, 'intent_classifier', None)
-query_normalizer = getattr(_sm, 'query_normalizer', None)
+    def __call__(self, *args, **kwargs) -> Any:
+        return get_state()(*args, **kwargs)
 
-accf_thinking = getattr(_sm, 'accf_thinking', None)
-accf_telling = getattr(_sm, 'accf_telling', None)
-accf_bus = getattr(_sm, 'accf_bus', None)
 
-conversation_learning = getattr(_sm, 'conversation_learning', None)
+class _LazyAttr:
+    """Lazy resolver for a component of the global state (e.g. ``engine``).
 
-document_provenance = getattr(_sm, 'document_provenance', None)
+    Resolved on every access: the state replaces its components on reset and
+    snapshot load, and a cached object would keep serving the old one. Writes
+    are forwarded to the component (``state.total_questions += 1`` must change
+    the state, not this proxy). ``cache=True`` only for objects this module
+    constructs itself (``cre``, ``orchestrator_v2``).
+    """
 
-abstract_reasoning_layer = getattr(_sm, 'abstract_reasoning_layer', None)
+    def __init__(self, resolver: Callable[[], Any], cache: bool = False) -> None:
+        object.__setattr__(self, "_resolver", resolver)
+        object.__setattr__(self, "_cache", cache)
+        object.__setattr__(self, "_value", None)
+        object.__setattr__(self, "_resolved", False)
 
-cognitive_problem_solver = getattr(_sm, 'cognitive_problem_solver', None)
+    def _get(self) -> Any:
+        if not self._cache:
+            return self._resolver()
+        if not self._resolved:
+            object.__setattr__(self, "_value", self._resolver())
+            object.__setattr__(self, "_resolved", True)
+        return self._value
 
-# ── LIL (Language Interface Layer) ──
-air = getattr(_sm, 'air', None)
-uncertainty_realizer = getattr(_sm, 'uncertainty_realizer', None)
-communication_planner = getattr(_sm, 'communication_planner', None)
-feedback_learner = getattr(_sm, 'feedback_learner', None)
-contradiction_objects = getattr(_sm, 'contradiction_objects', None)
-lil_interface = getattr(_sm, 'lil_interface', None)
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._get(), name)
 
-# ── Ethics modules ──
-ethical_router = getattr(_sm, 'ethical_router', None)
-ethical_nudge = getattr(_sm, 'ethical_nudge', None)
-ethics_review_board = getattr(_sm, 'ethics_review_board', None)
-dilemma_resolver = getattr(_sm, 'dilemma_resolver', None)
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name.startswith("_"):
+            object.__setattr__(self, name, value)
+            return
+        setattr(self._get(), name, value)
 
-# ── ACOS (AEON Cognitive Operating System) ──
-acos = getattr(_sm, 'acos', None)
+    def __call__(self, *args, **kwargs) -> Any:
+        return self._get()(*args, **kwargs)
+
+    def __repr__(self) -> str:
+        return repr(self._get())
+
+
+_sm = _LazyState()
+
+
+def _resolve(name: str) -> Callable[[], Any]:
+    def resolver():
+        sm = get_state()
+        value = getattr(sm, name, None)
+        if name == "interaction_controller" and value is None:
+            from core.interaction_controller import InteractionController
+            value = InteractionController(
+                curiosity_engine=getattr(sm, "curiosity_engine", None),
+            )
+            try:  # one controller per state, not one per access
+                setattr(sm, name, value)
+            except Exception:
+                log.debug("interaction_controller not attachable to state")
+        return value
+
+    return resolver
+
+
+def _resolve_trace(name: str) -> Callable[[], Any]:
+    def resolver():
+        sm = get_state()
+        router = getattr(sm, "cognitive_router", None)
+        return getattr(router, name, None) if router else None
+
+    return resolver
+
+
+def _resolve_cre() -> Any:
+    from core.cognitive_response_engine import CognitiveResponseEngine
+    return CognitiveResponseEngine()
+
+
+def _resolve_orchestrator_v2() -> Any:
+    from core.cognitive_orchestrator_v2 import CognitiveOrchestratorV2
+    sm = get_state()
+    return CognitiveOrchestratorV2(
+        engine=sm.engine,
+        memory=sm.memory,
+        ontology=sm.ontology,
+        knowledge_graph=sm.knowledge_graph,
+        reasoning_engine=sm.reasoning_engine,
+        reasoning_module=sm.reasoning,
+        simulation_module=sm.simulation,
+        simulation_engine=sm.simulation_engine,
+        language_cognition=sm.language_cognition,
+        semantic_graph=sm.semantic_graph,
+        creativity=sm.creative_synthesis,
+    )
+
+
+cre = _LazyAttr(_resolve_cre, cache=True)
+orchestrator_v2 = _LazyAttr(_resolve_orchestrator_v2, cache=True)
+
+# Direct `_sm.<attr>` aliases exposed as lazy proxies (module-level names used
+# by route consumers).
+acos = _LazyAttr(_resolve("acos"))
+bootstrap = _LazyAttr(_resolve("bootstrap"))
+capability = _LazyAttr(_resolve("capability"))
+cognitive_cycle = _LazyAttr(_resolve("cognitive_cycle"))
+identity = _LazyAttr(_resolve("identity"))
+identity_evolution = _LazyAttr(_resolve("identity_evolution"))
+lineage = _LazyAttr(_resolve("lineage"))
+memory_of_change = _LazyAttr(_resolve("memory_of_change"))
+observatory = _LazyAttr(_resolve("observatory"))
+prediction_engine = _LazyAttr(_resolve("prediction_engine"))
+self_model = _LazyAttr(_resolve("self_model"))
+state = _LazyAttr(_resolve("state"))
+validation = _LazyAttr(_resolve("validation"))
+
+
+def __getattr__(name: str) -> Any:
+    if name == "_sm":
+        return _sm
+    if name == "cre":
+        return cre
+    if name == "orchestrator_v2":
+        return orchestrator_v2
+    if name in _ALIAS_SET:
+        return _LazyAttr(_resolve(name))
+    if name == "trace":
+        return _LazyAttr(_resolve_trace("trace"))
+    if name == "retrieval_trace":
+        return _LazyAttr(_resolve_trace("retrieval_trace"))
+    raise AttributeError(f"module 'api.routes._shared' has no attribute {name!r}")
+
+
+_ALIAS_SET = frozenset({
+    "engine", "memory", "learning", "ontology", "knowledge_graph",
+    "procedural_memory", "adaptation_tracker", "reasoning_engine", "attention",
+    "simulation_engine", "meta_cognition", "value_system", "goal_generator",
+    "decision_engine", "creative_synthesis", "social_cognition",
+    "narrative_identity", "cognitive_economy", "global_workspace",
+    "meta", "evaluator", "budget", "scanner", "file_parser", "orchestrator",
+    "reasoning", "simulation", "autonomy", "exploration", "progression",
+    "communication", "plugins", "goal_manager", "world_model",
+    "curiosity_engine", "motivation", "reflection", "knowledge_validation",
+    "time_engine", "experience_engine", "stability_engine", "maturity_engine",
+    "truth_engine", "coherence_engine", "runtime", "scheduler", "message_bus",
+    "thought_engine", "semantic_graph", "language_cognition",
+    "language_generator", "language_learning", "internal_language",
+    "concept_formation", "concept_space", "internal_representation",
+    "multilingual_mapper", "semantic_language_engine", "language_acquisition",
+    "grammar_engine", "language_state", "language_evolution_state",
+    "symbol_memory",
+    "reality_alignment", "concept_emergence", "dynamic_concept_space",
+    "meta_learning", "evolution_controller", "knowledge_generation",
+    "user_model", "user_interface", "explanation_engine",
+    "neural_specialization", "neural_plasticity", "neural_population",
+    "concept_space_engine", "language_evolution", "self_organization",
+    "collective_intelligence", "cognitive_state", "kacf_engine",
+    "kacf_orchestrator", "acef_engine", "cmc", "fabric", "fabric_runtime",
+    "services", "learning_controller", "reflection_engine",
+    "experience_replay", "state_analyzer", "interaction_orchestrator",
+    "interaction_controller", "cognitive_transparency", "sufficiency_engine",
+    "neural_observatory", "cognitive_router", "intent_classifier",
+    "query_normalizer", "accf_thinking", "accf_telling", "accf_bus",
+    "conversation_learning", "document_provenance",
+    "abstract_reasoning_layer", "cognitive_problem_solver", "air",
+    "uncertainty_realizer", "communication_planner", "feedback_learner",
+    "contradiction_objects", "lil_interface", "ethical_router",
+    "ethical_nudge", "ethics_review_board", "dilemma_resolver",
+    "source_continuum", "source_reprocessing_engine",
+})

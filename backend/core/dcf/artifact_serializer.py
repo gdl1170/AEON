@@ -3,9 +3,9 @@ from __future__ import annotations
 import gzip
 import json
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
-from core.dcf.models import ArtifactType, CognitiveArtifact
+from core.dcf.models import CognitiveArtifact
 
 log = logging.getLogger("aeon.dcf.serializer")
 

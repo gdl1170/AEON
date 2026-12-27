@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import threading
 import time
 import uuid
-from typing import Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
+
+log = logging.getLogger("aeon")
 
 TEXT_EXTENSIONS = {
     ".txt", ".md", ".rst", ".json", ".csv", ".xml", ".yaml", ".yml", ".toml", ".ini", ".cfg",
@@ -37,6 +40,17 @@ CHUNK_SIZE = 2000
 
 
 MAX_CACHED_EMBEDDINGS = 100
+
+
+DEFAULT_UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "uploads")
+
+# P0 bypass fix → PARTE 3 routing: the automatic upload hook used to route
+# every file through SemanticLearningLayer.learn(), which wrote KG nodes
+# directly via ingest_node (`_w_node`) without the CandidateStore chain.
+# Now, when ON (default), the channel routes through the validated candidate
+# pipeline (same contract as process_file_into_knowledge / submit_candidates
+# in web_files.py:211).  Set to False to disable the channel entirely.
+ENABLE_SEMANTIC_LEARNING_ON_UPLOAD = True
 
 
 class FileInfo:
@@ -82,7 +96,7 @@ class FileInfo:
 class FileParser:
     def __init__(self, upload_dir: str = None) -> None:
         if upload_dir is None:
-            upload_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads")
+            upload_dir = DEFAULT_UPLOAD_DIR
         self.upload_dir = upload_dir
         os.makedirs(self.upload_dir, exist_ok=True)
         self.files: Dict[str, FileInfo] = {}
@@ -96,11 +110,57 @@ class FileParser:
     def _run_semantic_learning(self, content: str, source: str) -> Optional[Dict]:
         if self._semantic_learning is None or not content or not content.strip():
             return None
+        if not ENABLE_SEMANTIC_LEARNING_ON_UPLOAD:
+            return None
         try:
-            return self._semantic_learning.learn(content, source=source)
+            # PARTE 3: route through the validated candidate pipeline
+            # (same contract as process_file_into_knowledge / submit_candidates).
+            # No direct KG write; grammar/entity filter applied.
+            return self._semantic_learning.submit_candidates(content, source=source)
         except Exception:
             log.exception("Semantic learning failed for %s", source)
             return None
+
+    def _run_structured_import(self, file_bytes: bytes, ext: str, source: str) -> Optional[Dict]:
+        """Import a triple CSV through the KAE; None when this is not one.
+
+        The candidates, validation and consolidation are the same ones prose
+        goes through. The acquisition handle is the one the semantic layer was
+        wired with at boot, so there is no second route into the graph.
+        """
+        if ext != ".csv" or not ENABLE_SEMANTIC_LEARNING_ON_UPLOAD:
+            return None
+        acquisition = getattr(self._semantic_learning, "_acquisition", None)
+        if acquisition is None:
+            return None
+        try:
+            from core.knowledge_extraction import (
+                read_structured_csv,
+                structured_triple_columns,
+                submit_structured_records,
+            )
+
+            text = file_bytes.decode("utf-8-sig")
+            columns = structured_triple_columns(text)
+            if columns is None:
+                return None
+            records, stats = read_structured_csv("", text=text, **columns)
+            summary = submit_structured_records(
+                acquisition, records, origin=source, validate=True, reader_stats=stats,
+            )
+        except Exception:
+            log.exception("Structured CSV import failed for %s", source)
+            return None
+        return {
+            "source": source,
+            "success": True,
+            "candidates_submitted": summary["candidates_submitted"],
+            "candidates_duplicated": summary["candidates_duplicated"],
+            "candidates_validated": summary["validation_states"]["validated"],
+            "nodes_ingested": 0,
+            "candidate_ids": summary["candidate_ids"],
+            "structured_import": summary,
+        }
 
     def find_by_name(self, original_name: str) -> Optional[str]:
         key = original_name.lower()
@@ -161,7 +221,10 @@ class FileParser:
             info._content_hash = hashlib.sha256(file_bytes).hexdigest()
             self.files[file_id] = info
             self._name_index[original_name.lower()] = file_id
-            info.semantic_report = self._run_semantic_learning(content, original_name)
+            info.semantic_report = (
+                self._run_structured_import(file_bytes, ext, original_name)
+                or self._run_semantic_learning(content, original_name)
+            )
             return info
 
     def _extract_text(self, data: bytes, ext: str, original_name: str) -> str:
@@ -196,12 +259,20 @@ class FileParser:
 
     def _parse_pdf(self, data: bytes) -> str:
         try:
-            import fitz
-            doc = fitz.open(stream=data, filetype="pdf")
+            # PyMuPDF now exposes the supported public module as ``pymupdf``.
+            # Keep ``fitz`` only as a compatibility fallback for older installs.
+            try:
+                import pymupdf as pdf_engine
+            except ImportError:
+                import fitz as pdf_engine
+
+            doc = pdf_engine.open(stream=data, filetype="pdf")
             text = ""
-            for page in doc:
-                text += page.get_text() + "\n"
-            doc.close()
+            try:
+                for page in doc:
+                    text += page.get_text() + "\n"
+            finally:
+                doc.close()
             return text.strip()
         except ImportError:
             try:

@@ -33,6 +33,7 @@ class Provenance:
     excerpt: str = ""
     document_version: str = ""
     learned_at: float = field(default_factory=time.time)
+    source_id: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -43,6 +44,7 @@ class Provenance:
             "excerpt": self.excerpt,
             "document_version": self.document_version,
             "learned_at": self.learned_at,
+            "source_id": self.source_id,
         }
 
     @classmethod
@@ -57,6 +59,7 @@ class Provenance:
             excerpt=str(data.get("excerpt", "")),
             document_version=str(data.get("document_version", "")),
             learned_at=float(data.get("learned_at", 0.0) or 0.0),
+            source_id=str(data.get("source_id", "")),
         )
 
     def short(self) -> str:

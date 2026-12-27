@@ -1,69 +1,92 @@
 from __future__ import annotations
-import time
-from typing import Optional
-from fastapi import APIRouter, Query
+
+from fastapi import APIRouter
+
 from api.routes._shared import _sm, observatory
+from api.routes.observatory import _collect_component_states
+from core.live_metrics import fitness, live_metrics
 
 router = APIRouter(prefix="/observatory/v2", tags=["observatory-v2"])
 
 
+def _cei(comp_state):
+    cei = comp_state.get("cei", {}) if isinstance(comp_state, dict) else {}
+    return cei if isinstance(cei, dict) else {}
+
+
 @router.get("/state")
 async def get_observatory_state():
+    """Observable state, formatted from ONE measurement (core.live_metrics).
+
+    Every number is read from the store that owns it. Before 2026-11-14 this
+    route showed total_answers as "knowledge objects", three state fields that
+    nobody writes as beliefs and contradictions, and ``1 - total_errors`` (a
+    running sum) as accuracy.
+    """
     state = _sm.state
-    components = {}
-    for mod_name, mod in _sm.modules.items():
-        if hasattr(mod, "get_state"):
-            try:
-                components[mod_name] = mod.get_state()
-            except Exception:
-                components[mod_name] = {}
-    comp_state = observatory.get_comprehensive_state({"components": components})
+    comp_state = observatory.get_comprehensive_state(
+        {"components": _collect_component_states(_sm)})
+    cei = _cei(comp_state)
+    m = live_metrics(_sm)
+    fit = fitness(m)
+    cand = m["candidates"]
+    kg = getattr(_sm, "knowledge_graph", None)
+    domains = sorted({str(getattr(n, "node_type", "") or "")
+                      for n in (getattr(kg, "nodes", None) or {}).values()} - {""})
+    learning = getattr(_sm, "learning", None)
     return {
         "observable": {
             "knowledge": {
-                "objects": getattr(state, "total_answers", 0),
-                "validated": getattr(state, "validated_knowledge_count", 0),
-                "domains": [],
+                "objects": m["kg_nodes"],
+                "validated": m["verified_nodes"],
+                "relations": m["kg_edges"],
+                "domains": domains,
             },
             "belief": {
-                "total": getattr(state, "total_concepts_formed", 0),
-                "supported": getattr(state, "validated_knowledge_count", 0),
-                "uncertain": getattr(state, "active_contradictions", 0),
+                "total": cand["total"],
+                "supported": cand["validated"],
+                "uncertain": cand["pending"] + cand["conflicting"],
+                "rejected": cand["rejected"],
             },
             "understanding": {
-                "average_level": 1.0 - getattr(state, "average_doubt", 0.5),
-                "gaps": 0,
+                "average_level": (1.0 - m["average_doubt"]) if m["answers"] else None,
+                "gaps": m["open_gaps"],
+            },
+            "answers": {
+                "total": m["answers"],
+                "questions": m["questions"],
+                "accuracy": m["accuracy"],
             },
             "simulation": {
-                "total": getattr(state, "total_simulations", 0),
-                "accuracy": 1.0 - getattr(state, "total_errors", 0),
+                "total": m["simulations"],
+                # No store measures how accurate a simulation was.
+                "accuracy": None,
             },
             "metacognition": {
-                "known_unknowns": getattr(state, "active_contradictions", 0),
-                "confidence_calibration": getattr(state, "average_confidence", 0.5),
+                "known_unknowns": m["open_gaps"],
+                "confidence_calibration": m["average_confidence"] if m["answers"] else None,
             },
             "evolution": {
-                "learning_events": getattr(state, "total_questions", 0),
-                "growth_index": comp_state.get("cei", {}).get("composite", 0),
+                "learning_events": len(getattr(learning, "events", ()) or ()),
+                "growth_index": cei.get("value", 0),
             },
         },
         "full": {
-            "neuron_count": getattr(state, "neuron_count", 0),
-            "connection_count": getattr(state, "connection_count", 0),
-            "total_questions": getattr(state, "total_questions", 0),
-            "identity_stability": getattr(state, "identity_stability", 1.0),
+            "neuron_count": m["neurons"],
+            "connection_count": m["connections"],
+            "total_questions": m["questions"],
+            "total_answers": m["answers"],
+            "identity_stability": m["identity_stability"],
             "autonomy_phase": getattr(state, "autonomy_phase", "formation").value if hasattr(getattr(state, "autonomy_phase", ""), "value") else str(getattr(state, "autonomy_phase", "formation")),
             "autonomy_level": getattr(state, "autonomy_level", 0),
             "exploration_level": getattr(state, "exploration_level", 0),
         },
-        "fitness": {
-            "overall": 1.0 - getattr(state, "total_errors", 0),
-            "knowledge_growth": getattr(comp_state, "knowledge_growth", 0) if isinstance(comp_state, dict) else 0,
-        },
+        "fitness": {**fit, "knowledge_growth": m["knowledge_growth"]},
         "growth": {
-            "cgi": comp_state.get("cei", {}).get("composite", 0) if isinstance(comp_state, dict) else 0,
-            "dimensions": comp_state.get("cei", {}).get("dimensions", {}) if isinstance(comp_state, dict) else {},
+            "cgi": cei.get("value", 0),
+            "dimensions": cei.get("dimensions", {}),
         },
+        "metrics": m,
     }
 
 
@@ -74,7 +97,7 @@ async def get_knowledge(object_id: str = ""):
                             "_semantic_memory", None)
     if kg is None:
         return {"objects": [], "detail": {}}
-    tier_map = {}
+    _tier_map = {}
     if consolidation is not None and hasattr(consolidation, "_consolidation"):
         tier_for = consolidation._consolidation.tier_for
     else:
@@ -114,7 +137,17 @@ async def get_knowledge_by_id(object_id: str):
 
 @router.get("/beliefs")
 async def get_beliefs(belief_id: str = ""):
-    return {"total": getattr(_sm.state, "total_concepts_formed", 0), "detail": {}}
+    """Beliefs are the candidates under evaluation, by lifecycle state."""
+    cand = live_metrics(_sm)["candidates"]
+    return {
+        "total": cand["total"],
+        "supported": cand["validated"],
+        "hypotheses": cand["pending"],
+        "conflicting": cand["conflicting"],
+        "rejected": cand["rejected"],
+        "detail": dict(cand),
+        "definition": "CandidateStore population by lifecycle state",
+    }
 
 
 @router.get("/beliefs/{belief_id}")
@@ -124,17 +157,24 @@ async def get_belief_by_id(belief_id: str):
 
 @router.get("/understanding/{object_id}")
 async def get_understanding(object_id: str = ""):
+    m = live_metrics(_sm)
     return {
-        "level": 1.0 - getattr(_sm.state, "average_doubt", 0.5),
-        "gaps": 0,
+        "level": (1.0 - m["average_doubt"]) if m["answers"] else None,
+        "gaps": m["open_gaps"],
     }
 
 
 @router.get("/simulations")
 async def get_simulations(scenario_id: str = ""):
+    simulation = getattr(_sm, "simulation", None)
+    recent = []
+    if simulation is not None and hasattr(simulation, "get_state"):
+        recent = list((simulation.get_state() or {}).get("recent_simulations") or [])
     return {
-        "total": getattr(_sm.state, "total_simulations", 0),
-        "scenarios": [],
+        "total": live_metrics(_sm)["simulations"],
+        # No store measures how accurate a simulation was: not a number.
+        "accuracy": None,
+        "scenarios": recent,
     }
 
 
@@ -162,45 +202,54 @@ async def get_event_stats():
 
 @router.get("/growth")
 async def get_growth():
+    m = live_metrics(_sm)
+    fit = fitness(m)
     state = _sm.state
     return {
-        "cgi": 1.0 - getattr(state, "total_errors", 0),
+        "cgi": fit["overall"],
         "dimensions": {
-            "knowledge": getattr(state, "total_concepts_formed", 0) / max(getattr(state, "total_questions", 1), 1),
-            "stability": getattr(state, "identity_stability", 1.0),
+            "knowledge": m["knowledge_growth"],
+            "stability": m["identity_stability"],
             "autonomy": getattr(state, "autonomy_level", 0),
         },
+        "definitions": fit["definitions"],
         "history_length": 0,
     }
 
 
 @router.get("/metrics/dimensions")
 async def get_dimension_metrics():
-    state = _sm.state
+    m = live_metrics(_sm)
+    fit = fitness(m)
+    cand = m["candidates"]
     return {
-        "knowledge_objects": getattr(state, "total_answers", 0),
-        "knowledge_validated": getattr(state, "validated_knowledge_count", 0),
-        "beliefs_total": getattr(state, "total_concepts_formed", 0),
-        "beliefs_supported": getattr(state, "validated_knowledge_count", 0),
-        "understanding_level": 1.0 - getattr(state, "average_doubt", 0.5),
-        "understanding_gaps": getattr(state, "active_contradictions", 0),
-        "prediction_accuracy": 1.0 - getattr(state, "total_errors", 0),
-        "calibration_error": getattr(state, "average_doubt", 0.5),
-        "fitness_overall": 1.0 - getattr(state, "total_errors", 0),
-        "identity_stability": getattr(state, "identity_stability", 1.0),
-        "evo_events": getattr(state, "total_questions", 0),
-        "learning_rate": 0.0,
+        "knowledge_objects": m["kg_nodes"],
+        "knowledge_validated": m["verified_nodes"],
+        "beliefs_total": cand["total"],
+        "beliefs_supported": cand["validated"],
+        "understanding_level": fit["understanding_depth"],
+        "understanding_gaps": m["open_gaps"],
+        "prediction_accuracy": fit["prediction_accuracy"],
+        "calibration_error": m["average_doubt"] if m["answers"] else None,
+        "fitness_overall": fit["overall"],
+        "identity_stability": m["identity_stability"],
+        "evo_events": m["questions"],
+        # No store measures a learning rate: not a number.
+        "learning_rate": None,
+        "definitions": {**m["definitions"], **fit["definitions"]},
     }
 
 
 @router.get("/growth-index")
 async def get_growth_index():
+    m = live_metrics(_sm)
+    fit = fitness(m)
     state = _sm.state
     return {
-        "cgi": 1.0 - getattr(state, "total_errors", 0),
+        "cgi": fit["overall"],
         "dimension_growth": {
-            "knowledge": getattr(state, "total_concepts_formed", 0),
-            "stability": getattr(state, "identity_stability", 1.0),
+            "knowledge": m["knowledge_growth"],
+            "stability": m["identity_stability"],
             "autonomy": getattr(state, "autonomy_level", 0),
         },
         "history": 0,

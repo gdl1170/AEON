@@ -184,18 +184,434 @@ class ReleaseCandidateReport:
 # Protected runtime files. Their content hash is certified at the end of
 # FASE 5.17; any change after that breaks the release candidate. This list is
 # the FASE 5.17 snapshot and is embedded here as the immutable baseline.
+# Hash updates follow the documented milestone procedure (F4): M4 updated
+# persistence.py, M3 knowledge_acquisition_engine.py, M9 web_files.py,
+# LANGUAGE-EVOLUTION updated persistence.py (symbol_memory persistence),
+# SOURCE-CONTINUUM updated persistence.py (source_continuum persistence)
+# (work-dir reset contract — see recovery/development/M9/).
+# 2026-09-01: persistence.py re-certified after EXTENSION (symbol_memory,
+# source_continuum, knowledge_reuse, behavioral_adaptation,
+# evolutionary_continuity, cognitive_adaptation, reasoning_policy,
+# strategy_exploration_policy, strategy_comparison_store persisted modules;
+# reasoning_history carries supporting_evidence/knowledge_gaps).
+# 2026-09-08: knowledge_acquisition_engine.py re-certified (INV-11 MEANT-GATE:
+# authorized_write is now an per-module context manager checking
+# _WRITE_ALLOWED_MODULES; sanctioned writers only; KAE renormali
+# _WRITE_ALLOWED_MODULES); web_files.py re-certified (documented I-03 legacy
+# drift, @20 lines — route surface unchanged).
+# 2026-09-08: web_files.py re-certified again (M9 work-dir contract restored:
+# _safe_work_dir no longer rejects system temp roots like /var/folders; only
+# the filesystem root itself remains guarded — @20 lines, route surface same);
+# persistence.py re-certified after S2 (boot journal crosscheck
+# surfaces _meta.boot_verification into state) + S9 (versioned
+# _meta.capability_history diff appended on full saves only when the
+# capability surface moves — repeated saves keep the blob byte-stable).
+# 2026-09-16 (FASE 1e, re-cert 11 protected baseline): web_files.py —
+# commit 3cb46554 (+1 line, KG ingestion routed via KAE candidate store,
+# INV-11); knowledge_acquisition_engine.py — successor of the same KAE
+# ingestion commit (route surface unchanged, chained producer re-cert);
+# persistence.py — commit 7a23c2b5 (+15 lines, P1.9 sidecar evidence merged
+# on stale canonical restore). All three tracked to documented committed
+# changes, git-clean at HEAD; semantic_learning_layer.py intentionally NOT
+# re-certed (still dirty working-tree, awaiting user confirmation).
+# 2026-09-22 (R5 lifecycle re-cert, user-approved 2026-09-22): re-registered
+# candidate_knowledge.py — blake2b-8 changed e192df76…→e989ed0a… because R5
+# wired the formal lifecycle into the candidate store (check_lifecycle_transition
+# + lifecycle-aware update_state) — the ONLY drift introduced by today's task.
+# persistence.py listed at 36961bb5… was the PRE-EXISTING drift (R2/R3 session
+# work + ambient tracking), NOT part of the R5 re-cert.
+# 2026-09-22 (17ª RI-CERT, user-approved 2026-09-22): persistence.py re-registered
+# 67efaf2f15d97907 → 36961bb566bda49e — byte-verified on-disk match (isolated
+# freeze + probe tx) during the 17th canonical re-certification (blob frozen
+# 88a0bf8a6ff5…, 3 samples byte-stable; stack REAL-DEAD verified via pgrep
+# + ports free, no respawner). This is the pre-registered 17th re-registration;
+# the OTHER 9 protected drifts (web_files, cognitive_learning_controller,
+# cognitive_memory_controller, conversation_learning, evolutionary_memory,
+# knowledge_acquisition_engine, knowledge_state, semantic_learning_layer,
+# validation_pipeline) remain ambient-documented, NOT silently re-registered
+# (governance policy — never silent re-registration).
+# 2026-09-25 (R1–R10 finalization, user-approved 2026-09-25): re-registered the
+# LAST two protected drifts, now closed by the R1–R10 governed commit:
+#   candidate_knowledge.py  e989ed0b6a4e7482 → 1e8f984bc8aa9440  (R4 five
+#     persisted confidence dimensions + R5 formal lifecycle: observed /
+#     acquired / consolidated states, check_lifecycle_transition,
+#     lifecycle-aware update_state, to_dict/from_dict round-trip)
+#   persistence.py          36961bb566bda49e → 76193d045cd70bf4  (R3 canonical
+#     identity: aliases / canonical_id / evidence_ids serialized in _kg_to_dict,
+#     re-registered on restore with _alias_index and _canonical_index rebinding
+#     after the saved-id remap)
+# Both verified source==module==disk 3/3 in a clean subprocess BEFORE the hash
+# was written, and sha256(disk) was cross-checked against the ledger values.
+# GOVERNANCE FINDING recorded by this re-certification: the two previous
+# baselines (e989ed0b / 36961bb5) matched NEITHER the committed HEAD version
+# (449bffc5 / 21efd26c) NOR any git object — they were worktree states that
+# were certified but never committed. The R1–R10 commit makes
+# git == baseline == disk for the first time, closing that incoherence.
+# FIRST registration of two NEW R1–R10 runtime modules, following the R12
+# precedent (protected baseline entries are added only at first stable
+# implementation, never pre-registered without a file on disk):
+#   knowledge_lifecycle.py  (R5 transition table)
+#   knowledge_quality.py    (R8 consolidation/quality score + R10 TrustRegistry)
+# Not registered: the 9 R1–R10 runtime modules that carry no protected
+# contract (knowledge_extraction, enhanced_knowledge_graph, knowledge_consolidation,
+# relation_validator, abstract_reasoning_layer, api/routes/knowledge) — their
+# coverage lives in tests/test_semantic_and_trust_registry.py.
+# 2026-09-25 (R6/R7 CONFLICT SEMANTICS, user-approved 2026-09-25): re-registered
+#   knowledge_acquisition_engine.py  12a04c54023761cb → 1376a676ba6f1458
+# ROOT CAUSE fixed by this re-certification (not an environmental drift): the
+# KAE conflict check (_consistency_check) filtered KG edges on
+# `getattr(edge, "verified", False)`, but `verified` was never set on any
+# GraphEdge by any production path (_consolidate writes the consolidated edge
+# through safe_add_edge with the persisted rule marker `validated:<id>`; the
+# `verified` attribute only ever existed on nodes and concept records). The
+# conflict check was therefore PERMANENTLY BLIND: _consistency_check always
+# returned (1.0, []) and no candidate could ever be classified CONFLICTING.
+# Observable consequences fixed: a contradiction below the validation threshold
+# degraded to REJECTED, and a contradiction above it was VALIDATED *and
+# consolidated into the KG*, storing two mutually exclusive `is_a` edges
+# (e2e: by_state {'validated': 4, 'conflicting': 0}).
+# Change: new `_is_consolidated_edge` predicate (accepts `verified` OR the
+# existing persisted KAE marker `VALIDATED_RULE_PREFIX` in edge.rules — no new
+# schema field, no persistence.py change, no canonical migration) + the shared
+# `VALIDATED_RULE_PREFIX` constant, reused by `_consolidate` which already wrote
+# that marker. Anti-deadlock invariant preserved: edges written by legacy or
+# parallel paths carry neither marker and still never veto (test_aeon_acqu_closed
+# stays green). source==module==disk verified 3/3 in a clean subprocess BEFORE
+# the hash was written. No change to validation thresholds, decision order,
+# candidate selection, report or lifecycle. R12 and canonical state untouched
+# (state.json 336d702fe9d0c7a8 verified unchanged). PREVIOUS baseline retained
+# above as history — re-registration is never silent.
+#
+# 2026-09-25 (R6/R7 SEMANTIC CONFLICT RESOLUTION, user-approved 2026-09-25):
+#   knowledge_acquisition_engine.py  1376a676ba6f1458 → 85b165dce088f68b
+#   conflict_semantics.py            NEW registration (fffff49b09a38445)
+#   conflict_semantics_report.py     NEW registration (e9f1329a145166bc)
+# NOTE on the conflict_semantics.py digest: its SHA-256 begins with "ffff"
+# (fffff49b09a384458f01a11daa440d4d75ebd05ca81157907c66ea33fa1c8984). This is a
+# legitimate digest, cross-checked with two independent implementations (shasum
+# and hashlib) on identical bytes, with no marker or anomaly in the file: it is
+# simply a rare leading-prefix coincidence (~1.5e-5). Recorded verbatim and
+# deliberately NOT worked around — content is never edited to influence a hash.
+# ROOT CAUSE addressed by this work (a real semantic defect, not a drift):
+# "same subject + same predicate + different object" was treated as a
+# contradiction by string difference alone, so the two simultaneously-true
+# statements `Ultimate Raspberry is_a piccolo computer a scheda singola` and
+# `Ultimate Raspberry is_a basato su Linux` were reported as a conflict, and
+# genuinely compatible multi-valued knowledge (`is_a`, `supports`, `uses`,
+# `part_of`) was suppressed. Change: the KAE conflict check now delegates to
+# core/conflict_semantics.py, which returns one of five verdicts
+# (NO_CONFLICT / COMPATIBLE / POTENTIAL_CONFLICT / CONFLICTING / UNKNOWN) from
+# real evidence: explicit ontology disjointness, explicit opposition pairs
+# (active/archived, enabled/disabled, ...), identity exclusivity, temporal
+# overlap for state-scoped predicates, and UNKNOWN when the ontology is silent.
+# ONLY CONFLICTING blocks consolidation — UNKNOWN is never promoted (INV-53
+# spirit) and compatible multi-valued knowledge is validated. Conflict
+# assessments expose symmetric evidence + provenance for both sides and expose
+# bucket/metric reporting (true/false conflict rate, precision, recall,
+# compatibility rate) in GET /api/v1/knowledge/what-i-learned. The existing
+# `_is_consolidated_edge` marker predicate and the anti-deadlock invariant are
+# UNCHANGED, so legacy/parallel unverified edges still never veto
+# (test_aeon_acqu_closed green). New conflict-aware fixture ontologies make the
+# nine certified R1–R4 conflict tests demonstrate their contradiction instead
+# of asserting it; coverage is preserved (99 passed / 0 skipped, identical to the
+# pre-change baseline). source==module==disk verified 3/3 in a clean subprocess
+# BEFORE these hashes were written. No change to validation thresholds, decision
+# order, candidate selection, lifecycle, KG writer whitelist (INV-11) or
+# persistence.py. R12 answer modules untouched. PREVIOUS baseline retained above
+# as history — re-registration is never silent.
+# 2026-10-06 (KG WRITER AUTHORIZATION — STRUCTURAL IDENTITY, epic closure
+# domain A): re-registered
+#   knowledge_acquisition_engine.py  85b165dce088f68b → d3f4bfd859822bfd
+# ROOT CAUSE (real authorization defect, not an environmental drift): the
+# `authorized_write(responsible_module=...)` context accepted a caller-declared
+# string as authority, so ANY module could write the shared Knowledge Graph by
+# naming a sanctioned module (e.g. `"persistence"`). The thread-local owner
+# marker was set unconditionally from that string and `is_write_authorized`
+# trusted it alone. Fix: identity is now resolved from the real call stack.
+# `_resolve_owner` sanctions a whitelisted `core` module frame by structure, or
+# a pytest test file exercising an existing sanction; malformed / mismatched /
+# unknown claims yield an inert context (fail-closed). `is_write_authorized`
+# re-checks the stack at write time, so a forged thread-local marker alone can
+# never authorize a mutation. Whitelist (`_WRITE_ALLOWED_MODULES`, 8 modules),
+# thresholds, decision order, candidate selection and lifecycle are UNCHANGED;
+# no new KG writer, no persistence.py change, no canonical migration. Verified:
+# forged caller from a non-sanctioned module → PermissionError / 0 nodes for
+# every whitelist entry; forged private thread-local state from a non-test,
+# non-sanctioned module → denied; sanctioned production router write → allowed;
+# existing test claims and no-claim core contexts unchanged (152 passed on the
+# focused surface). source==module==disk verified 3/3 in a clean subprocess
+# BEFORE this hash was written. PREVIOUS baseline retained above as history —
+# re-registration is never silent.
+# 2026-10-17 (RC-3 / F3-att — MATERIALISATION OBSERVABILITY): re-registered
+#   knowledge_acquisition_engine.py  d3f4bfd859822bfd → 64f343dc04f3f6e5
+# ROOT CAUSE (real observability defect, not an environmental drift):
+# `validate_candidate()` discarded the return value of `_consolidate()` and
+# hard-coded `consolidated=True`, so a VALIDATED candidate whose KG write was
+# refused (write guard) or impossible (no KG) was recorded as a SUCCESSFUL
+# consolidation: `consolidation_confidence` mirrored the validation confidence
+# and an unconditional `consolidate` evolution event was emitted. The epistemic
+# verdict was never wrong — validation and materialisation are orthogonal by the
+# certified FASE 5.3.E contract (`test_fase53_consolidation_chain.py`), and the
+# candidate correctly stays VALIDATED — but the reported consolidation was a
+# fabrication. Fix (VALIDATED branch only): capture the real `_consolidate()`
+# outcome, feed it to `confidence_dimensions(consolidated=...)` so
+# `consolidation_confidence` becomes 0.0 on failure, emit an observable
+# `log.warning` naming the candidate, and record the `consolidate` event ONLY
+# when the mutation really happened. `_consolidate()` is unchanged; the returned
+# state (`STATE_VALIDATED`), `VALIDATION_THRESHOLD`, decision order, candidate
+# selection, lifecycle and the KG writer whitelist (INV-11) are UNCHANGED; no
+# new KG writer, no new write path, no persistence.py change, no canonical
+# migration. Verified: RED with the HEAD source (in-memory probe) showed
+# `consolidation_confidence=0.622` + `events=1` on every failure; GREEN with the
+# fix (ACC-1..ACC-8, `tests/test_f3_att_materialisation_observability.py`).
+# source==module==disk verified 3/3 in a clean subprocess BEFORE this hash was
+# written. PREVIOUS baseline retained above as history — re-registration is
+# never silent.
 PROTECTED_FILES_BASELINE: Dict[str, str] = {
-    "backend/api/routes/web_files.py": "244aa7553bbca443",
-    "backend/core/candidate_knowledge.py": "a26c1fd238cb42d7",
+    "backend/api/routes/web_files.py": "f11c86d07bcf9bcc",
+    # recertified 2026-11-13 (owner GO "Yes, fix it"): `_trim` no longer
+    # evicts by age alone. Over capacity it drops rejected → obsolete →
+    # observed → pending → conflicting (oldest first within a state) and
+    # never a validated/acquired/consolidated candidate, whose id is the
+    # `validated:<id>` rule of a KG edge (139 edges had lost it on the live
+    # store). PREVIOUS 1e8f984bc8aa9440 kept as history. source==module==disk
+    # 3/3 in a clean subprocess (22851 bytes) before writing.
+    "backend/core/candidate_knowledge.py": "958edcccb88d9fd1",
     "backend/core/validation_pipeline.py": "663592bece6cae75",
-    "backend/core/knowledge_acquisition_engine.py": "a48d1dc5553991f9",
-    "backend/core/knowledge_state.py": "a30c467dcfbaeb43",
-    "backend/core/persistence.py": "9e9b1f5ebaa812a3",
-    "backend/core/cognitive_memory_controller.py": "97e77680ae7ee5fe",
+    # recertified 2026-11-27 (owner ownership mandate, implicit authorisation):
+    # unique-holder roles. "La capitale della Spagna è Madrid" was extracted as
+    # the multi-valued `Spagna has Madrid`, so a second source naming another
+    # capital was never a conflict (cluster definite-description-contradiction:
+    # src_7, lkr, lsl, web_source_cycle). The extractor now emits the canonical
+    # `Madrid capital_of Spagna`; conflict_semantics declares `capital_of` a
+    # unique-holder role (`assess_role_pair`: two distinct named holders over
+    # overlapping time are CONFLICTING; same holder or a closed validity window
+    # is not); the KAE compares a candidate with the consolidated holders of
+    # the same role (edges keyed by the object, `_assess_role_holders`). Read
+    # only: no writer, threshold or other predicate changed.
+    # source==module==disk 3/3 in a clean subprocess before writing:
+    #   knowledge_acquisition_engine.py  64f343dc04f3f6e5 → 8d192df0f54dc3fa (84736 bytes)
+    #   conflict_semantics.py            fffff49b09a38445 → e8d5c5f72c4f0340 (38773 bytes)
+    # PREVIOUS values kept here as history.
+    "backend/core/knowledge_acquisition_engine.py": "8d192df0f54dc3fa",
+    "backend/core/conflict_semantics.py": "e8d5c5f72c4f0340",
+    "backend/core/conflict_semantics_report.py": "e9f1329a145166bc",
+    "backend/core/knowledge_state.py": "ef5db1dd6083a3c4",
+    # R1–R10 first registration 2026-09-25 (R5 transition table,
+    # R8 quality + R10 TrustRegistry) — see the annotation above.
+    "backend/core/knowledge_lifecycle.py": "8855d0e2e2e2ea7b",
+    "backend/core/knowledge_quality.py": "25187acaeabfc75a",
+    # ── canonical write governance (2026-09-30) ────────────────────────────
+    # RE-CERTIFIED 76193d045cd70bf4 -> fb94a4353ba7acf8. Justification: the
+    # asset-dir coherence fix required by the write-governance epic
+    # (constraint "_ASSET_DIR must derive coherently from SAVE_PATH") can only
+    # live in this module, because _ASSET_DIR is read by persistence.py's own
+    # _asset_write/_asset_read/_asset_exists/asset GC. Before, _ASSET_DIR was
+    # computed ONCE at import from SAVE_PATH, so any later redirect of SAVE_PATH
+    # (every isolated boot/test/probe) left assets being written beside the WRONG
+    # blob — and, on the live system, beside the certified one. asset_dir() now
+    # derives from the CURRENT SAVE_PATH and reports a stale override instead of
+    # silently winning. Verified source == imported module == disk 3/3 in a clean
+    # subprocess (124324 bytes) before this hash was recorded. Serialisation of
+    # state.json/asset files is unchanged; no writer, threshold or KG path touched.
+    # Previous value kept here on purpose: a baseline is never re-certified silently.
+    # 2026-12-05 (P1, owner GO): AEON_COMPACT_STATE (default OFF) writes 1-D
+    # arrays as base64 little-endian float64; the decoder reads both formats.
+    # Flag off: output unchanged. Flag on, measured on a copy of the live
+    # state: 65.6 -> 48.1 MB, save 1.65 -> 0.48 s, all 5148 arrays restored
+    # identical. Verified source == module == disk 3/3 (sha256
+    # b6b972d2baff2510..., 125329 byte, clean subprocess,
+    # PYTHONDONTWRITEBYTECODE=1). Previous certified value fb94a4353ba7acf8
+    # kept here as history.
+    # Re-certified 2026-12-11 (owner GO "continua"): state-integrity fixes.
+    # (a) a vocabulary sidecar is retired only after the state that references
+    # it has been committed (pruning during prepare could delete the asset the
+    # on-disk state still pointed to); (b) the loader logs VOCAB_ASSET_MISSING
+    # instead of silently substituting {}; (c) every committed state leaves the
+    # outgoing file as state.json.bak.<ns> (hardlink, copy fallback);
+    # (d) _save_incremental reports whether a full document reached the disk so
+    # sidecars cannot advance past the canonical epoch; (e) commit-time
+    # validator split into hard invariants (consolidated key/id, unique
+    # ephemeral ids) and soft degradation warnings (duplicate candidate
+    # fingerprints: 1024/2000 in the real aug-12 artifact, so reported and not
+    # refused); (f) vocabulary restoration extracted to _restore_vocabulary,
+    # same behaviour, testable in isolation. sha256 65a0bc8b80d1fd41...,
+    # 128518 byte, verified source==module==disk in a clean subprocess
+    # (PYTHONDONTWRITEBYTECODE=1). Previous certified values
+    # 37e656e63c34faaa, 563852d6ff049062 and b6b972d2baff2510 kept here as
+    # history.
+    # Re-certified 2026-12-17 (owner GO "si ricertificalo"), committed in
+    # 30f2b555: the 2026-12-14 change made outside a session. Ontology restore
+    # goes through the same quality gate as the KG restore (390 of 730 stored
+    # nodes rejected, record in recovery/ontology_cleanup_2026-12-14/, nothing
+    # rewritten on disk) and restored relations are remapped through the new
+    # node ids (before, every one pointed at a missing endpoint and was dropped
+    # silently); the asset write also fsyncs its directory. sha256
+    # bc5b629956b643da..., 130674 byte, source==module==disk 3/3 in clean
+    # subprocesses (PYTHONDONTWRITEBYTECODE=1, -I). Previous certified value
+    # 65a0bc8b80d1fd41 kept here as history.
+    # Re-certified 2026-12-23 (owner GO "Sì, correggi e committa"): line 15 also
+    # imports AdaptationEvent; without it one saved adaptation raised NameError
+    # and stopped the load half way. sha256 e341f2026f78e065..., 130691 byte,
+    # source==module==disk 3/3 in clean subprocesses. Previous certified value
+    # bc5b629956b643da kept here as history.
+    "backend/core/persistence.py": "e341f2026f78e065",
+    # Re-certified 2026-12-24 (owner GO "Sì, correggi"): ``_identify_missing_
+    # concepts`` called OntologyEngine.extract_entities, which does not exist,
+    # so its list was always empty; it now reads the question's topic with
+    # ``prefer_nominal_topic``. No store, threshold or graph write changed.
+    # source==module==disk 3/3 in clean subprocesses (61534 bytes).
+    # Previous value: 6bf6a74bf1248c3e.
+    "backend/core/cognitive_memory_controller.py": "797b0ff83890c90f",
     "backend/core/conversation_learning.py": "9104b7e5f658f538",
-    "backend/core/semantic_learning_layer.py": "e20a30bd1b1c10e3",
-    "backend/core/cognitive_learning_controller.py": "0f43e6234d93a813",
-    "backend/core/evolutionary_memory.py": "bafbc45368ce41f8",
+    "backend/core/semantic_learning_layer.py": "b324ece790563dcc",
+    # Re-certified 2026-12-04 (owner GO): ``_update_memory`` stores a document
+    # passage through ``core.memory_dedup.store_or_reinforce``, so an identical
+    # passage (one PDF uploaded under two names: 108 pairs on the live state)
+    # reinforces the item already in memory instead of taking a second slot of
+    # the 1000-item consolidated store: ``_update_memory`` returns early when
+    # ``core.memory_dedup.reinforce_if_present`` found the same content. The
+    # consolidate/store calls stay here (authority audit: 0 unknown). Store
+    # choice, consolidation arguments and the ephemeral fallback are unchanged.
+    # Verified source == module == disk 3/3 in a clean subprocess (19153 bytes)
+    # before writing this hash. Previous value: d4ec991ab773bf8c.
+    # Re-certified 2026-12-24 (owner GO): with the acquisition engine wired,
+    # ``_handle_conflict`` and ``_update_ontology`` no longer write the graph.
+    # Both went through ``ingest_*`` without candidate validation and had no
+    # sentence stating the claim (an embedding overlap; the first 50 characters
+    # of a passage). Memory, ontology and the confidence penalty are unchanged.
+    # Verified source == module == disk 3/3 in clean subprocesses (18490 bytes)
+    # before writing this hash. Previous value: bde7866de65e7e04.
+    "backend/core/cognitive_learning_controller.py": "fe6506de35ef1ec8",
+    # 2026-12-12 (residual report defects, owner GO): ``_is_uninformative``
+    # also rejects the retrieval fallbacks ("I found relevant information:",
+    # "Based on my sources:", …). They are templates, not knowledge: storing
+    # them turned the self-Q&A loop into a source of learned "experience"
+    # ("A: I found relevant information: …" repeated the same snippet
+    # fragments, report 2026-12-12). Store choice, consolidation arguments,
+    # thresholds and KG writers are UNCHANGED — the answer never reaches the
+    # store in the first place. Verified source == module == disk 1/1 in a
+    # clean subprocess (27331 bytes) before writing this hash.
+    # Previous value: f308213b18eb2aa9.
+    # Re-certified 2026-12-17 (owner GO "go"): F-07 retrieval relevance fix.
+    # ``retrieve()`` now merges ephemeral and consolidated candidates by score
+    # instead of concatenating ephemeral-first and truncating to top_k; when
+    # the caller supplies ``query_text`` a stopword-filtered IDF lexical
+    # support signal is added to cosine and a relevance gate rejects
+    # out-of-corpus questions (high cosine alone still passes; without
+    # ``query_text`` ordering stays cosine-only for legacy callers). The
+    # cache key includes the query text and invalidation resets the token
+    # index. No write path, threshold, persistence or KG behaviour touched.
+    # Verified source==module==disk 3/3 in a clean subprocess
+    # (PYTHONDONTWRITEBYTECODE=1, -I). Previous certified value
+    # c02dbe80ffd88e5b kept here as history.
+    "backend/core/evolutionary_memory.py": "74d12d5c8be14ac6",
+    # ── R12 (Answer Intelligence Engine) — 17ª RI-CERT, 2026-09-22 ─────────
+    # First stable registration of the R12 release (pre-registration clause of
+    # the R12 protocol: "registrati in PROTECTED_FILES_BASELINE MA SOLO alla
+    # loro prima implementazione stabile — MAI pre-registrati senza file").
+    # Hashes = sha256(file)[:16] computed on-disk in the same clean subprocess
+    # that produced the FASE H source==module==disk 3/3 audit.
+    # EXCLUDED on purpose: tests/answer/perf_probe.py (standalone wall-clock
+    # probe, not collected by pytest) and every probe/tmp artifact.
+    "backend/core/answer/__init__.py": "c414c2fbaf906b01",
+    "backend/core/answer/abstention.py": "ef86ad894676fc4f",
+    # Recertified 2026-10-18 for the RC-6 ordering fix (finding
+    # claim_order_wallclock_nondeterminism): the claim ORDERING key is now the
+    # confidence at the CERTIFIED granularity (round-4) instead of the raw
+    # float, so the ~1e-12 wall-clock jitter mixed in by dynamic_confidence
+    # (recency_factor over time.time()-created_at) can no longer swap two
+    # adjacent claims. Emitted values are untouched: only the sort key is
+    # quantized, never the datum. Verified source == module == disk 3/3 before
+    # writing this hash (clean subprocess, __pycache__ removed,
+    # PYTHONDONTWRITEBYTECODE=1: loader bytes == disk bytes, module carries
+    # _ck/_ORDER_QUANTUM). Previous certified value 1d60a3ac426c9455 kept here
+    # as history: never silently re-certified.
+    "backend/core/answer/claims.py": "a1366f73f9ee464c",
+    "backend/core/answer/composer.py": "76435c8fededdfa2",
+    "backend/core/answer/confidence.py": "3a52d86246e4e892",
+    "backend/core/answer/evidence_assembly.py": "f1b9d8e8a520f4fd",
+    "backend/core/answer/inference.py": "85e96380828e042b",
+    "backend/core/answer/models.py": "0b4405ff54eed81d",
+    "backend/core/answer/orchestrator.py": "c0c5ce2d0ba5eb6e",
+    "backend/core/answer/planner.py": "2717e554af134b0c",
+    "backend/core/answer/query_understanding.py": "157ff2b5611dc3a4",
+    "backend/core/answer/retrieval.py": "65f0189688e72764",
+    "backend/core/answer/verifier.py": "15a93c68838f27ac",
+    # R12 baseline. recertified 2026-09-26 for RC-A: the /ask producer now
+    # declares the strategy that really produced the measured outcome
+    # (attributed_strategy) instead of leaving attribution to the module trail.
+    # Verified source == module == disk 3/3 before writing this hash
+    # (sha256 427b0104939ab82bfc92c313f9965026..., 85079 byte, clean
+    # subprocess, PYTHONDONTWRITEBYTECODE=1). Previous certified value
+    # c4fd6fe901231a73 kept here as history: never silently re-certified.
+    # recertified 2026-10-10 for RC-C residue (attribution waterfall): the
+    # knowledge-reuse producer now credits the ask-level produced outcome only
+    # to the PRIMARY matched concept; a non-primary matched node (a value used
+    # as a deduction premise) is a plain retrieval observation and can no longer
+    # leak the produced strategy into the 'general' aggregate. Verified
+    # source == module == disk 3/3 before writing this hash (sha256
+    # 61cfe82d0c557d9b..., 86016 byte, clean subprocess,
+    # PYTHONDONTWRITEBYTECODE=1). Previous certified value 427b0104939ab82b
+    # kept here as history: never silently re-certified.
+    # recertified 2026-11-07: ResponseCache.put no longer caches answers about
+    # AEON's own live state (response_mode self_reflection, self_evolution,
+    # source_evolution); the knowledge fingerprint does not move when the
+    # neural network grows, so "quanti neuroni hai?" replayed stale counts.
+    # Verified source == module == disk 3/3 before writing this hash (sha256
+    # 298270005cdcfa02..., 86446 byte, clean subprocess,
+    # PYTHONDONTWRITEBYTECODE=1). Previous certified value 61cfe82d0c557d9b
+    # kept here as history: never silently re-certified.
+    # recertified 2026-11-12 (owner GO): the relevance-gap abstention no
+    # longer prints the domain classifier's English codes nor "ripetere il
+    # retrieval"; its trailing lines now read "Per non inventare, il
+    # ragionamento è stato interrotto." plus
+    # retrieval_validator.consolidation_hint(domain). Verified
+    # source == module == disk 3/3 before writing this hash (sha256
+    # a5749b14e62a7501..., 86469 byte, clean subprocess,
+    # PYTHONDONTWRITEBYTECODE=1). Previous certified value 298270005cdcfa02
+    # kept here as history: never silently re-certified.
+    # 2026-12-05 (P3a, owner GO): the value outcome used change_decision and
+    # curiosity_score before assignment (F821, always None). Fixed behind
+    # AEON_VALUE_EVALUATION, default OFF (off: _ask_sync result and HTTP
+    # response unchanged). Verified source == module == disk 3/3 (sha256
+    # 0a4299ee6bd09958..., 87601 byte, clean subprocess,
+    # PYTHONDONTWRITEBYTECODE=1). Previous certified value a5749b14e62a7501
+    # kept here as history.
+    # Re-certified 2026-12-09: /ask refactor (request scope, deduplicated
+    # retrieval, per-request metrics). Authorised by the pipeline refactor spec.
+    # Re-certified 2026-12-10: orchestration ownership moved out of the HTTP
+    # adapter into core/application/* (AskApplicationService + stages).
+    # _ask_sync is now an adapter (cache → slash → computational → service).
+    # Re-certified 2026-12-14 (P1 Task 4 abstention taxonomy, owner GO): the
+    # /ask payload keeps ``structured_answer.doubt_reasons`` as strings and adds
+    # ``doubt_reasons_detailed`` ({kind, detail}, kinds from
+    # ``synthesis_orchestrator.DOUBT_REASON_KINDS``) both on the structured
+    # answer and at the top level. The adapter only copies the list the
+    # composer already assembled; no pipeline behaviour changes. sha256
+    # 9711ff2ec2bb1f80..., 48872 byte, verified source==module==disk in a
+    # clean subprocess (PYTHONDONTWRITEBYTECODE=1). Previous certified value
+    # 921d0a49d0595bf5 kept here as history: never silently re-certified.
+    "backend/api/routes/ask.py": "9711ff2ec2bb1f80",
+    "backend/tests/answer/conftest.py": "14c8a85df8cd621a",
+    "backend/tests/answer/test_abstention.py": "775faff0202a4988",
+    "backend/tests/answer/test_answer_api.py": "f436ee3bb8f17506",
+    "backend/tests/answer/test_answer_engine.py": "0d6d8169fb511067",
+    "backend/tests/answer/test_claim_builder.py": "4d7b6eb9f8feae12",
+    # First stable registration of the RC-6 order-determinism contract test
+    # (R12 protocol: R12 files are registered at their first stable
+    # implementation, never pre-registered without the file).
+    "backend/tests/answer/test_claim_order_determinism.py": "dec68cd4bdceff98",
+    "backend/tests/answer/test_composer.py": "f618b952bc85f947",
+    "backend/tests/answer/test_determinism.py": "34ff23638ba7f8cc",
+    "backend/tests/answer/test_evidence_assembler.py": "3738ff179056d8ed",
+    "backend/tests/answer/test_grounding.py": "5753eb855058e63d",
+    "backend/tests/answer/test_inference.py": "7d2a3074d5b410dc",
+    "backend/tests/answer/test_orchestrator.py": "94a19190d78419f3",
+    "backend/tests/answer/test_query_planner.py": "ca8b03bd266945d7",
+    "backend/tests/answer/test_query_understanding.py": "65eb5afa0556fa9e",
+    "backend/tests/answer/test_retrieval.py": "e5d8edfe43d035f5",
+    "backend/tests/answer/test_verifier.py": "a4843ee05fadd521",
 }
 
 _SANCTIONED_ROUTERS: Tuple[str, ...] = (

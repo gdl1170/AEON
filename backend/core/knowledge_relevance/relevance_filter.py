@@ -5,12 +5,13 @@ import time
 from typing import Any, Dict, List, Optional
 
 from core.utils import safe_confidence
+
 from .context_analyzer import ContextAnalyzer
 from .models import (
+    RejectedItem,
     RelevanceIntent,
     RelevanceScore,
     RelevantKnowledgeResult,
-    RejectedItem,
 )
 from .relevance_scorer import RelevanceScorer
 

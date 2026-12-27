@@ -1,0 +1,236 @@
+# id | domain | text      (same conventions as dev_it.txt)
+
+en01 | computing | Microsoft developed Excel.
+T Microsoft/PROPN developed/VERB/develop Excel/PROPN ./PUNCT
+P Microsoft | develop | Excel | FACT | Excel DEVELOPED_BY Microsoft
+E Microsoft=ORGANIZATION Excel=SOFTWARE
+
+en02 | computing | Excel was developed by Microsoft.
+T Excel/PROPN was/AUX/be developed/VERB/develop by/ADP Microsoft/PROPN ./PUNCT
+P Microsoft | develop | Excel | FACT | Excel DEVELOPED_BY Microsoft
+
+en03 | computing | Microsoft did not develop this software.
+T Microsoft/PROPN did/AUX/do not/PART develop/VERB this/DET software/NOUN ./PUNCT
+P Microsoft | develop | this software | NEGATED | this software DEVELOPED_BY Microsoft
+
+en04 | computing | Microsoft might develop a new program.
+T Microsoft/PROPN might/AUX develop/VERB a/DET new/ADJ program/NOUN ./PUNCT
+P Microsoft | develop | new program | POSSIBILITY | new program DEVELOPED_BY Microsoft
+
+en05 | computing | The kernel manages processes and memory.
+T The/DET kernel/NOUN manages/VERB/manage processes/NOUN/process and/CCONJ memory/NOUN ./PUNCT
+P kernel | manage | processes | FACT | kernel MANAGES processes
+P kernel | manage | memory | FACT | kernel MANAGES memory
+S kernel=kernel.os
+
+en06 | computing | A CPU is a component of a computer.
+T A/DET CPU/NOUN/CPU is/AUX/be a/DET component/NOUN of/ADP a/DET computer/NOUN ./PUNCT
+P CPU | be | component of a computer | FACT | CPU PART_OF computer
+S CPU=cpu.hardware
+
+en07 | computing | LibreOffice Writer is a word processor.
+T LibreOffice/PROPN Writer/PROPN is/AUX/be a/DET word/NOUN processor/NOUN ./PUNCT
+P LibreOffice Writer | be | word processor | FACT | LibreOffice Writer INSTANCE_OF word processor
+S Writer=writer.software
+
+en08 | general | The writer published a new novel.
+T The/DET writer/NOUN published/VERB/publish a/DET new/ADJ novel/NOUN ./PUNCT
+P writer | publish | new novel | FACT | writer PRODUCES new novel
+S writer=writer.person
+
+en09 | computing | Let's calc the sum of the two columns.
+T Let/VERB 's/PRON/us calc/VERB the/DET sum/NOUN of/ADP the/DET two/NUM columns/NOUN/column ./PUNCT
+P - | calc | sum of the two columns | INSTRUCTION | -
+S calc=calc.verb
+
+en10 | computing | LibreOffice Calc is a spreadsheet program.
+T LibreOffice/PROPN Calc/PROPN is/AUX/be a/DET spreadsheet/NOUN program/NOUN ./PUNCT
+P LibreOffice Calc | be | spreadsheet program | FACT | LibreOffice Calc INSTANCE_OF spreadsheet program
+S Calc=calc.software
+
+en11 | computing | Access stores the data in tables.
+T Access/PROPN stores/VERB/store the/DET data/NOUN in/ADP tables/NOUN/table ./PUNCT
+P Access | store | data | FACT | Access WRITES data
+S Access=access.software tables=table.data
+
+en12 | computing | The users need access to the server.
+T The/DET users/NOUN/user need/VERB access/NOUN to/ADP the/DET server/NOUN ./PUNCT
+P users | need | access to the server | FACT | users REQUIRES access to the server
+S access=access.entry
+
+en13 | computing | Linux is an operating system.
+T Linux/PROPN is/AUX/be an/DET/a operating/NOUN system/NOUN ./PUNCT
+P Linux | be | operating system | FACT | Linux INSTANCE_OF operating system
+
+en14 | computing | The application runs on Windows and macOS.
+T The/DET application/NOUN runs/VERB/run on/ADP Windows/PROPN and/CCONJ macOS/PROPN ./PUNCT
+P application | run on | Windows | FACT | application RUNS_ON Windows
+P application | run on | macOS | FACT | application RUNS_ON macOS
+S Windows=windows.software
+
+en15 | computing | The shell is a program that reads commands.
+T The/DET shell/NOUN is/AUX/be a/DET program/NOUN that/PRON reads/VERB/read commands/NOUN/command ./PUNCT
+P shell | be | program that reads commands | FACT | shell IS_A program that reads commands
+P shell | read | commands | FACT | shell READS commands
+S shell=shell.software
+
+en16 | computing | Python was created by Guido van Rossum.
+T Python/PROPN was/AUX/be created/VERB/create by/ADP Guido/PROPN van/PROPN Rossum/PROPN ./PUNCT
+P Guido van Rossum | create | Python | FACT | Python DEVELOPED_BY Guido van Rossum
+S Python=python.language
+
+en17 | computing | The server does not support this protocol.
+T The/DET server/NOUN does/AUX/do not/PART support/VERB this/DET protocol/NOUN ./PUNCT
+P server | support | this protocol | NEGATED | server SUPPORTS this protocol
+
+en18 | computing | The router connects the local network to the Internet.
+T The/DET router/NOUN connects/VERB/connect the/DET local/ADJ network/NOUN to/ADP the/DET Internet/PROPN ./PUNCT
+P router | connect | local network | FACT | local network CONNECTS_TO Internet
+
+en19 | computing | The package depends on two libraries.
+T The/DET package/NOUN depends/VERB/depend on/ADP two/NUM libraries/NOUN/library ./PUNCT
+P package | depend on | two libraries | FACT | package DEPENDS_ON two libraries
+S libraries=library.software
+
+en20 | general | The company produces printers.
+T The/DET company/NOUN produces/VERB/produce printers/NOUN/printer ./PUNCT
+P company | produce | printers | FACT | company PRODUCES printers
+
+en21 | computing | If the disk is full, the program stops.
+T If/SCONJ the/DET disk/NOUN is/AUX/be full/ADJ ,/PUNCT the/DET program/NOUN stops/VERB/stop ./PUNCT
+P disk | be | full | CONDITION | -
+P program | stop | - | FACT | -
+
+en22 | computing | The command may delete the file.
+T The/DET command/NOUN may/AUX delete/VERB the/DET file/NOUN ./PUNCT
+P command | delete | file | POSSIBILITY | -
+
+en23 | computing | Administrators must protect their passwords.
+T Administrators/NOUN/administrator must/AUX protect/VERB their/DET passwords/NOUN/password ./PUNCT
+P administrators | protect | their passwords | OBLIGATION | administrators PROTECTS their passwords
+
+en24 | computing | Does Windows support this feature?
+T Does/AUX/do Windows/PROPN support/VERB this/DET feature/NOUN ?/PUNCT
+P Windows | support | this feature | QUESTION | Windows SUPPORTS this feature
+
+en25 | computing | It is assumed that the system uses encryption.
+T It/PRON is/AUX/be assumed/VERB/assume that/SCONJ the/DET system/NOUN uses/VERB/use encryption/NOUN ./PUNCT
+P system | use | encryption | HYPOTHESIS | system USES encryption
+
+en26 | computing | Apache is a web server. It is developed by volunteers.
+T Apache/PROPN is/AUX/be a/DET web/NOUN server/NOUN ./PUNCT It/PRON is/AUX/be developed/VERB/develop by/ADP volunteers/NOUN/volunteer ./PUNCT
+P Apache | be | web server | FACT | Apache INSTANCE_OF web server
+P volunteers | develop | Apache | FACT | Apache DEVELOPED_BY volunteers
+R It -> Apache
+
+en27 | computing | Git, which was written in C, tracks changes in files.
+T Git/PROPN ,/PUNCT which/PRON was/AUX/be written/VERB/write in/ADP C/PROPN ,/PUNCT tracks/VERB/track changes/NOUN/change in/ADP files/NOUN/file ./PUNCT
+P Git | write in | C | FACT | Git IMPLEMENTED_IN C
+P Git | track | changes in files | FACT | -
+R which -> Git
+
+en28 | computing | The file system contains directories and files.
+T The/DET file/NOUN system/NOUN contains/VERB/contain directories/NOUN/directory and/CCONJ files/NOUN/file ./PUNCT
+P file system | contain | directories | FACT | file system CONTAINS directories
+P file system | contain | files | FACT | file system CONTAINS files
+
+en29 | computing | Android is based on the Linux kernel.
+T Android/PROPN is/AUX/be based/VERB/base on/ADP the/DET Linux/PROPN kernel/NOUN ./PUNCT
+P Android | base on | Linux kernel | FACT | Android DERIVED_FROM Linux kernel
+
+en30 | computing | HTML is not a programming language.
+T HTML/PROPN is/AUX/be not/PART a/DET programming/NOUN language/NOUN ./PUNCT
+P HTML | be | programming language | NEGATED | HTML INSTANCE_OF programming language
+
+en31 | computing | Open the terminal and type the command.
+T Open/VERB the/DET terminal/NOUN and/CCONJ type/VERB the/DET command/NOUN ./PUNCT
+P - | open | terminal | INSTRUCTION | -
+P - | type | command | INSTRUCTION | -
+
+en32 | computing | The installation requires administrator privileges.
+T The/DET installation/NOUN requires/VERB/require administrator/NOUN privileges/NOUN/privilege ./PUNCT
+P installation | require | administrator privileges | FACT | installation REQUIRES administrator privileges
+
+en33 | general | The children are playing in the garden.
+T The/DET children/NOUN/child are/AUX/be playing/VERB/play in/ADP the/DET garden/NOUN ./PUNCT
+P children | play in | garden | FACT | -
+
+en34 | general | Two windows were broken during the storm.
+T Two/NUM windows/NOUN/window were/AUX/be broken/VERB/break during/ADP the/DET storm/NOUN ./PUNCT
+P - | break | two windows | FACT | -
+S windows=window.building
+
+en35 | geography | Java is an island in Indonesia.
+T Java/PROPN is/AUX/be an/DET/a island/NOUN in/ADP Indonesia/PROPN ./PUNCT
+P Java | be | island in Indonesia | FACT | Java INSTANCE_OF island in Indonesia
+S Java=java.island
+
+en36 | computing | Java is a programming language developed by Sun Microsystems.
+T Java/PROPN is/AUX/be a/DET programming/NOUN language/NOUN developed/VERB/develop by/ADP Sun/PROPN Microsystems/PROPN ./PUNCT
+P Java | be | programming language | FACT | Java INSTANCE_OF programming language
+P Sun Microsystems | develop | Java | FACT | Java DEVELOPED_BY Sun Microsystems
+S Java=java.language
+
+en37 | computing | A virus is a program that infects other programs.
+T A/DET virus/NOUN is/AUX/be a/DET program/NOUN that/PRON infects/VERB/infect other/ADJ programs/NOUN/program ./PUNCT
+P virus | be | program that infects other programs | FACT | virus IS_A program that infects other programs
+P virus | infect | other programs | FACT | -
+S virus=virus.software
+
+en38 | science | The virus infects the cells of the body.
+T The/DET virus/NOUN infects/VERB/infect the/DET cells/NOUN/cell of/ADP the/DET body/NOUN ./PUNCT
+P virus | infect | cells of the body | FACT | -
+S virus=virus.biology cells=cell.biology
+
+en39 | computing | Introduction to Linux
+T Introduction/NOUN to/ADP Linux/PROPN
+
+en40 | computing | The mouse is connected to the computer.
+T The/DET mouse/NOUN is/AUX/be connected/VERB/connect to/ADP the/DET computer/NOUN ./PUNCT
+P mouse | connect to | computer | FACT | mouse CONNECTS_TO computer
+S mouse=mouse.device
+
+en41 | science | The mouse ate the cheese.
+T The/DET mouse/NOUN ate/VERB/eat the/DET cheese/NOUN ./PUNCT
+P mouse | eat | cheese | FACT | -
+S mouse=mouse.animal
+
+en42 | general | According to the author, the method improves learning.
+T According/VERB/accord to/ADP the/DET author/NOUN ,/PUNCT the/DET method/NOUN improves/VERB/improve learning/NOUN ./PUNCT
+P method | improve | learning | OPINION | method IMPROVES learning
+
+en43 | computing | The program supported older versions of Windows.
+T The/DET program/NOUN supported/VERB/support older/ADJ/old versions/NOUN/version of/ADP Windows/PROPN ./PUNCT
+P program | support | older versions of Windows | PAST | program SUPPORTS older versions of Windows
+
+en44 | general | The teacher explains the lesson to the students.
+T The/DET teacher/NOUN explains/VERB/explain the/DET lesson/NOUN to/ADP the/DET students/NOUN/student ./PUNCT
+P teacher | explain | lesson | FACT | -
+
+en45 | computing | There are two types of memory.
+T There/PRON are/VERB/be two/NUM types/NOUN/type of/ADP memory/NOUN ./PUNCT
+P two types of memory | be | - | FACT | -
+
+en46 | computing | The registers are part of the CPU.
+T The/DET registers/NOUN/register are/AUX/be part/NOUN of/ADP the/DET CPU/NOUN/CPU ./PUNCT
+P registers | be | part of the CPU | FACT | registers PART_OF CPU
+
+en47 | computing | Users who have an account can change the settings.
+T Users/NOUN/user who/PRON have/VERB an/DET/a account/NOUN can/AUX change/VERB the/DET settings/NOUN/setting ./PUNCT
+P users | have | account | FACT | -
+P users | change | settings | POSSIBILITY | -
+R who -> Users
+
+en48 | computing | The program does not run on macOS.
+T The/DET program/NOUN does/AUX/do not/PART run/VERB on/ADP macOS/PROPN ./PUNCT
+P program | run on | macOS | NEGATED | program RUNS_ON macOS
+
+en49 | computing | A firewall is used to protect the network.
+T A/DET firewall/NOUN is/AUX/be used/VERB/use to/PART protect/VERB the/DET network/NOUN ./PUNCT
+P firewall | use to | protect the network | FACT | firewall USED_FOR protect the network
+S network=network.computer
+
+en50 | general | Mary believes that the project is useful.
+T Mary/PROPN believes/VERB/believe that/SCONJ the/DET project/NOUN is/AUX/be useful/ADJ ./PUNCT
+P Mary | believe | - | FACT | -
+P project | be | useful | OPINION | -

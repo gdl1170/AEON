@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import logging
-import random
-import time
-from typing import Any, Dict, List, Optional, Tuple
-
-import numpy as np
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from models.language_models import GrammarProduction, GrammarRule, LanguageToken
+
+if TYPE_CHECKING:  # annotation-only names; no runtime import
+    from core.language_acquisition_engine import LanguageAcquisitionEngine
 
 log = logging.getLogger("aeon.grammar_engine")
 
@@ -162,7 +161,7 @@ class GrammarEngine:
                     child = ParseNode(symbol=prod.lhs)
                     for i, sym in enumerate(prod.rhs):
                         if sym in terminals_map.values():
-                            idx = used[i] if isinstance(used, dict) else (
+                            _idx = used[i] if isinstance(used, dict) else (
                                 used[i] if isinstance(used, list) else i
                             )
                             if isinstance(used, list) and i < len(used):
@@ -184,7 +183,7 @@ class GrammarEngine:
     def _match_production(
         self, prod: GrammarProduction, terminals: List[str]
     ) -> Optional[List[int]]:
-        non_terminals = [sym for sym in prod.rhs if not sym[0].isupper()]
+        _non_terminals = [sym for sym in prod.rhs if not sym[0].isupper()]
         term_indices = []
         idx = 0
         for sym in prod.rhs:
@@ -259,14 +258,22 @@ class GrammarEngine:
     def _select_words(self, concepts: List[str], language: str) -> List[str]:
         selected = []
         for concept in concepts:
-            mapping = self.acquisition._concept_mappings.get(concept, {})
-            if mapping and language in mapping:
-                selected.append(mapping[language])
-            else:
-                for token_key, token in self.acquisition._tokens.items():
-                    if token.language == language and concept in token.concept_links:
-                        selected.append(token.symbol)
-                        break
+            concept_links = getattr(self.acquisition, '_concept_links', {})
+            token_candidates = concept_links.get(concept, [])
+            matched = None
+            for token_key in token_candidates:
+                lang_tokens = getattr(self.acquisition, 'tokens', {}).get(language, {})
+                if token_key in lang_tokens:
+                    matched = token_key
+                    break
+            if matched:
+                selected.append(matched)
+                continue
+            for token_key, token in self.acquisition.tokens.get(language, {}).items():
+                concept_links = getattr(token, 'concept_links', [])
+                if concept in concept_links:
+                    selected.append(token.symbol)
+                    break
         return selected
 
     def _build_syntactic_template(self, intention: str, language: str) -> str:
@@ -323,7 +330,7 @@ class GrammarEngine:
 
     def evaluate_grammaticality(self, text: str, language: str = "it") -> Dict[str, Any]:
         parse_result = self.parse(text, language)
-        words = parse_result.get("parse_tree", {}).get("children", [])
+        _words = parse_result.get("parse_tree", {}).get("children", [])
 
         rules_checked = []
         violations = []

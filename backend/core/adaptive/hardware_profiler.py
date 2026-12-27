@@ -15,6 +15,8 @@ import sys
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
+from core.error_handling import log_silent_error
+
 try:
     import psutil  # type: ignore
 except Exception:  # pragma: no cover - optional dependency
@@ -98,8 +100,8 @@ class HardwareProfiler:
             try:
                 vm = psutil.virtual_memory()
                 total, avail = vm.total, vm.available
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("hardware_profiler", "internal", exc=exc)
         if not total:
             try:
                 if sys.platform == "darwin":
@@ -109,8 +111,8 @@ class HardwareProfiler:
                     )
                     total = int(out.stdout.strip() or 0)
                 else:
-                    import resource
                     import ctypes
+                    import resource
                     total = int(resource.getpagesize() * resource.RLIMIT_AS if False else 0)
                     if hasattr(ctypes, "CDLL") and sys.platform.startswith("linux"):
                         with open("/proc/meminfo") as fh:
@@ -138,8 +140,8 @@ class HardwareProfiler:
                 ) and getattr(torch.backends.mps, "is_available", lambda: False)():
                     gpu = True
                     name = "apple-mps"
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("hardware_profiler", "internal", exc=exc)
         if not gpu:
             try:
                 nvidia_smi = shutil.which("nvidia-smi")
@@ -158,8 +160,8 @@ class HardwareProfiler:
                                 vram = int(float(parts[1])) * 1024 * 1024
                             except Exception:
                                 vram = 0
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("hardware_profiler", "internal", exc=exc)
         return gpu, name, vram
 
     def _detect_simd(self) -> List[str]:
@@ -182,8 +184,8 @@ class HardwareProfiler:
                                 if flag in line.lower() and flag.upper() not in simd:
                                     simd.append(flag.upper())
                             break
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("hardware_profiler", "internal", exc=exc)
         return simd
 
     def _detect_libraries(self) -> Dict[str, bool]:

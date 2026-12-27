@@ -6,6 +6,12 @@ interface AuthUser {
   role: "user" | "poweruser";
 }
 
+function extractError(err: any): string {
+  if (!err) return "";
+  if (typeof err.detail === "string") return err.detail;
+  return err.detail?.error?.message || err.detail?.message || "";
+}
+
 interface AuthStore {
   token: string | null;
   user: AuthUser | null;
@@ -35,7 +41,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       });
       if (!res.ok) {
         const err = await res.json();
-        set({ loading: false, error: err.detail?.message || "Login failed" });
+        set({ loading: false, error: extractError(err) || "Accesso non riuscito" });
         return false;
       }
       const data = await res.json();
@@ -47,7 +53,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       });
       return true;
     } catch {
-      set({ loading: false, error: "Connection error" });
+      set({ loading: false, error: "Errore di connessione" });
       return false;
     }
   },
@@ -62,7 +68,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       });
       if (!res.ok) {
         const err = await res.json();
-        set({ loading: false, error: err.detail?.message || "Registration failed" });
+        set({ loading: false, error: extractError(err) || "Registrazione non riuscita" });
         return false;
       }
       const data = await res.json();
@@ -74,7 +80,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       });
       return true;
     } catch {
-      set({ loading: false, error: "Connection error" });
+      set({ loading: false, error: "Errore di connessione" });
       return false;
     }
   },

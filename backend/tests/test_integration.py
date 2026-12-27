@@ -1,9 +1,9 @@
-from __future__ import annotations
-
 """Integration tests for key API endpoints.
 
 Run with: pytest tests/test_integration.py -v
 """
+
+from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient

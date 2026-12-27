@@ -40,7 +40,6 @@ _EXECUTOR_MODULES: List[str] = [
     ("core.cognitive_engine", "_EMBED_POOL"),
     ("api.routes.ask", "_ask_executor"),
     ("api.routes", "_ask_executor"),
-    ("api._routes_legacy", "_ask_executor"),
 ]
 
 # asyncio tasks owned by AEON carry this name prefix, so shutdown cancels

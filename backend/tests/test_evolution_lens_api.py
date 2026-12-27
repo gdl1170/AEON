@@ -1,10 +1,7 @@
 """Evolution Lens API tests — read-only observability endpoints."""
 
 import pytest
-
 from fastapi.testclient import TestClient
-
-from core.cognitive_evolution_observatory import CognitiveEvolutionObservatory
 
 
 @pytest.fixture(scope="module")

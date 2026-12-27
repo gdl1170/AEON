@@ -27,8 +27,9 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
+from core.error_handling import log_silent_error
 from core.utils import safe_confidence
 
 log = logging.getLogger("aeon")
@@ -314,7 +315,7 @@ class NetworkEvolutionService:
         if state is None:
             return
 
-        metrics_before = dict(state.metrics)
+        _metrics_before = dict(state.metrics)
         # Apply internal plasticity only (synaptic weights / population
         # fitness). Never writes to memory or the Knowledge Graph.
         deltas = self._apply_internal_plasticity(network_id, competence, confidence)
@@ -343,8 +344,8 @@ class NetworkEvolutionService:
         if self._observatory is not None:
             try:
                 self._observatory.record_neural_update(record.to_dict())
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("network_evolution", "internal", exc=exc)
         log.debug("plasticity: %s updated by knowledge %s (deltas=%s)",
                   network_id, knowledge_id[:40], deltas)
 
@@ -396,6 +397,113 @@ class NetworkEvolutionService:
         for k, v in deltas.items():
             out[k] = round(float(out.get(k, 0.0)) + float(v), 6)
         return out
+
+    # ── experience-driven plasticity (reuse outcomes) ─────────────────────
+    def on_reuse_experience(self, *, concept: str = "",
+                            outcome_sign: str = "neutral",
+                            evidence_strength: float = 0.0,
+                            confidence: float = 0.0,
+                            source_id: str = "",
+                            learning_delta: Optional[float] = None) -> Dict[str, float]:
+        """Explicit reuse-experience path: a real, measured reuse outcome may
+        apply small bounded plasticity to the neural substrate.
+
+        Distinct from ``on_knowledge_validated`` (acquisition-driven): this
+        path is invoked ONLY when the CognitiveAdaptationStore has real
+        measured evidence. It never fabricates deltas and never writes the
+        Knowledge Graph or memory systems.
+
+        - positive learning  → reinforce the matching competence network(s)
+        - negative learning  → weaken the matching competence network(s)
+        - neutral/insufficient evidence → no neural change
+        """
+        if not self._enabled:
+            return {}
+        if outcome_sign not in ("positive_learning", "negative_learning"):
+            return {}
+        if not concept or evidence_strength <= 0.0:
+            return {}
+        try:
+            competence = infer_competence(concept, "", "")
+            network_ids = _COMPETENCE_NETWORKS.get(competence, [])
+            deltas: Dict[str, float] = {}
+            scaled = max(0.001, min(0.05, evidence_strength * 0.02))
+            pop = self._bindings.get("neural_population")
+            plastic = self._bindings.get("neural_plasticity")
+            engine = self._bindings.get("engine")
+
+            for network_id in network_ids or []:
+                state = self._networks.get(network_id)
+                if state is None:
+                    self.register_network(network_id, competence,
+                                          producer="cognitive_vision",
+                                          competence=competence)
+                    state = self._networks.get(network_id)
+                if state is None:
+                    continue
+                _metrics_before = dict(state.metrics)
+                applied = False
+                # population-level fitness (existing internal plasticity)
+                if pop is not None and hasattr(pop, "populations"):
+                    for p in (getattr(pop, "populations", None) or []):
+                        if str(getattr(p, "specialization", "") or "") == competence:
+                            pid = str(getattr(p, "id", "") or "")
+                            if outcome_sign == "positive_learning":
+                                pop.reinforce(pid, delta=scaled)
+                            else:
+                                pop.weaken(pid, delta=scaled)
+                            deltas[f"population.{competence}.fitness"] = (
+                                round(float(deltas.get(f"population.{competence}.fitness", 0.0))
+                                      + (-scaled if outcome_sign == "negative_learning" else scaled), 6))
+                            applied = True
+                # synaptic plasticity through the existing engine method
+                if plastic is not None and engine is not None and hasattr(plastic, "adapt_synapses"):
+                    try:
+                        plastic.adapt_synapses(getattr(engine, "neurons", None) or {})
+                        applied = True
+                    except Exception:
+                        log.debug("reuse plasticity failed", exc_info=True)
+
+                if applied:
+                    state.experience_count += 1
+                    state.bump()
+                    state.last_learning = time.time()
+                    state.metrics = self._merge_metrics(state.metrics, {
+                        "experience": 1.0,
+                        "reuse_outcome": -scaled if outcome_sign == "negative_learning" else scaled,
+                        "reuse_confidence": safe_confidence(confidence),
+                    })
+                    record = EvolutionRecord(
+                        record_id=f"reuse_{int(time.time() * 1000)}_{state.state_version}",
+                        knowledge_id=concept,
+                        knowledge_summary=f"{concept} (reuse {outcome_sign})",
+                        network_id=network_id,
+                        competence=competence,
+                        metric_deltas={
+                            "experience": 1.0,
+                            "reuse_outcome": -scaled if outcome_sign == "negative_learning" else scaled,
+                            "reuse_confidence": safe_confidence(confidence),
+                        },
+                        state_version=state.state_version,
+                    )
+                    self._records.append(record)
+                    if len(self._records) > 500:
+                        self._records = self._records[-250:]
+                    state.history.append(record.to_dict())
+                    if len(state.history) > 100:
+                        state.history = state.history[-50:]
+                    if self._observatory is not None:
+                        try:
+                            self._observatory.record_neural_update(record.to_dict())
+                        except Exception as exc:
+                            log_silent_error("network_evolution", "internal", exc=exc)
+            self._sync_observatory()
+            deltas["learning_delta"] = round(float(learning_delta or 0.0), 4)
+            return deltas
+        except Exception:
+            log.debug("NetworkEvolutionService: reuse experience failed",
+                      exc_info=True)
+            return {}
 
     # ── observability ───────────────────────────────────────────────────────
     def get_state(self) -> Dict[str, Any]:
@@ -469,8 +577,8 @@ class NetworkEvolutionService:
         if self._observatory is not None:
             try:
                 self._observatory.set_neural_evolution(self.get_state())
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("network_evolution", "internal", exc=exc)
 
     def set_enabled(self, enabled: bool) -> None:
         self._enabled = bool(enabled)

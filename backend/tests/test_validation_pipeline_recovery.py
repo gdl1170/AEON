@@ -22,7 +22,6 @@ from core.file_knowledge_pipeline import process_file_into_knowledge
 from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
 from core.knowledge_state import KnowledgeStateBuilder
 
-
 # English document: extraction predicates are English copulas (see
 # knowledge_extraction); the same DOC used by test_acquisition_pipeline.py.
 DOC = """# Trading Strategy
@@ -111,7 +110,7 @@ def test_no_consolidation_without_validation():
 
 def test_duplicate_document_is_idempotent():
     kae = _engine()
-    first = process_file_into_knowledge(
+    _first = process_file_into_knowledge(
         content=DOC,
         filename="validation_doc.py",
         provenance_registry=_Provenance(),

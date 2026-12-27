@@ -3,35 +3,17 @@ from __future__ import annotations
 import logging
 from typing import Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from api.routes._shared import (
-    _sm, engine, memory, learning, ontology, knowledge_graph,
-    procedural_memory, adaptation_tracker,
-    reasoning_engine, attention, simulation_engine,
-    meta_cognition, value_system, goal_generator, decision_engine,
-    creative_synthesis, social_cognition, narrative_identity,
-    cognitive_economy, global_workspace, observatory,
-    cre, orchestrator_v2,
-    meta, evaluator, budget, identity, state,
-    reasoning, simulation, autonomy, exploration, progression,
-    self_model, goal_manager, world_model, curiosity_engine, motivation,
-    reflection, knowledge_validation, time_engine, experience_engine,
-    stability_engine, maturity_engine, truth_engine, coherence_engine,
-    runtime, scheduler, message_bus, thought_engine,
-    semantic_graph, language_cognition, language_generator, language_learning,
-    internal_language, concept_formation, concept_space,
-    internal_representation, multilingual_mapper, semantic_language_engine,
-    language_acquisition, grammar_engine, language_state,
-    language_evolution_state, reality_alignment, concept_emergence,
-    dynamic_concept_space, meta_learning, evolution_controller,
-    knowledge_generation, user_model, user_interface, explanation_engine,
-    neural_specialization, neural_plasticity, neural_population,
-    concept_space_engine, language_evolution, self_organization,
-    collective_intelligence, cognitive_state, validation,
-    kacf_engine, kacf_orchestrator, acef_engine, cmc, fabric,
+    _sm,
+    adaptation_tracker,
+    knowledge_graph,
+    ontology,
+    procedural_memory,
 )
+from core.auth import require_poweruser
 
 log = logging.getLogger("aeon")
 router = APIRouter()
@@ -76,7 +58,7 @@ async def ontology_summary():
 
 
 @router.post("/ontology/entity")
-async def add_entity(req: AddEntityRequest):
+async def add_entity(req: AddEntityRequest, _user: dict = Depends(require_poweruser)):
     nid = ontology.add_entity(
         req.name, req.entity_type, description=req.description,
         confidence=req.confidence, source=req.source, aliases=req.aliases,
@@ -85,7 +67,7 @@ async def add_entity(req: AddEntityRequest):
 
 
 @router.post("/ontology/concept")
-async def add_concept(req: AddConceptRequest):
+async def add_concept(req: AddConceptRequest, _user: dict = Depends(require_poweruser)):
     nid = ontology.add_concept(
         req.name, req.concept_type, description=req.description,
         confidence=req.confidence, source=req.source, aliases=req.aliases,
@@ -115,7 +97,7 @@ async def search_ontology(q: str = Query(...)):
 
 
 @router.post("/ontology/relate")
-async def relate(req: RelateRequest):
+async def relate(req: RelateRequest, _user: dict = Depends(require_poweruser)):
     rid = ontology.relate(req.source_id, req.target_id, req.relation_type,
                            req.weight, req.confidence, "manual", req.evidence)
     if not rid:
@@ -145,7 +127,7 @@ async def ontology_hierarchy(node_id: str):
 
 
 @router.delete("/ontology/node/{node_id}")
-async def delete_ontology_node(node_id: str):
+async def delete_ontology_node(node_id: str, _user: dict = Depends(require_poweruser)):
     if not ontology.remove_node(node_id):
         raise HTTPException(404, "Node not found")
     return {"status": "deleted"}
@@ -177,79 +159,29 @@ class KGQueryRequest(BaseModel):
 
 @router.get("/knowledge-graph/summary")
 async def kg_summary():
-    stats = knowledge_graph.get_statistics()
-    stats["fase5"] = _fase5_state()
-    return stats
-
-
-def _fase5_state() -> Dict:
-    """FASE-5 mirror read-only: la catena candidate → validated → KG
-    verified → KnowledgeState, esposta senza scrivere su alcun modulo.
-
-    Candidate store + Knowledge Graph sono le uniche sorgenti; nessun
-    consumer esistente viene modificato (risposta additiva).
-    """
-    candidate_store = getattr(getattr(_sm, "acquisition", None), "candidates", None)
-    candidate_counts = {
-        "total": 0, "validated": 0, "rejected": 0,
-    }
-    if candidate_store is not None:
-        try:
-            candidate_counts["total"] = int(candidate_store.total())
-        except Exception:
-            candidate_counts["total"] = 0
-        try:
-            candidate_counts["validated"] = int(candidate_store.validated())
-        except Exception:
-            candidate_counts["validated"] = 0
-        try:
-            candidate_counts["rejected"] = int(candidate_store.rejected())
-        except Exception:
-            candidate_counts["rejected"] = 0
-
-    kg = knowledge_graph
-    verified_nodes = 0
-    if kg is not None:
-        try:
-            nodes = getattr(kg, "nodes", None) or {}
-            verified_nodes = sum(
-                1 for n in nodes.values() if getattr(n, "verified", False)
-            )
-        except Exception:
-            verified_nodes = 0
-
-    try:
-        from core.knowledge_state import KnowledgeStateBuilder
-        ks = KnowledgeStateBuilder.build(
-            domain="global",
-            candidate_store=candidate_store,
-            knowledge_graph=kg,
-        )
-        knowledge_state = ks.to_dict()
-    except Exception:
-        knowledge_state = {
-            "domain": "global", "familiarity": 0.0, "acquisition": 0.0,
-            "validation": 0.0, "consolidation": 0.0,
-            "competence": {}, "metadata": {"source": "unavailable"},
-        }
-
-    return {
-        "candidates": candidate_counts,
-        "kg_verified_nodes": verified_nodes,
-        "knowledge_state": knowledge_state,
-    }
+    return knowledge_graph.get_statistics()
 
 
 @router.post("/knowledge-graph/node")
-async def add_graph_node(req: AddGraphNodeRequest):
-    nid = _sm.acquisition.ingest_node(
-        req.label,
-        node_type=req.node_type,
-        description=req.description,
-        confidence=req.confidence,
+async def add_graph_node(req: AddGraphNodeRequest, _user: dict = Depends(require_poweruser)):
+    acquisition = _sm.acquisition
+    candidate = acquisition.submit_candidate(
+        subject=req.label,
+        predicate="is_a",
+        object=req.node_type or "concept",
         source=req.source or "manual",
+        extraction_confidence=req.confidence if req.confidence else 0.5,
+        context=req.description or "",
     )
-    return {"id": nid}
+    if candidate is None:
+        raise HTTPException(400, "candidate submission failed")
+    state = acquisition.validate_candidate(candidate.id)
+    return {
+        "candidates_submitted": 1,
+        "candidate_ids": [candidate.id],
+        "validated": [candidate.id] if state == "validated" else [],
+        "state": state,
+    }
 
 
 @router.get("/knowledge-graph/node/{node_id}")
@@ -261,20 +193,29 @@ async def get_graph_node(node_id: str):
 
 
 @router.post("/knowledge-graph/edge")
-async def add_graph_edge(req: AddGraphEdgeRequest):
+async def add_graph_edge(req: AddGraphEdgeRequest, _user: dict = Depends(require_poweruser)):
     src = knowledge_graph.get_node(req.source_id)
     tgt = knowledge_graph.get_node(req.target_id)
     if not src or not tgt:
         raise HTTPException(400, "Invalid source or target ID")
-    eid = _sm.acquisition.ingest_edge(
-        src.label, req.relation_type, tgt.label,
-        confidence=req.confidence,
+    acquisition = _sm.acquisition
+    candidate = acquisition.submit_candidate(
+        subject=src.label,
+        predicate=req.relation_type,
+        object=tgt.label,
         source="manual",
+        extraction_confidence=req.confidence if req.confidence else 0.5,
         evidence=req.evidence or None,
     )
-    if not eid:
-        raise HTTPException(400, "Edge creation failed")
-    return {"id": eid}
+    if candidate is None:
+        raise HTTPException(400, "candidate submission failed")
+    state = acquisition.validate_candidate(candidate.id)
+    return {
+        "candidates_submitted": 1,
+        "candidate_ids": [candidate.id],
+        "validated": [candidate.id] if state == "validated" else [],
+        "state": state,
+    }
 
 
 @router.get("/knowledge-graph/neighbors/{node_id}")
@@ -300,19 +241,19 @@ async def kg_hierarchy(node_id: str):
 
 
 @router.post("/knowledge-graph/query")
-async def kg_query(req: KGQueryRequest):
+async def kg_query(req: KGQueryRequest, _user: dict = Depends(require_poweruser)):
     return knowledge_graph.query(req.query_type, req.params)
 
 
 @router.delete("/knowledge-graph/node/{node_id}")
-async def delete_graph_node(node_id: str):
+async def delete_graph_node(node_id: str, _user: dict = Depends(require_poweruser)):
     if not _sm.acquisition.remove_node(node_id):
         raise HTTPException(404, "Node not found")
     return {"status": "deleted"}
 
 
 @router.delete("/knowledge-graph/edge/{edge_id}")
-async def delete_graph_edge(edge_id: str):
+async def delete_graph_edge(edge_id: str, _user: dict = Depends(require_poweruser)):
     if not _sm.acquisition.remove_edge(edge_id):
         raise HTTPException(404, "Edge not found")
     return {"status": "deleted"}
@@ -352,6 +293,11 @@ async def add_procedure(req: AddProcedureRequest):
     return {"id": pid}
 
 
+@router.get("/procedures/search")
+async def search_procedures(q: str = Query(...)):
+    return {"results": [p.to_dict() for p in procedural_memory.search(q)]}
+
+
 @router.get("/procedures/{proc_id}")
 async def get_procedure(proc_id: str):
     proc = procedural_memory.get_procedure(proc_id)
@@ -384,11 +330,6 @@ async def find_procedures_by_category(category: str = Query(...)):
 @router.get("/procedures/find/tag")
 async def find_procedures_by_tag(tag: str = Query(...)):
     return {"results": [p.to_dict() for p in procedural_memory.find_by_tag(tag)]}
-
-
-@router.get("/procedures/search")
-async def search_procedures(q: str = Query(...)):
-    return {"results": [p.to_dict() for p in procedural_memory.search(q)]}
 
 
 @router.post("/procedures/execute")
@@ -484,5 +425,6 @@ async def prune_low_fitness(threshold: float = Query(default=0.2, ge=0, le=1)):
         threshold=threshold,
         ontology=ontology, knowledge_graph=knowledge_graph,
         procedural_memory=procedural_memory,
+        kg_remove=_sm.acquisition.remove_node,
     )
     return {"pruned": pruned, "threshold": threshold}

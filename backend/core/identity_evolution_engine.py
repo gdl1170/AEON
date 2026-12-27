@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
@@ -383,7 +383,7 @@ class IdentityEvolutionEngine:
 
     def generate_self_awareness_report(self) -> SelfAwarenessReport:
         limitations_count = sum(1 for e in self.evaluations if e.limitation and e.confidence < 0.6)
-        recent_events = [e for e in self.history if e.time > time.time() - 3600]
+        _recent_events = [e for e in self.history if e.time > time.time() - 3600]
 
         if len(self.snapshots) >= 2:
             first_caps = self.snapshots[0].capability_profile

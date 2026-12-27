@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-import time
 import numpy as np
-from core.knowledge_validation import KnowledgeValidationEngine
-from core.evolutionary_memory import EvolutionaryMemory
-from core.time_engine import TimeEngine
-from core.experience_engine import ExperienceEngine
-from core.stability_engine import StabilityEngine
-from core.maturity_engine import MaturityEngine
-from core.truth_engine import TruthEngine
+
 from core.coherence_engine import CoherenceEngine
+from core.evolutionary_memory import EvolutionaryMemory
+from core.experience_engine import ExperienceEngine
+from core.knowledge_validation import KnowledgeValidationEngine
+from core.maturity_engine import MaturityEngine
+from core.stability_engine import StabilityEngine
+from core.time_engine import TimeEngine
+from core.truth_engine import TruthEngine
 from models.state import KnowledgeStatus
 
 

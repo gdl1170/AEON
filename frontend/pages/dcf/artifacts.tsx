@@ -22,14 +22,14 @@ function ArtifactCard({ artifact }: { artifact: ArtifactDTO }) {
     <div className="glass rounded-lg p-3 animate-[fadeIn_0.3s_ease-in]">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono border ${colorClass}`}>
+          <span className={`px-1.5 py-0.5 rounded text-2xs font-mono border ${colorClass}`}>
             {artifact.artifact_type}
           </span>
-          <span className="text-[10px] font-mono text-gray-500">{artifact.artifact_id.slice(0, 8)}</span>
+          <span className="text-2xs font-mono text-gray-500">{artifact.artifact_id.slice(0, 8)}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-gray-500">v{artifact.version}</span>
-          <span className={`text-[10px] font-mono ${
+          <span className="text-2xs text-gray-500">v{artifact.version}</span>
+          <span className={`text-2xs font-mono ${
             artifact.confidence * artifact.trust_weight > 0.5 ? "text-green-400" : "text-yellow-400"
           }`}>
             {(artifact.confidence * artifact.trust_weight * 100).toFixed(0)}%
@@ -37,7 +37,7 @@ function ArtifactCard({ artifact }: { artifact: ArtifactDTO }) {
         </div>
       </div>
 
-      <div className="text-[10px] font-mono text-gray-400 space-y-0.5 mb-2">
+      <div className="text-2xs font-mono text-gray-400 space-y-0.5 mb-2">
         <div className="flex justify-between">
           <span>From: {artifact.source_id.slice(0, 16)}</span>
           <span>Domain: {artifact.domain}</span>
@@ -48,13 +48,13 @@ function ArtifactCard({ artifact }: { artifact: ArtifactDTO }) {
         </div>
       </div>
 
-      <div className="text-[10px] text-gray-500 font-mono bg-black/20 rounded p-2 max-h-20 overflow-y-auto">
+      <div className="text-2xs text-gray-500 font-mono bg-black/20 rounded p-2 max-h-20 overflow-y-auto">
         {JSON.stringify(artifact.data).slice(0, 200)}
       </div>
 
       <div className="flex items-center gap-1.5 mt-2">
         {(artifact.metadata.rejection_reasons as string[] | undefined) && (
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-red-500/10 text-red-400 border border-red-500/20">
+          <span className="px-1.5 py-0.5 rounded text-2xs font-mono bg-red-500/10 text-red-400 border border-red-500/20">
             Rejected: {(artifact.metadata.rejection_reasons as string[]).join(", ")}
           </span>
         )}
@@ -134,7 +134,7 @@ export default function ArtifactExplorerPage() {
         <div className="flex flex-col items-center justify-center py-12 text-gray-500">
           <div className="text-3xl mb-2">▣</div>
           <p className="text-xs">No artifacts found</p>
-          <p className="text-[10px] text-gray-600">Sync with peers to receive artifacts</p>
+          <p className="text-2xs text-gray-600">Sync with peers to receive artifacts</p>
         </div>
       )}
     </div>

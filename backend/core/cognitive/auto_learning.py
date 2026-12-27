@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
+from core.error_handling import log_silent_error
 from core.utils import safe_confidence
 
 log = logging.getLogger("aeon")
@@ -126,7 +127,7 @@ class AutoLearningEngine:
             try:
                 self._curiosity.identify_knowledge_gaps(embedding, query)
             except Exception as e:
-                log.debug(f"Curiosity engine failed: {e}")
+                log.debug(f"Curiosity engine failed: {e}", exc_info=True)
 
         if self._thought_engine is not None:
             try:
@@ -136,7 +137,7 @@ class AutoLearningEngine:
                     confidence=0.5,
                 )
             except Exception as e:
-                log.debug(f"Thought engine failed: {e}")
+                log.debug(f"Thought engine failed: {e}", exc_info=True)
 
     def _consolidate_weak_items(self, memory_items: List[Any]) -> None:
         if self._memory is None:
@@ -148,8 +149,8 @@ class AutoLearningEngine:
                 try:
                     item.confidence = min(conf + 0.05, 0.95)
                     log.debug(f"Boosted confidence for weak item: {item.id}")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log_silent_error("auto_learning", "internal", exc=exc)
 
     def _record_event(self, event: LearningEvent) -> None:
         self._recent_events.append(event)
@@ -162,7 +163,7 @@ class AutoLearningEngine:
         try:
             self._event_bus.publish("cognitive.learned", event.to_dict())
         except Exception as e:
-            log.debug(f"Failed to publish learning event: {e}")
+            log.debug(f"Failed to publish learning event: {e}", exc_info=True)
 
     def get_learning_stats(self) -> Dict[str, Any]:
         if not self._recent_events:

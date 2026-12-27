@@ -10,16 +10,13 @@ Baseline router + formato Composer:
 # Esecuzione di test che non voglia installare la vera engine/model → isolation
 from __future__ import annotations
 
-import pytest
-
-import numpy as np
-
 
 class TestKnowledgeObjectFileStable:
     """Il file non deve cambiare struttura tra una esecuzione e l'altra."""
 
     def test_file_importable(self):
         import importlib.util
+
         from core.knowledge_composer import KnowledgeComposer
         spec = importlib.util.find_spec("core.knowledge_composer")
         assert spec is not None
@@ -30,18 +27,18 @@ def test_capability_answer_positive_when_validated():
     """FASE 4C: la capability richiede conoscenza REALLY acquisita (KG
     verified + candidate validato). Il formato 'Sì. Posso realizzare...'
     resta identico; è cambiato SOLO il criterio decisionale."""
+    from core.candidate_knowledge import (
+        CandidateKnowledge,
+        CandidateKnowledgeStore,
+    )
     from core.competence_engine import CompetenceEngine
     from core.domain_knowledge import DomainKnowledgeService, KnowledgeProfile
     from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
     from core.knowledge_acquisition_engine import authorized_write
     from core.knowledge_composer import KnowledgeComposer
-    from core.candidate_knowledge import (
-        CandidateKnowledge,
-        CandidateKnowledgeStore,
-    )
 
     kg = EnhancedKnowledgeGraph()
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         n = kg.add_node("python", node_type="linguaggio",
                         embedding=[0.0] * 8, confidence=0.99, source="KAE")
         o = kg.add_node("linguaggio", node_type="classe",
@@ -78,8 +75,8 @@ def test_capability_answer_positive_when_validated():
 
 
 def test_capability_answer_honest_refusal_on_poor_profile():
-    from core.knowledge_composer import KnowledgeComposer
     from core.domain_knowledge import KnowledgeProfile
+    from core.knowledge_composer import KnowledgeComposer
 
     poor = KnowledgeProfile(
         name="sconosciuto",
@@ -96,8 +93,9 @@ def test_capability_answer_honest_refusal_on_poor_profile():
 def test_cognitive_router_query_does_not_write_graph(tmp_path):
     """Il routing (mode='query') NON deve mutare il KnowledgeGraph né la
     CandidateStore: free tt del response path (solo letture)."""
-    from core.cognitive_router import CognitiveRouter
     import numpy as np
+
+    from core.cognitive_router import CognitiveRouter
 
     router = CognitiveRouter()
     emb = np.zeros(384)

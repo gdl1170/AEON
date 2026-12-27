@@ -9,12 +9,12 @@ evolutions.
 from __future__ import annotations
 
 import logging
-import os
 import time
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from core.acos.genome import CognitiveGenome
-from core.acos.plugins import PluginManifest, PluginRegistry
+from core.acos.plugins import PluginRegistry
+from core.error_handling import log_silent_error
 
 log = logging.getLogger(__name__)
 
@@ -99,8 +99,8 @@ class AcosKernel:
             mem = psutil.virtual_memory()
             quota["available_ram_gb"] = round(mem.available / (1024 ** 3), 2)
             quota["ok"] = mem.available / mem.total > 0.05
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("kernel", "internal", exc=exc)
         return quota
 
     # ── snapshots & rollback ───────────────────────────────────────────

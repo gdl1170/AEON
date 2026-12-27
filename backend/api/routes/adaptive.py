@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Dict, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from api.routes._shared import _sm, acos
+from core.auth import require_poweruser
 
 log = logging.getLogger("aeon")
 
@@ -41,14 +42,16 @@ def adaptive_genome() -> dict:
 
 
 @router.post("/adaptive/evolve")
-def adaptive_evolve(request: EvolveRequest) -> dict:
+def adaptive_evolve(request: EvolveRequest, _user: dict = Depends(require_poweruser)) -> dict:
     if acos is None:
         raise HTTPException(status_code=503, detail="ACOS not initialized")
     return acos.evolve(metrics=request.metrics)
 
 
 @router.post("/adaptive/rollback")
-def adaptive_rollback(fingerprint: Optional[str] = None) -> dict:
+def adaptive_rollback(
+    fingerprint: Optional[str] = None, _user: dict = Depends(require_poweruser)
+) -> dict:
     if acos is None:
         raise HTTPException(status_code=503, detail="ACOS not initialized")
     return acos.rollback(fingerprint)
@@ -69,7 +72,9 @@ def adaptive_plugins() -> dict:
 
 
 @router.post("/adaptive/plugins/{name}/suspend")
-def adaptive_plugin_suspend(name: str) -> dict:
+def adaptive_plugin_suspend(
+    name: str, _user: dict = Depends(require_poweruser)
+) -> dict:
     if acos is None:
         raise HTTPException(status_code=503, detail="ACOS not initialized")
     result = acos.kernel.suspend_plugin(name, reason="api")
@@ -79,7 +84,9 @@ def adaptive_plugin_suspend(name: str) -> dict:
 
 
 @router.post("/adaptive/plugins/{name}/resume")
-def adaptive_plugin_resume(name: str) -> dict:
+def adaptive_plugin_resume(
+    name: str, _user: dict = Depends(require_poweruser)
+) -> dict:
     if acos is None:
         raise HTTPException(status_code=503, detail="ACOS not initialized")
     result = acos.kernel.resume_plugin(name)
@@ -89,7 +96,9 @@ def adaptive_plugin_resume(name: str) -> dict:
 
 
 @router.post("/adaptive/profile")
-def adaptive_profile(request: ProfileRequest) -> dict:
+def adaptive_profile(
+    request: ProfileRequest, _user: dict = Depends(require_poweruser)
+) -> dict:
     if acos is None:
         raise HTTPException(status_code=503, detail="ACOS not initialized")
     result = acos.adaptive.apply(request.profile)
@@ -98,7 +107,9 @@ def adaptive_profile(request: ProfileRequest) -> dict:
 
 
 @router.post("/adaptive/attention")
-def adaptive_attention(request: QueryRequest) -> dict:
+def adaptive_attention(
+    request: QueryRequest, _user: dict = Depends(require_poweruser)
+) -> dict:
     if acos is None:
         raise HTTPException(status_code=503, detail="ACOS not initialized")
     query_embedding = _sm.engine.embed_text(request.query)

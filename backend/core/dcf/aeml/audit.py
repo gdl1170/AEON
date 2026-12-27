@@ -4,12 +4,12 @@ import hashlib
 import json
 import logging
 import os
-import time
 from threading import Lock
 from typing import Any, Dict, List, Optional
 
 from core.dcf.aeml.config import AEMLConfig
 from core.dcf.aeml.models import AuditEntry, AuditEventType
+from core.state_artifacts import write_state_artifact
 
 log = logging.getLogger("aeon.aeml.audit")
 
@@ -51,8 +51,7 @@ class AuditService:
     def _save(self) -> None:
         try:
             data = [e.to_dict() for e in self._entries[-self._config.audit_max_entries:]]
-            with open(self._audit_path, "w") as f:
-                json.dump(data, f, indent=2)
+            write_state_artifact(self._audit_path, data, indent=2, artifact="audit_log.json")
         except Exception as e:
             log.error("Failed to save audit log: %s", e)
 

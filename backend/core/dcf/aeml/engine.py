@@ -5,20 +5,23 @@ import os
 from threading import Lock
 from typing import Any, Dict, List, Optional
 
-from core.dcf.aeml.config import AEMLConfig
-from core.dcf.aeml.aeri import EvolutionReadinessIndex
-from core.dcf.aeml.certificate import CertificateEngine
-from core.dcf.aeml.export_manager import ExportManager
-from core.dcf.aeml.vault_manager import VaultManager
-from core.dcf.aeml.audit import AuditService
-from core.dcf.aeml.compatibility import CompatibilityChecker
 from core.dcf.aeml.adapter import RuntimeAdapter
+from core.dcf.aeml.aeri import EvolutionReadinessIndex
+from core.dcf.aeml.audit import AuditService
+from core.dcf.aeml.certificate import CertificateEngine
+from core.dcf.aeml.compatibility import CompatibilityChecker
+from core.dcf.aeml.config import AEMLConfig
+from core.dcf.aeml.export_manager import ExportManager
 from core.dcf.aeml.models import (
-    AeonExport, AeonManifest, AeonVaultEntry, AuditEventType,
-    CognitiveParameters, CompatibilityResult, EvolutionCertificate,
-    EvolutionReadinessResult, ExportStatus, SnapshotDelta,
+    AeonExport,
+    AeonManifest,
+    AeonVaultEntry,
+    AuditEventType,
+    CognitiveParameters,
+    ExportStatus,
     TargetSystem,
 )
+from core.dcf.aeml.vault_manager import VaultManager
 
 log = logging.getLogger("aeon.aeml.engine")
 
@@ -53,7 +56,7 @@ class AEMLEngine:
 
     def generate_certificate(self) -> Dict[str, Any]:
         result = self.aeri.evaluate()
-        params = self.aeri.get_parameters()
+        _params = self.aeri.get_parameters()
         caps = self.aeri.get_capabilities()
 
         cert = self.certificate.generate_certificate(

@@ -61,7 +61,7 @@ export default function EvolutionCenter({ aeonName }: { aeonName?: string } = {}
         <button
           onClick={refresh}
           disabled={loading}
-          className="px-3 py-1 rounded text-[10px] font-mono text-gray-500 border border-white/10 hover:border-white/20 hover:text-gray-300 transition-all disabled:opacity-40"
+          className="px-3 py-1 rounded text-2xs font-mono text-gray-500 border border-white/10 hover:border-white/20 hover:text-gray-300 transition-all disabled:opacity-40"
         >
           {loading ? "..." : "refresh"}
         </button>
@@ -89,8 +89,8 @@ export default function EvolutionCenter({ aeonName }: { aeonName?: string } = {}
             <EvolutionMeter status={status} />
             {fullStatus?.certificate && (
               <div className="glass border border-white/10 rounded-xl p-3">
-                <h3 className="text-[10px] text-gray-500 font-semibold mb-1">Certificate Info</h3>
-                <div className="text-[9px] font-mono text-gray-400 space-y-0.5">
+                <h3 className="text-2xs text-gray-500 font-semibold mb-1">Certificate Info</h3>
+                <div className="text-2xs font-mono text-gray-400 space-y-0.5">
                   <div>Active: {fullStatus.certificate.active_certs}</div>
                   <div>Total: {fullStatus.certificate.certificates_count}</div>
                   <div>Public Key: {fullStatus.certificate.public_key?.slice(0, 24)}...</div>
@@ -122,7 +122,7 @@ export default function EvolutionCenter({ aeonName }: { aeonName?: string } = {}
               type="file"
               accept=".aeon"
               onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
-              className="block w-full text-[10px] text-gray-400 file:mr-2 file:px-3 file:py-1 file:rounded file:border-0 file:text-[10px] file:font-semibold file:bg-primary/20 file:text-primary hover:file:bg-primary/30"
+              className="block w-full text-2xs text-gray-400 file:mr-2 file:px-3 file:py-1 file:rounded file:border-0 file:text-2xs file:font-semibold file:bg-primary/20 file:text-primary hover:file:bg-primary/30"
             />
             <div className="flex gap-2">
               <button
@@ -142,7 +142,7 @@ export default function EvolutionCenter({ aeonName }: { aeonName?: string } = {}
             </div>
 
             {msg && (
-              <div className="p-2 bg-gray-800 border border-white/10 rounded-lg text-[10px] text-gray-300 font-mono">
+              <div className="p-2 bg-gray-800 border border-white/10 rounded-lg text-2xs text-gray-300 font-mono">
                 {msg}
               </div>
             )}
@@ -151,9 +151,9 @@ export default function EvolutionCenter({ aeonName }: { aeonName?: string } = {}
               <div className="space-y-2">
                 {importResult.compatibility && (
                   <div>
-                    <h3 className="text-[10px] text-gray-500 font-semibold mb-1">Compatibility</h3>
+                    <h3 className="text-2xs text-gray-500 font-semibold mb-1">Compatibility</h3>
                     {importResult.compatibility.map((c: any, i: number) => (
-                      <div key={i} className="flex items-center gap-1 text-[9px] font-mono text-gray-400">
+                      <div key={i} className="flex items-center gap-1 text-2xs font-mono text-gray-400">
                         <span className={c.compatible ? "text-green-400" : "text-red-400"}>
                           {c.compatible ? "✓" : "✗"}
                         </span>
@@ -165,8 +165,8 @@ export default function EvolutionCenter({ aeonName }: { aeonName?: string } = {}
                 )}
                 {importResult.adaptations && (
                   <div>
-                    <h3 className="text-[10px] text-gray-500 font-semibold mb-1">Adaptation</h3>
-                    <pre className="text-[9px] text-gray-400 font-mono bg-gray-900/50 rounded p-1.5 max-h-32 overflow-y-auto">
+                    <h3 className="text-2xs text-gray-500 font-semibold mb-1">Adaptation</h3>
+                    <pre className="text-2xs text-gray-400 font-mono bg-gray-900/50 rounded p-1.5 max-h-32 overflow-y-auto">
                       {JSON.stringify(importResult.adaptations, null, 1)}
                     </pre>
                   </div>

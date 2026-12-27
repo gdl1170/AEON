@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import numpy as np
+
+from core.error_handling import log_silent_error
 
 log = logging.getLogger(__name__)
 
@@ -110,8 +112,8 @@ class GlobalCognitiveAttention:
                 formed = self.concept_fn(query_embedding)
                 if formed:
                     concepts = concepts[:4] + formed[:4]
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("attention", "internal", exc=exc)
         knowledge = self.activate_knowledge(query_embedding, top_k)
         self.stats["activated"] += len(knowledge)
         filtered = self.inhibit_noise(knowledge, query_embedding)

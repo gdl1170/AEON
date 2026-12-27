@@ -1,0 +1,14 @@
+{
+  "captured_at": 1786701100.0,
+  "kg_nodes": 13,
+  "kg_edges": 10,
+  "candidates": 44,
+  "consolidated": 0,
+  "ephemeral": 0,
+  "embeddings": 0,
+  "meta": {
+    "schema_version": 2,
+    "state_version": 10,
+    "written_at": 1786701021.02848
+  }
+}

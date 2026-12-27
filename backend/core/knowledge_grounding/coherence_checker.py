@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import re
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Tuple
 
-from core.utils import safe_confidence
 from .models import (
     AnswerType,
     CoherenceResult,

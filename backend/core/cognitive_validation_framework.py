@@ -3,9 +3,11 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import numpy as np
+
+from core.error_handling import log_silent_error
 
 
 @dataclass
@@ -335,15 +337,16 @@ class CognitiveValidationFramework:
                 embeddings.append(c.embedding)
         if len(embeddings) < 2:
             return 0.0
-        sims = []
-        for i in range(len(embeddings)):
-            for j in range(i + 1, len(embeddings)):
-                a = np.asarray(embeddings[i]).flatten()
-                b = np.asarray(embeddings[j]).flatten()
-                if a.size > 0 and b.size > 0:
-                    sim = float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-8))
-                    sims.append(sim)
-        return float(np.mean(sims)) if sims else 0.0
+        # Mean cosine over all pairs, from the sum of the unit vectors: the
+        # pairwise loop took 9 seconds with 3,000 concepts.
+        rows = [np.asarray(e, dtype=float).ravel() for e in embeddings]
+        rows = [r / (np.linalg.norm(r) + 1e-12) for r in rows if r.size]
+        n = len(rows)
+        if n < 2:
+            return 0.0
+        total = np.sum(rows, axis=0)
+        own = sum(float(r @ r) for r in rows)
+        return float((total @ total - own) / (n * (n - 1)))
 
     def _analyze_language(self) -> Dict[str, Any]:
         language_state = self._get("language_state")
@@ -387,8 +390,8 @@ class CognitiveValidationFramework:
             try:
                 metrics = semantic_language_engine.compute_metrics()
                 result["semantic_metrics"] = metrics
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("cognitive_validation_framework", "internal", exc=exc)
 
         return result
 
@@ -541,23 +544,11 @@ class CognitiveValidationFramework:
                     autonomy_score: float = 0.0,
                     language_score: float = 0.0,
                     identity_score: float = 0.0,
-                    creativity_score: float = 0.0,
-                    stability_score: Optional[float] = None) -> float:
-        if stability_score is None:
-            # Legacy 6-dimensional CEI (K,R,A,L,I,C).
-            w = {"K": 0.25, "R": 0.20, "A": 0.15, "L": 0.15, "I": 0.15, "C": 0.10}
-            cei = (w["K"] * knowledge_score + w["R"] * reasoning_score
-                   + w["A"] * autonomy_score + w["L"] * language_score
-                   + w["I"] * identity_score + w["C"] * creativity_score)
-        else:
-            # 7-dimensional CEI including stability: used by the evolution
-            # endpoint, which reports a stability component that must be
-            # reflected in the composite (previously computed but dropped).
-            w = {"K": 0.22, "R": 0.17, "A": 0.13, "L": 0.13, "I": 0.13, "C": 0.09, "S": 0.13}
-            cei = (w["K"] * knowledge_score + w["R"] * reasoning_score
-                   + w["A"] * autonomy_score + w["L"] * language_score
-                   + w["I"] * identity_score + w["C"] * creativity_score
-                   + w["S"] * float(stability_score))
+                    creativity_score: float = 0.0) -> float:
+        w = {"K": 0.25, "R": 0.20, "A": 0.15, "L": 0.15, "I": 0.15, "C": 0.10}
+        cei = (w["K"] * knowledge_score + w["R"] * reasoning_score
+               + w["A"] * autonomy_score + w["L"] * language_score
+               + w["I"] * identity_score + w["C"] * creativity_score)
         return round(float(np.clip(cei, 0.0, 1.0)), 4)
 
     def _compute_report(self, t0: ValidationSnapshot, t1: ValidationSnapshot) -> CognitiveReport:

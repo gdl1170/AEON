@@ -5,10 +5,13 @@ import time
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
+from models.neural_determinism import next_ordinal as _det_ordinal
+from models.neural_determinism import uniform as _det_uniform
+from models.neural_determinism import vector as _det_vector
 
 # ── Connection ────────────────────────────────────────────────────
 
@@ -180,7 +183,7 @@ class CognitiveState:
 
 class Neuron:
     """Micro-unità cognitiva autonoma.
-    
+
     Ogni neurone è un'unità dinamica di esperienza capace di:
     - apprendere localmente
     - adattare le proprie connessioni
@@ -195,7 +198,8 @@ class Neuron:
         "connections", "weight", "confidence",
         "activation_count", "last_activation", "creation_time",
         "evolutionary_history",
-        "specialization", "specialization_profile",
+        "_specialization", "type_locked", "concept_anchor", "specialization_profile",
+        "processing_type",
         "reliability", "experience_count", "curiosity_score",
         "memory_trace", "local_identity", "activity_level",
         "synthetic_history", "energy_state", "sleep_mode",
@@ -218,6 +222,7 @@ class Neuron:
         last_activation: float = 0.0,
         creation_time: Optional[float] = None,
         specialization: str = "general",
+        processing_type: str = "general",
         reliability: float = 0.5,
         experience_count: int = 0,
         curiosity_score: float = 0.3,
@@ -237,13 +242,21 @@ class Neuron:
         self.last_activation = last_activation
         self.creation_time = creation_time or time.time()
         self.evolutionary_history: List[SynapticTrace] = []
-        self.specialization = specialization
+        self.type_locked: bool = False
+        #: Label of the consolidated KG concept this neuron represents ("" = none).
+        #: Runtime only: rebuilt from the graph at every boot, never serialised.
+        self.concept_anchor: str = ""
+        self._specialization = specialization
         self.specialization_profile: Dict[str, float] = defaultdict(float)
+        self.processing_type = processing_type
         self.reliability = reliability
         self.experience_count = experience_count
         self.curiosity_score = curiosity_score
         self.memory_trace: List[str] = []
-        self.local_identity: np.ndarray = np.random.randn(16) * 0.1
+        # Deterministic: identity draw must not consume the process-global RNG.
+        # Not on the numeric confidence path (serialization only), but leaving a
+        # global draw here would keep the shared stream order-dependent.
+        self.local_identity: np.ndarray = _det_vector(16, "neuron.local_identity", self.id) * 0.1
         self.activity_level = activity_level
         self.synthetic_history: List[str] = []
         self.energy_state = energy_state
@@ -270,12 +283,41 @@ class Neuron:
         self.error_count = 0
         self._lock = threading.Lock()
 
+    @property
+    def specialization(self) -> str:
+        return self._specialization
+
+    @specialization.setter
+    def specialization(self, value: str) -> None:
+        # A seeded neuron keeps its declared type. This is the one place every
+        # assigner goes through, so the evolution cycle and the routes that
+        # re-analyse specialisations cannot churn it.
+        if not self.type_locked:
+            self._specialization = value
+
     @classmethod
-    def create(cls, n_dims: int = 64, specialization: str = "general") -> Neuron:
+    def create(
+        cls,
+        n_dims: int = 64,
+        specialization: str = "general",
+        seed: Any = None,
+    ) -> Neuron:
+        """Create a fresh neuron with deterministic numeric state.
+
+        ``internal_state`` and ``weight`` are drawn from a generator keyed by
+        ``seed`` (the caller content, e.g. the experience embedding), so the
+        same content yields the same neuron state in any process. When no
+        ``seed`` is given a monotonic ordinal is used: distinct within a
+        process, identical across processes for an identical call sequence.
+
+        The ``id`` stays a ``uuid4`` key: it is an opaque handle, never part of
+        the numeric path, so it cannot influence confidence.
+        """
+        context = ("neuron.create", specialization, seed if seed is not None else _det_ordinal())
         return cls(
             id=str(uuid.uuid4())[:8],
-            internal_state=np.random.randn(n_dims) * 0.1,
-            weight=np.random.uniform(0.5, 1.0),
+            internal_state=_det_vector(n_dims, *context, "internal_state") * 0.1,
+            weight=_det_uniform(0.5, 1.0, *context, "weight"),
             confidence=0.5,
             creation_time=time.time(),
             specialization=specialization,
@@ -587,7 +629,7 @@ class Neuron:
     def update_cycle(self, input_signal: Optional[np.ndarray] = None) -> None:
         self.update_energy()
 
-        delta = time.time() - max(self.last_activation, self.creation_time)
+        _delta = time.time() - max(self.last_activation, self.creation_time)
 
         if self.sleep_mode == "SLEEP":
             self.activity_level = max(0.0, self.activity_level - 0.05)
@@ -717,6 +759,7 @@ class Neuron:
             "sleep_mode": self.sleep_mode,
             "specialization": self.specialization,
             "specialization_profile": dict(self.specialization_profile),
+            "processing_type": self.processing_type,
             "cognitive_state": {
                 "activation": self.cognitive_state.activation,
                 "utility": self.cognitive_state.utility,

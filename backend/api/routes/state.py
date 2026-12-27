@@ -1,42 +1,83 @@
 from __future__ import annotations
 
+import heapq
 import logging
 import time
 from typing import Any, Dict, List, Optional
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from api.routes._shared import (
-    _sm, engine, memory, learning, ontology, knowledge_graph,
-    meta, evaluator, budget, identity, state,
-    reasoning, simulation, autonomy, exploration, progression,
-    communication, plugins,
-    self_model, goal_manager, world_model, curiosity_engine, motivation,
-    reflection, knowledge_validation, time_engine, experience_engine,
-    stability_engine, maturity_engine, truth_engine, coherence_engine,
-    runtime, scheduler, message_bus, thought_engine,
-    semantic_graph, language_cognition, language_generator, language_learning,
-    internal_language, concept_formation, concept_space,
-    internal_representation, multilingual_mapper, semantic_language_engine,
-    language_acquisition, grammar_engine, language_state,
-    language_evolution_state, reality_alignment, concept_emergence,
-    dynamic_concept_space, meta_learning, evolution_controller,
-    knowledge_generation, user_model, user_interface, explanation_engine,
-    neural_specialization, neural_plasticity, neural_population,
-    concept_space_engine, language_evolution, self_organization,
-    collective_intelligence, cognitive_state, validation,
-    kacf_engine, kacf_orchestrator, acef_engine, cmc, fabric,
-    fabric_runtime, orchestrator,
-    scanner, file_parser,
-    interaction_orchestrator, cognitive_transparency,
-    reasoning_engine, observatory,
-    document_provenance,
+    _sm,
     abstract_reasoning_layer,
+    autonomy,
+    budget,
     cognitive_problem_solver,
+    cognitive_state,
+    coherence_engine,
+    collective_intelligence,
+    communication,
+    concept_emergence,
+    concept_formation,
+    concept_space_engine,
+    curiosity_engine,
+    dynamic_concept_space,
+    engine,
+    evaluator,
+    evolution_controller,
+    experience_engine,
+    explanation_engine,
+    exploration,
+    goal_manager,
+    identity,
+    interaction_orchestrator,
+    internal_language,
+    knowledge_generation,
+    knowledge_graph,
+    knowledge_validation,
+    language_cognition,
+    language_evolution,
+    language_evolution_state,
+    language_generator,
+    language_learning,
+    learning,
+    maturity_engine,
+    memory,
+    message_bus,
+    meta,
+    meta_learning,
+    motivation,
+    neural_plasticity,
+    neural_population,
+    neural_specialization,
+    observatory,
+    plugins,
+    progression,
+    reality_alignment,
+    reasoning,
+    reasoning_engine,
+    reflection,
+    runtime,
+    scheduler,
+    self_model,
+    self_organization,
+    semantic_graph,
+    simulation,
+    stability_engine,
+    state,
+    thought_engine,
+    time_engine,
+    truth_engine,
+    user_interface,
+    user_model,
+    world_model,
 )
+from core.auth import require_poweruser
 from core.evolutionary_memory import KnowledgeItem
+from core.live_metrics import live_metrics
+from core.security import reset_rate_allowed
 from core.user_model import InteractionRecord
 from models.state import ReflectionOutput, SleepMode
 
@@ -69,7 +110,39 @@ def _persist():
 
 @router.get("/memory")
 async def get_memory():
-    return memory.get_all_memory()
+    data = memory.get_all_memory()
+    # ``knowledge_graph`` here used to be an unused graph inside
+    # EvolutionaryMemory: always 0 concepts / 0 edges while the real Knowledge
+    # Graph held hundreds of nodes (measured 2026-11-14: 0/0 against 743/479).
+    # The Memory and Knowledge Acquisition views show the real one.
+    nodes = list((getattr(knowledge_graph, "nodes", None) or {}).values())
+    recent = sorted(nodes, key=lambda n: float(getattr(n, "created_at", 0.0) or 0.0),
+                    reverse=True)[:20]
+    data["knowledge_graph"] = {
+        "concept_count": len(nodes),
+        "edge_count": len(getattr(knowledge_graph, "edges", None) or ()),
+        "recent_concepts": [
+            {"id": str(getattr(n, "id", "")), "label": str(getattr(n, "label", "")),
+             "confidence": round(float(getattr(n, "confidence", 0.0) or 0.0), 4)}
+            for n in recent
+        ],
+        "source": "knowledge_graph",
+    }
+    return data
+
+
+def _knowledge_validation_view() -> Dict[str, Any]:
+    """The legacy validation engine receives nothing: its zeros contradicted the
+    graph shown by every other panel. The counts come from the live stores."""
+    m = live_metrics(_sm)
+    by_state = {k: v for k, v in m["candidates"].items() if k != "total"}
+    return {
+        **knowledge_validation.get_state(),
+        "total_nodes": m["kg_nodes"],
+        "status_distribution": by_state,
+        "contradictions_total": by_state["conflicting"],
+        "contradictions_unresolved": by_state["conflicting"],
+    }
 
 
 @router.get("/evolution")
@@ -86,8 +159,10 @@ async def get_evolution():
             "average_confidence": state.average_confidence,
             "average_doubt": state.average_doubt,
             "change_rate": state.change_rate,
-            "neuron_count": state.neuron_count,
-            "connection_count": state.connection_count,
+            # Live engine, not the snapshot on ``state``: that snapshot is
+            # refreshed only by an answer, the engine changes on its own tick.
+            "neuron_count": len(engine.neurons),
+            "connection_count": sum(len(n.connections) for n in engine.neurons.values()),
             "identity_stability": state.identity_stability,
             "last_evolution": state.last_evolution,
             "uptime_seconds": time.time() - state.creation_time,
@@ -111,7 +186,7 @@ async def get_evolution():
         "curiosity_engine": curiosity_engine.get_state(),
         "motivation": motivation.get_state(),
         "reflection": reflection.get_state(),
-        "knowledge_validation": knowledge_validation.get_state(),
+        "knowledge_validation": _knowledge_validation_view(),
         "time_engine": time_engine.get_state(),
         "experience_engine": experience_engine.get_state(),
         "stability_engine": stability_engine.get_state(),
@@ -197,7 +272,8 @@ class SimulationRequest(BaseModel):
 
 
 @router.post("/simulation/execute")
-async def execute_simulation(request: SimulationRequest):
+async def execute_simulation(request: SimulationRequest,
+                             _user: dict = Depends(require_poweruser)):
     if request.module and request.proposed_change:
         current = {
             "stability": identity.stability,
@@ -432,6 +508,64 @@ async def get_network_activation():
     return engine.get_activation_data()
 
 
+@router.get("/network/trace")
+async def get_network_trace(q: str = Query("", description="Question to trace")):
+    """Read-only trace of the neural substrate.
+
+    For one question it reports which neurons activate, which functional
+    networks have emerged, the populations and the messages travelling on the
+    neural bus.  No learning step runs and nothing is written back.
+    """
+    from core.neural_trace import build_neural_trace
+
+    trace = build_neural_trace(
+        engine=engine,
+        specialization=neural_specialization,
+        plasticity=neural_plasticity,
+        population=neural_population,
+        message_bus=message_bus,
+        question=q,
+    )
+    trace["internal_thoughts"] = {
+        "total": _sm.runtime.state.total_internal_thoughts,
+        "ticks": _sm.runtime.cognitive_ticks,
+        "recent": [t.to_dict() for t in list(_sm.runtime.awake_thoughts)[-5:]],
+    }
+    return trace
+
+
+@router.get("/state/formal")
+async def get_formal_state():
+    """S(t) with the mapping to live objects. Read-only."""
+    from core.formal_state import build_formal_state
+
+    return build_formal_state(_sm)
+
+
+@router.get("/state/biases")
+async def get_bias_assessment():
+    """The seven bias detectors, how each is computed and the last result. Read-only."""
+    from core.meta_cognitive_monitor import BIAS_DETECTORS
+
+    monitor = _sm.meta_cognition
+    return {
+        "detectors": BIAS_DETECTORS,
+        "assessments": monitor.assessments,
+        "last": monitor.last_assessment,
+        "detected": [b.to_dict() for b in monitor.biases[-20:]],
+        "observations": len(monitor.observations),
+    }
+
+
+@router.get("/state/reasoning")
+async def get_reasoning_capabilities():
+    """What each reasoning type does on the current data. Read-only."""
+    return reasoning_engine.capabilities(
+        knowledge_graph=_sm.knowledge_graph,
+        procedural_memory=_sm.procedural_memory,
+    )
+
+
 @router.get("/state")
 async def get_state_route():
     return {
@@ -462,7 +596,7 @@ async def get_state_route():
         "curiosity_engine": curiosity_engine.get_state(),
         "motivation": motivation.get_state(),
         "reflection": reflection.get_state(),
-        "knowledge_validation": knowledge_validation.get_state(),
+        "knowledge_validation": _knowledge_validation_view(),
         "time_engine": time_engine.get_state(),
         "experience_engine": experience_engine.get_state(),
         "stability_engine": stability_engine.get_state(),
@@ -519,84 +653,22 @@ async def feedback(request: FeedbackRequest):
 
 
 @router.post("/reset")
-async def reset(confirm: bool = Query(False)):
+async def reset(confirm: bool = Query(False), request: Request = None,
+                _user: dict = Depends(require_poweruser)):
     if not confirm:
         raise HTTPException(status_code=400, detail="Reset requires confirm=true query parameter")
+    client_ip = request.client.host if request and request.client else "unknown"
+    if not reset_rate_allowed(client_ip):
+        raise HTTPException(status_code=429, detail="Too many state resets, retry later")
     import core.state_manager as sm
-    global _sm, engine, memory, learning, meta, evaluator, budget, identity, state, scanner, file_parser, orchestrator
-    global reasoning, simulation, autonomy, exploration, progression, communication, plugins
-    global self_model, goal_manager, world_model, curiosity_engine, motivation, reflection
-    global knowledge_validation, time_engine, experience_engine, stability_engine, maturity_engine, truth_engine, coherence_engine
-    global runtime, scheduler, message_bus, thought_engine
-    global semantic_graph, language_cognition, language_generator, language_learning, internal_language
-    global concept_formation, reality_alignment, neural_specialization, neural_plasticity
-    global concept_emergence, dynamic_concept_space, meta_learning, evolution_controller, knowledge_generation
-    global user_model, user_interface, explanation_engine
-    global neural_population, concept_space_engine, language_evolution, self_organization
-    global collective_intelligence, cognitive_state
-    global validation
+    # Do NOT overwrite this module's lazy component proxies with the concrete
+    # objects of the reset state: any later reset/restore would leave this
+    # module serving the stale objects (evolution vs observatory divergence).
+    # Every name imported from _shared already resolves get_state() per call.
     _sm.reset()
-    sm.STATE = _sm
-    engine = _sm.engine
-    memory = _sm.memory
-    learning = _sm.learning
-    meta = _sm.meta
-    evaluator = _sm.evaluator
-    budget = _sm.budget
-    identity = _sm.identity
-    state = _sm.state
-    scanner = _sm.scanner
-    file_parser = _sm.file_parser
-    orchestrator = _sm.orchestrator
-    reasoning = _sm.reasoning
-    simulation = _sm.simulation
-    autonomy = _sm.autonomy
-    exploration = _sm.exploration
-    progression = _sm.progression
-    communication = _sm.communication
-    plugins = _sm.plugins
-    self_model = _sm.self_model
-    goal_manager = _sm.goal_manager
-    world_model = _sm.world_model
-    curiosity_engine = _sm.curiosity_engine
-    motivation = _sm.motivation
-    reflection = _sm.reflection
-    knowledge_validation = _sm.knowledge_validation
-    time_engine = _sm.time_engine
-    experience_engine = _sm.experience_engine
-    stability_engine = _sm.stability_engine
-    maturity_engine = _sm.maturity_engine
-    truth_engine = _sm.truth_engine
-    coherence_engine = _sm.coherence_engine
-    runtime = _sm.runtime
-    scheduler = _sm.scheduler
-    message_bus = _sm.message_bus
-    thought_engine = _sm.thought_engine
-    semantic_graph = _sm.semantic_graph
-    language_cognition = _sm.language_cognition
-    language_generator = _sm.language_generator
-    language_learning = _sm.language_learning
-    internal_language = _sm.internal_language
-    concept_formation = _sm.concept_formation
-    reality_alignment = _sm.reality_alignment
-    neural_specialization = _sm.neural_specialization
-    neural_plasticity = _sm.neural_plasticity
-    neural_population = _sm.neural_population
-    concept_space_engine = _sm.concept_space_engine
-    language_evolution = _sm.language_evolution
-    self_organization = _sm.self_organization
-    collective_intelligence = _sm.collective_intelligence
-    cognitive_state = _sm.cognitive_state
-    concept_emergence = _sm.concept_emergence
-    dynamic_concept_space = _sm.dynamic_concept_space
-    meta_learning = _sm.meta_learning
-    evolution_controller = _sm.evolution_controller
-    knowledge_generation = _sm.knowledge_generation
-    user_model = _sm.user_model
-    user_interface = _sm.user_interface
-    explanation_engine = _sm.explanation_engine
-    validation = _sm.validation
-    scanner.set_store_callback(_store_web_knowledge)
+    if getattr(sm, "STATE", None) is None:
+        sm.STATE = _sm
+    _sm.scanner.set_store_callback(_store_web_knowledge)
     log.info("System reset complete")
     return {"status": "reset_complete"}
 
@@ -631,7 +703,9 @@ async def neurons_activity():
 
 
 @router.get("/network/dynamics")
-async def network_dynamics():
+async def network_dynamics(
+    top: int = Query(0, ge=0, description="only the N strongest connections; 0 = all"),
+):
     neurons = engine.neurons
     connections = []
     total_strength = 0.0
@@ -649,18 +723,47 @@ async def network_dynamics():
             })
             total_strength += conn.strength
             total_weight += conn.weight
+    total = len(connections)
+    if top:
+        connections = heapq.nlargest(top, connections, key=lambda c: c["weight"])
     return {
         "connections": connections,
-        "total": len(connections),
-        "avg_weight": round(total_weight / max(len(connections), 1), 3),
-        "avg_strength": round(total_strength / max(len(connections), 1), 3),
+        "total": total,
+        "avg_weight": round(total_weight / max(total, 1), 3),
+        "avg_strength": round(total_strength / max(total, 1), 3),
         "scheduler": scheduler.get_neuron_dynamics(neurons),
     }
 
 
 @router.get("/internal/thoughts")
 async def internal_thoughts():
-    return thought_engine.get_state()
+    """Thoughts from the cognitive tick plus the explicit thought engine.
+
+    The tick records one thought per cycle in ``_sm.runtime`` (every ~2 s);
+    the route used to read only ``thought_engine``, which nothing feeds, so
+    the panel stayed at 0 while thousands of thoughts were being produced.
+    """
+    engine_state = thought_engine.get_state()
+    runtime = getattr(_sm, "runtime", None)
+    awake = list(getattr(runtime, "awake_thoughts", []) or [])[-10:]
+    runtime_recent = [t.to_dict() for t in awake if hasattr(t, "to_dict")]
+    recent = sorted(
+        list(engine_state.get("recent_thoughts") or []) + runtime_recent,
+        key=lambda t: float(t.get("timestamp") or 0.0),
+        reverse=True,
+    )[:10]
+    runtime_total = int(getattr(getattr(runtime, "state", None), "total_internal_thoughts", 0) or 0)
+    return {
+        **engine_state,
+        "total_generated": int(engine_state.get("total_generated") or 0) + runtime_total,
+        "active_thoughts": int(engine_state.get("active_thoughts") or 0)
+        + sum(1 for t in runtime_recent if not t.get("resolved")),
+        "recent_thoughts": recent,
+        "sources": {
+            "cognitive_tick": runtime_total,
+            "thought_engine": int(engine_state.get("total_generated") or 0),
+        },
+    }
 
 
 @router.get("/evolution/cycle")
@@ -882,6 +985,35 @@ class TeachRequest(BaseModel):
 
 @router.post("/user/teach")
 async def user_teach(request: TeachRequest):
+    acquisition = getattr(_sm, "acquisition", None)
+    if acquisition is not None:
+        candidate = acquisition.submit_statement(
+            request.information,
+            source=f"user_teach:{request.domain}",
+            extraction_confidence=request.confidence,
+            context=request.domain,
+        )
+        if candidate is not None:
+            # The statement entered the canonical pipeline as a pending
+            # candidate. It only becomes knowledge after Validation → KAE →
+            # KG. Nothing is written directly to memory here.
+            user_model.record_interaction(
+                InteractionRecord(
+                    input=request.information,
+                    intent="learning",
+                    result="candidate_submitted",
+                    confidence=request.confidence,
+                )
+            )
+            _sm.persist()
+            return {
+                "status": "ok",
+                "candidate_id": getattr(candidate, "id", None),
+                "state": getattr(candidate, "state", "pending"),
+                "message": "statement submitted for cognitive validation",
+            }
+    # No acquisition engine (edge case): keep the taught text as an explicit
+    # user message in memory — INFORMATION, never verified knowledge.
     emb = engine.embed_text(request.information)
     item = KnowledgeItem(
         id=f"taught_{int(time.time() * 1000)}",
@@ -892,9 +1024,9 @@ async def user_teach(request: TeachRequest):
         last_access=time.time(),
         access_count=1,
         source=f"user_teach:{request.domain}",
-        metadata={"domain": request.domain, "taught": True},
+        knowledge_state="observation",
     )
-    memory.store(item)
+    memory.store_experience_raw(item)
     user_model.record_interaction(
         InteractionRecord(
             input=request.information,
@@ -962,22 +1094,43 @@ async def aeon_explain(request: ExplainRequest):
     }
 
 
+def _live_knowledge_counts() -> Dict[str, int]:
+    """Concepts in the knowledge graph and how many are verified, read now.
+
+    The chat panel used ``concept_space`` (never populated by acquisition, so
+    always 0) and ``user_model.knowledge_level`` (a default 0.5 nobody updates).
+    These counts move as AEON learns.
+    """
+    nodes = getattr(knowledge_graph, "nodes", None) or {}
+    values = list(nodes.values()) if isinstance(nodes, dict) else list(nodes)
+    return {
+        "concepts": len(values),
+        "verified": sum(1 for n in values if getattr(n, "verified", False)),
+    }
+
+
 @router.get("/aeon/cognitive_state")
 async def aeon_cognitive_state():
     lang_evo = (
         language_evolution_state.to_dict()
         if hasattr(language_evolution_state, 'to_dict') else {}
     )
+    kg = _live_knowledge_counts()
     return {
         "autonomy_level": state.autonomy_level,
         "autonomy_phase": state.autonomy_phase.value if hasattr(state, 'autonomy_phase') else "unknown",
-        "knowledge_growth": user_model.knowledge_level,
+        # Share of known concepts that are verified (documentary evidence).
+        "knowledge_growth": round(kg["verified"] / kg["concepts"], 4) if kg["concepts"] else 0.0,
+        "knowledge_growth_definition": "concetti verificati / concetti nel grafo",
         "curiosity_score": curiosity_engine.curiosity_score,
         "identity_stability": state.identity_stability,
-        "total_concepts": len(concept_space.concepts) if hasattr(concept_space, 'concepts') else 0,
-        "total_neurons": state.neuron_count,
-        "total_connections": state.connection_count,
-        "total_interactions": user_model.total_interactions,
+        "total_concepts": kg["concepts"],
+        "verified_concepts": kg["verified"],
+        "total_neurons": len(engine.neurons),
+        "total_connections": sum(len(n.connections) for n in engine.neurons.values()),
+        # Every /ask increments state.total_questions (persisted); the user
+        # model was never fed by the ask path.
+        "total_interactions": int(state.total_questions or 0),
         "user_mode": user_interface.get_state()["current_mode"],
         "language_evolution": lang_evo,
     }
@@ -985,6 +1138,7 @@ async def aeon_cognitive_state():
 
 @router.get("/aeon/evolution")
 async def aeon_evolution():
+    _kg = _live_knowledge_counts()
     return {
         "total_questions": state.total_questions,
         "total_answers": state.total_answers,
@@ -995,11 +1149,15 @@ async def aeon_evolution():
         "autonomy_level": state.autonomy_level,
         "exploration_level": state.exploration_level,
         "curiosity": curiosity_engine.curiosity_score,
-        "knowledge_level": user_model.knowledge_level,
-        "new_concepts_formed": (
-            concept_formation.new_concepts_count
-            if hasattr(concept_formation, 'new_concepts_count') else 0
-        ),
+        # Same quantity as ``knowledge_growth`` in /aeon/cognitive_state. This
+        # field used to be ``user_model.knowledge_level``, a default 0.5 that
+        # nothing updates: the dashboard showed "Knowledge 50%" forever while
+        # the chat panel showed the measured share.
+        "knowledge_level": round(_kg["verified"] / _kg["concepts"], 4) if _kg["concepts"] else 0.0,
+        "knowledge_level_definition": "concetti verificati / concetti nel grafo",
+        # Formations recorded by the ConceptFormationEngine. The attribute read
+        # before (``new_concepts_count``) does not exist, so this was always 0.
+        "new_concepts_formed": int(getattr(concept_formation, "_total_formations", 0) or 0),
         "user_interface": user_interface.get_state(),
         "explanation_engine": explanation_engine.get_state(),
         "user_model": user_model.get_state(),
@@ -1035,7 +1193,7 @@ async def aeon_reflect():
             "confidence_gap": max(0, state.average_doubt - state.average_confidence) if hasattr(state, 'average_doubt') else 0,
         },
         "improved_strategies": {
-            "total_interactions": user_model.total_interactions,
+            "total_interactions": int(state.total_questions or 0),
             "learning_rate": learning.get_learning_state() if hasattr(learning, 'get_learning_state') else {},
         },
         "explanation_insights": explanation_engine.get_state(),

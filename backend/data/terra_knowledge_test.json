@@ -1,0 +1,22 @@
+{
+  "concept": "Terra",
+  "type": "planet",
+  "facts": [
+    "La Terra è il terzo pianeta del Sistema Solare",
+    "La Terra è un pianeta roccioso con un diametro di circa 12742 km",
+    "La Terra orbita intorno al Sole a una distanza media di 149.6 milioni di km",
+    "La Luna è il satellite naturale della Terra",
+    "La Terra compie una rotazione completa ogni 24 ore",
+    "Il Sistema Solare è composto da otto pianeti inclusa la Terra",
+    "La Terra ha un'atmosfera composta principalmente da azoto e ossigeno"
+  ],
+  "relations": [
+    {"source": "Terra", "relation": "ORBITA", "target": "Sole"},
+    {"source": "Terra", "relation": "HA_SATELLITE", "target": "Luna"},
+    {"source": "Terra", "relation": "IS_A", "target": "Pianeta"},
+    {"source": "Terra", "relation": "PART_OF", "target": "Sistema Solare"},
+    {"source": "Terra", "relation": "HA_PROPRIETA", "target": "Atmosfera"},
+    {"source": "Terra", "relation": "HA_PROPRIETA", "target": "Rotazione"}
+  ],
+  "source": "terra_test_dataset"
+}

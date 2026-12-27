@@ -39,7 +39,7 @@ export default function AeonFileExplorer() {
     <div className="glass border border-white/10 rounded-xl p-4">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-sm font-semibold text-white">AEON File Explorer</h2>
-        <button onClick={refresh} className="text-[10px] text-gray-500 hover:text-gray-300">
+        <button onClick={refresh} className="text-2xs text-gray-500 hover:text-gray-300">
           refresh
         </button>
       </div>
@@ -50,7 +50,7 @@ export default function AeonFileExplorer() {
             <button
               key={exp.export_id}
               onClick={() => handleSelect(exp)}
-              className={`w-full text-left text-[10px] font-mono px-2 py-1.5 rounded transition-colors ${
+              className={`w-full text-left text-2xs font-mono px-2 py-1.5 rounded transition-colors ${
                 selected?.export_id === exp.export_id
                   ? "bg-primary/20 text-primary border border-primary/30"
                   : "text-gray-400 hover:text-gray-200 hover:bg-white/5 border border-transparent"
@@ -61,13 +61,13 @@ export default function AeonFileExplorer() {
             </button>
           ))}
           {!loading && exports.length === 0 && (
-            <p className="text-[10px] text-gray-600 text-center py-4">No exports</p>
+            <p className="text-2xs text-gray-600 text-center py-4">No exports</p>
           )}
         </div>
 
         <div className="border border-white/5 rounded-lg p-2 max-h-80 overflow-y-auto">
           {msg && (
-            <div className="mb-2 p-1.5 bg-gray-800 rounded text-[10px] text-gray-300 font-mono">
+            <div className="mb-2 p-1.5 bg-gray-800 rounded text-2xs text-gray-300 font-mono">
               {msg}
               <button onClick={() => setMsg("")} className="ml-2 text-gray-600">&times;</button>
             </div>
@@ -76,9 +76,9 @@ export default function AeonFileExplorer() {
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
                 <h3 className="text-xs font-semibold text-white truncate">{selected.filename}</h3>
-                <button onClick={handleVerifyFile} className="text-[9px] text-green-400 hover:text-green-300">Verify</button>
+                <button onClick={handleVerifyFile} className="text-2xs text-green-400 hover:text-green-300">Verify</button>
               </div>
-              <div className="text-[10px] font-mono space-y-0.5">
+              <div className="text-2xs font-mono space-y-0.5">
                 <Row label="AEON ID" value={selected.aeon_id} />
                 <Row label="Version" value={`v${selected.version}`} />
                 <Row label="Score" value={`${selected.evolution_score.toFixed(1)}%`} />
@@ -90,8 +90,8 @@ export default function AeonFileExplorer() {
 
               {fullData?.manifest && (
                 <div className="mt-2">
-                  <h4 className="text-[10px] text-gray-500 font-semibold mb-1">Manifest</h4>
-                  <pre className="text-[9px] text-gray-400 font-mono bg-gray-900/50 rounded p-1.5 overflow-x-auto">
+                  <h4 className="text-2xs text-gray-500 font-semibold mb-1">Manifest</h4>
+                  <pre className="text-2xs text-gray-400 font-mono bg-gray-900/50 rounded p-1.5 overflow-x-auto">
                     {JSON.stringify(fullData.manifest, null, 1)}
                   </pre>
                 </div>
@@ -99,8 +99,8 @@ export default function AeonFileExplorer() {
 
               {fullData?.certificate && (
                 <div className="mt-1">
-                  <h4 className="text-[10px] text-gray-500 font-semibold mb-1">Certificate</h4>
-                  <pre className="text-[9px] text-gray-400 font-mono bg-gray-900/50 rounded p-1.5 overflow-x-auto">
+                  <h4 className="text-2xs text-gray-500 font-semibold mb-1">Certificate</h4>
+                  <pre className="text-2xs text-gray-400 font-mono bg-gray-900/50 rounded p-1.5 overflow-x-auto">
                     {JSON.stringify(fullData.certificate, null, 1)}
                   </pre>
                 </div>
@@ -108,8 +108,8 @@ export default function AeonFileExplorer() {
 
               {fullData?.parameters && (
                 <div className="mt-1">
-                  <h4 className="text-[10px] text-gray-500 font-semibold mb-1">Parameters</h4>
-                  <pre className="text-[9px] text-gray-400 font-mono bg-gray-900/50 rounded p-1.5 overflow-x-auto">
+                  <h4 className="text-2xs text-gray-500 font-semibold mb-1">Parameters</h4>
+                  <pre className="text-2xs text-gray-400 font-mono bg-gray-900/50 rounded p-1.5 overflow-x-auto">
                     {JSON.stringify(fullData.parameters, null, 1)}
                   </pre>
                 </div>
@@ -118,14 +118,14 @@ export default function AeonFileExplorer() {
               {selected.status === "available" && (
                 <a
                   href={AeonEvolutionAPI.downloadExport(selected.export_id)}
-                  className="block mt-2 text-center px-2 py-1 rounded text-[10px] font-semibold bg-blue-600/20 text-blue-400 border border-blue-500/30 hover:bg-blue-600/30 transition-all"
+                  className="block mt-2 text-center px-2 py-1 rounded text-2xs font-semibold bg-blue-600/20 text-blue-400 border border-blue-500/30 hover:bg-blue-600/30 transition-all"
                 >
                   Download .aeon
                 </a>
               )}
             </div>
           ) : (
-            <p className="text-[10px] text-gray-600 text-center py-8">Select an export to explore</p>
+            <p className="text-2xs text-gray-600 text-center py-8">Select an export to explore</p>
           )}
         </div>
       </div>

@@ -6,7 +6,9 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, Set
+from typing import Any, Callable, Dict, List, Optional
+
+from core.error_handling import log_silent_error
 
 log = logging.getLogger("aeon")
 
@@ -142,12 +144,21 @@ class EventBus:
                   handler: Optional[Callable] = None) -> None:
         if handler is None:
             return
+        # Idempotent subscription: re-running an init/reset path (e.g.
+        # StateManager._init_router after reset()) must never register the
+        # same handler twice, otherwise every canonical event is delivered
+        # twice and the continuity/evolution ledgers double-count it.
         if event_type is None and source is None:
-            self._wildcard_subscriptions.append(handler)
+            if handler not in self._wildcard_subscriptions:
+                self._wildcard_subscriptions.append(handler)
         elif source is not None:
-            self._source_subscriptions.setdefault(source, []).append(handler)
+            handlers = self._source_subscriptions.setdefault(source, [])
+            if handler not in handlers:
+                handlers.append(handler)
         else:
-            self._subscriptions.setdefault(event_type, []).append(handler)
+            handlers = self._subscriptions.setdefault(event_type, [])
+            if handler not in handlers:
+                handlers.append(handler)
 
     def unsubscribe(self, event_type: str, handler: Callable) -> None:
         handlers = self._subscriptions.get(event_type, [])
@@ -172,7 +183,9 @@ class EventBus:
             source_counts[e.source] = source_counts.get(e.source, 0) + 1
         return {
             "total_events": len(self._history),
-            "subscribers": len(self._subscriptions) + len(self._source_subscriptions) + len(self._wildcard_subscriptions),
+            "subscribers": (len(self._subscriptions)
+                            + len(self._source_subscriptions)
+                            + len(self._wildcard_subscriptions)),
             "event_types": dict(sorted(type_counts.items(), key=lambda x: -x[1])[:20]),
             "sources": dict(sorted(source_counts.items(), key=lambda x: -x[1])[:10]),
             "has_fabric_bridge": self._fabric_bus is not None,
@@ -209,7 +222,8 @@ class EventBus:
     def _bridge(self, event: Event) -> None:
         if self._fabric_bus and hasattr(self._fabric_bus, 'publish'):
             try:
-                from core.cognitive_fabric_models import CognitiveFabricEvent, EventPriority as FabricPriority
+                from core.cognitive_fabric_models import CognitiveFabricEvent
+                from core.cognitive_fabric_models import EventPriority as FabricPriority
                 fp = FabricPriority.NORMAL
                 if event.priority == EventPriority.HIGH:
                     fp = FabricPriority.HIGH
@@ -229,8 +243,8 @@ class EventBus:
                     metadata={},
                 )
                 self._fabric_bus.publish(fe)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("event_bus", "internal", exc=exc)
 
         if self._evolution_collector and hasattr(self._evolution_collector, 'publish'):
             try:
@@ -241,8 +255,8 @@ class EventBus:
                     confidence=event.data.get("confidence", 1.0),
                     source="event_bus",
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("event_bus", "internal", exc=exc)
 
         if self._neural_bus and hasattr(self._neural_bus, 'send'):
             try:
@@ -254,14 +268,14 @@ class EventBus:
                     concept=event.type,
                     payload=event.data,
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("event_bus", "internal", exc=exc)
 
         for bridge_fn in self._bridges:
             try:
                 bridge_fn(event)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("event_bus", "internal", exc=exc)
 
     def get_state(self) -> Dict[str, Any]:
         return self.get_statistics()

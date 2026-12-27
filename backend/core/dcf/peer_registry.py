@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import time
 from threading import Lock
-from typing import Callable, Dict, List, Optional, Set
+from typing import Callable, Dict, List, Optional
 
 from core.dcf.models import PeerConnection, PeerInfo, PeerStatus, TrustRecord
 

@@ -3,9 +3,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict
 
-from core.cognitive_fabric import CognitiveExecutionFabric, CognitiveModule
-from core.cognitive_fabric_models import EventPriority
 from core.acef_engine import AdaptiveCognitiveEducationFramework
+from core.cognitive_fabric import CognitiveExecutionFabric, CognitiveModule
 
 log = logging.getLogger("aeon.fabric.acef")
 

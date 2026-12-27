@@ -3,66 +3,183 @@
 @tailwind utilities;
 
 :root {
-  --primary: #00d4aa;
-  --secondary: #7c3aed;
-  --bg: #0a0a1a;
-  --bg-light: #1a1a2e;
-  --card: #16213e;
-  --text: #e2e8f0;
-  --text-secondary: #9ca3af;
-  --text-onglass: #cbd5e1;
-  --border-subtle: rgba(255, 255, 255, 0.05);
-  --bg-subtle: rgba(255, 255, 255, 0.05);
-  --glass-bg: rgba(22, 33, 62, 0.7);
-  --glass-border: rgba(0, 212, 170, 0.1);
-  --scrollbar: rgba(0, 212, 170, 0.3);
+  color-scheme: dark;
+  --bg: #0b0c14;
+  --bg-light: #12131f;
+  --card: #161827;
+  --text: #eef0f7;
+  --text-secondary: #a3a9bc;
+  --text-onglass: #d3d7e4;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --bg-subtle: rgba(255, 255, 255, 0.04);
+  --glass-bg: rgba(22, 24, 39, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --scrollbar: rgba(255, 255, 255, 0.18);
+  --aurora-a: rgba(139, 124, 246, 0.16);
+  --aurora-b: rgba(251, 113, 133, 0.09);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.42);
+
+  --ink: 247 248 252;
+  --primary: 155 140 250;
+  --primary-strong: 124 106 240;
+  --secondary: 251 113 133;
+
+  --gray-50: 245 246 250;
+  --gray-100: 233 235 242;
+  --gray-200: 214 217 228;
+  --gray-300: 188 193 208;
+  --gray-400: 158 164 182;
+  --gray-500: 148 154 173;
+  --gray-600: 134 140 161;
+  --gray-700: 58 63 82;
+  --gray-800: 32 35 54;
+  --gray-900: 21 23 37;
+  --gray-950: 14 15 26;
 }
 
 html.light {
-  --bg: #f8fafc;
-  --bg-light: #f1f5f9;
+  color-scheme: light;
+  --bg: #f6f6fb;
+  --bg-light: #eeeff6;
   --card: #ffffff;
-  --text: #1e293b;
-  --text-secondary: #64748b;
-  --text-onglass: #334155;
-  --border-subtle: rgba(0, 0, 0, 0.08);
-  --bg-subtle: rgba(0, 0, 0, 0.03);
+  --text: #171926;
+  --text-secondary: #5c6275;
+  --text-onglass: #2c3040;
+  --border-subtle: rgba(23, 25, 38, 0.1);
+  --bg-subtle: rgba(23, 25, 38, 0.04);
   --glass-bg: rgba(255, 255, 255, 0.8);
-  --glass-border: rgba(0, 212, 170, 0.25);
-  --scrollbar: rgba(0, 212, 170, 0.5);
+  --glass-border: rgba(23, 25, 38, 0.1);
+  --scrollbar: rgba(23, 25, 38, 0.22);
+  --aurora-a: rgba(124, 106, 240, 0.12);
+  --aurora-b: rgba(251, 113, 133, 0.08);
+  --shadow: 0 18px 44px rgba(40, 42, 70, 0.14);
+
+  --ink: 23 25 38;
+  --primary: 84 62 205;
+  --primary-strong: 70 50 185;
+  --secondary: 190 39 72;
+
+  --gray-50: 17 19 28;
+  --gray-100: 28 31 43;
+  --gray-200: 44 48 64;
+  --gray-300: 61 66 84;
+  --gray-400: 82 88 105;
+  --gray-500: 88 94 112;
+  --gray-600: 94 100 118;
+  --gray-700: 201 204 216;
+  --gray-800: 228 230 238;
+  --gray-900: 240 241 246;
+  --gray-950: 247 247 251;
 }
+
+/* Text on a solid accent stays light in both themes. */
+html.light .text-white:not([class*="/"]):is(
+  [class*="bg-purple-"], [class*="bg-violet-"], [class*="bg-indigo-"], [class*="bg-blue-"], [class*="bg-cyan-"],
+  [class*="bg-teal-"], [class*="bg-green-"], [class*="bg-emerald-"], [class*="bg-amber-"], [class*="bg-orange-"],
+  [class*="bg-red-"], [class*="bg-rose-"], [class*="bg-pink-"], [class*="from-"]
+) {
+  color: #ffffff;
+}
+
+/* Status tints are written for a dark ground; on paper they use the 800 shade,
+   which keeps 4.5:1 on white and on the hue's own /10-/20 tinted badge. */
+html.light .text-amber-100, html.light .text-amber-200, html.light .text-amber-300, html.light .text-amber-400, html.light .text-amber-500 { color: #92400e; }
+html.light .text-yellow-100, html.light .text-yellow-200, html.light .text-yellow-300, html.light .text-yellow-400, html.light .text-yellow-500 { color: #854d0e; }
+html.light .text-orange-100, html.light .text-orange-200, html.light .text-orange-300, html.light .text-orange-400, html.light .text-orange-500 { color: #9a3412; }
+html.light .text-green-100, html.light .text-green-200, html.light .text-green-300, html.light .text-green-400, html.light .text-green-500 { color: #166534; }
+html.light .text-emerald-100, html.light .text-emerald-200, html.light .text-emerald-300, html.light .text-emerald-400, html.light .text-emerald-500 { color: #065f46; }
+html.light .text-lime-100, html.light .text-lime-200, html.light .text-lime-300, html.light .text-lime-400, html.light .text-lime-500 { color: #3f6212; }
+html.light .text-red-100, html.light .text-red-200, html.light .text-red-300, html.light .text-red-400, html.light .text-red-500 { color: #b91c1c; }
+html.light .text-rose-100, html.light .text-rose-200, html.light .text-rose-300, html.light .text-rose-400, html.light .text-rose-500 { color: #9f1239; }
+html.light .text-pink-100, html.light .text-pink-200, html.light .text-pink-300, html.light .text-pink-400, html.light .text-pink-500 { color: #9d174d; }
+html.light .text-blue-100, html.light .text-blue-200, html.light .text-blue-300, html.light .text-blue-400, html.light .text-blue-500 { color: #1d4ed8; }
+html.light .text-sky-100, html.light .text-sky-200, html.light .text-sky-300, html.light .text-sky-400, html.light .text-sky-500 { color: #075985; }
+html.light .text-cyan-100, html.light .text-cyan-200, html.light .text-cyan-300, html.light .text-cyan-400, html.light .text-cyan-500 { color: #155e75; }
+html.light .text-teal-100, html.light .text-teal-200, html.light .text-teal-300, html.light .text-teal-400, html.light .text-teal-500 { color: #115e59; }
+html.light .text-purple-100, html.light .text-purple-200, html.light .text-purple-300, html.light .text-purple-400, html.light .text-purple-500 { color: #6b21a8; }
+html.light .text-violet-100, html.light .text-violet-200, html.light .text-violet-300, html.light .text-violet-400, html.light .text-violet-500 { color: #5b21b6; }
+html.light .text-indigo-100, html.light .text-indigo-200, html.light .text-indigo-300, html.light .text-indigo-400, html.light .text-indigo-500 { color: #3730a3; }
+html.light .text-fuchsia-100, html.light .text-fuchsia-200, html.light .text-fuchsia-300, html.light .text-fuchsia-400, html.light .text-fuchsia-500 { color: #86198f; }
+
+/* Dark hue fills (-800/-900/-950) used as badge or card grounds become a light tint on paper. */
+html.light [class*="bg-amber-800"], html.light [class*="bg-amber-900"], html.light [class*="bg-amber-950"] { background-color: rgb(245 158 11 / 0.12); }
+html.light [class*="bg-yellow-800"], html.light [class*="bg-yellow-900"], html.light [class*="bg-yellow-950"] { background-color: rgb(234 179 8 / 0.12); }
+html.light [class*="bg-orange-800"], html.light [class*="bg-orange-900"], html.light [class*="bg-orange-950"] { background-color: rgb(249 115 22 / 0.12); }
+html.light [class*="bg-green-800"], html.light [class*="bg-green-900"], html.light [class*="bg-green-950"] { background-color: rgb(34 197 94 / 0.12); }
+html.light [class*="bg-emerald-800"], html.light [class*="bg-emerald-900"], html.light [class*="bg-emerald-950"] { background-color: rgb(16 185 129 / 0.12); }
+html.light [class*="bg-lime-800"], html.light [class*="bg-lime-900"], html.light [class*="bg-lime-950"] { background-color: rgb(132 204 22 / 0.12); }
+html.light [class*="bg-red-800"], html.light [class*="bg-red-900"], html.light [class*="bg-red-950"] { background-color: rgb(239 68 68 / 0.12); }
+html.light [class*="bg-rose-800"], html.light [class*="bg-rose-900"], html.light [class*="bg-rose-950"] { background-color: rgb(244 63 94 / 0.12); }
+html.light [class*="bg-pink-800"], html.light [class*="bg-pink-900"], html.light [class*="bg-pink-950"] { background-color: rgb(236 72 153 / 0.12); }
+html.light [class*="bg-blue-800"], html.light [class*="bg-blue-900"], html.light [class*="bg-blue-950"] { background-color: rgb(59 130 246 / 0.12); }
+html.light [class*="bg-sky-800"], html.light [class*="bg-sky-900"], html.light [class*="bg-sky-950"] { background-color: rgb(14 165 233 / 0.12); }
+html.light [class*="bg-cyan-800"], html.light [class*="bg-cyan-900"], html.light [class*="bg-cyan-950"] { background-color: rgb(6 182 212 / 0.12); }
+html.light [class*="bg-teal-800"], html.light [class*="bg-teal-900"], html.light [class*="bg-teal-950"] { background-color: rgb(20 184 166 / 0.12); }
+html.light [class*="bg-purple-800"], html.light [class*="bg-purple-900"], html.light [class*="bg-purple-950"] { background-color: rgb(168 85 247 / 0.12); }
+html.light [class*="bg-violet-800"], html.light [class*="bg-violet-900"], html.light [class*="bg-violet-950"] { background-color: rgb(139 92 246 / 0.12); }
+html.light [class*="bg-indigo-800"], html.light [class*="bg-indigo-900"], html.light [class*="bg-indigo-950"] { background-color: rgb(99 102 241 / 0.12); }
+html.light [class*="bg-fuchsia-800"], html.light [class*="bg-fuchsia-900"], html.light [class*="bg-fuchsia-950"] { background-color: rgb(217 70 239 / 0.12); }
+
+/* Dark veils used as panel surfaces become light veils on paper; scrims (/50+) stay dark. */
+html.light .bg-black\/20, html.light .bg-black\/30, html.light .bg-black\/40 { background-color: rgb(var(--ink) / 0.04); }
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: Inter, "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   transition: background 0.2s, color 0.2s;
+}
+
+::selection {
+  background: rgb(var(--primary) / 0.35);
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--primary));
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 .glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px) saturate(160%);
   border: 1px solid var(--glass-border);
   transition: background 0.2s, border-color 0.2s;
 }
 
 .glass-strong {
-  background: rgba(22, 33, 62, 0.85);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(0, 212, 170, 0.12);
-}
-
-html.light .glass-strong {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 212, 170, 0.2);
+  background: var(--card);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--glass-border);
 }
 
 .glow {
-  box-shadow: 0 0 20px rgba(0, 212, 170, 0.15);
+  box-shadow: 0 0 26px rgb(var(--primary) / 0.2);
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -76,6 +193,234 @@ html.light .glass-strong {
 .scrollbar-thin::-webkit-scrollbar-thumb {
   background: var(--scrollbar);
   border-radius: 2px;
+}
+
+/* ── Application shell ─────────────────────────────────────────────────── */
+
+.aeon-backdrop {
+  background:
+    radial-gradient(900px 480px at 12% -8%, var(--aurora-a), transparent 70%),
+    radial-gradient(760px 420px at 96% 4%, var(--aurora-b), transparent 70%),
+    var(--bg);
+}
+
+.aeon-mark {
+  background: linear-gradient(135deg, #a78bfa, #fb7185);
+}
+
+/* Filled accent control: darker stops so white text and icons keep 4.5:1. */
+.btn-accent {
+  background: linear-gradient(135deg, #7c3aed, #db2777);
+  color: #ffffff;
+}
+
+.aeon-gradient-text {
+  background: linear-gradient(120deg, rgb(var(--ink)) 20%, #a78bfa 62%, #fb7185);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.shell-rail {
+  background: rgb(var(--gray-950) / 0.72);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.shell-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 0.625rem;
+  padding: 0.4375rem 0.625rem;
+  font-size: 0.8125rem;
+  color: rgb(var(--gray-400));
+  transition: background 0.15s, color 0.15s;
+}
+
+.shell-item:hover {
+  background: var(--bg-subtle);
+  color: rgb(var(--gray-100));
+}
+
+.shell-item[aria-current="page"] {
+  background: rgb(var(--primary) / 0.14);
+  color: rgb(var(--ink));
+  font-weight: 550;
+}
+
+.shell-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -0.375rem;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #a78bfa, #fb7185);
+}
+
+.tool-button {
+  display: inline-flex;
+  height: 2rem;
+  min-width: 2rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-subtle);
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  color: rgb(var(--gray-400));
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.tool-button:hover {
+  background: var(--bg-subtle);
+  color: rgb(var(--gray-100));
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.popover {
+  background: var(--card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.875rem;
+  box-shadow: var(--shadow);
+}
+
+/* ── Answers ───────────────────────────────────────────────────────────── */
+
+.aeon-prose {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--text-onglass);
+  overflow-wrap: anywhere;
+}
+
+.aeon-prose > * + * {
+  margin-top: 0.6rem;
+}
+
+.aeon-prose h1,
+.aeon-prose h2,
+.aeon-prose h3 {
+  color: rgb(var(--ink));
+  font-weight: 620;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+}
+
+.aeon-prose h1 {
+  font-size: 1.1rem;
+}
+
+.aeon-prose h2 {
+  font-size: 0.975rem;
+  margin-top: 1.1rem;
+}
+
+.aeon-prose h3 {
+  font-size: 0.9rem;
+}
+
+.aeon-prose ul,
+.aeon-prose ol {
+  padding-left: 1.15rem;
+}
+
+.aeon-prose ul {
+  list-style: disc;
+}
+
+.aeon-prose ol {
+  list-style: decimal;
+}
+
+.aeon-prose li + li {
+  margin-top: 0.15rem;
+}
+
+.aeon-prose li::marker {
+  color: rgb(var(--primary));
+}
+
+.aeon-prose strong {
+  color: rgb(var(--ink));
+  font-weight: 600;
+}
+
+.aeon-prose code {
+  font-family: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+  font-size: 0.82em;
+  padding: 0.1em 0.35em;
+  border-radius: 0.3rem;
+  background: var(--bg-subtle);
+}
+
+.aeon-prose pre {
+  overflow-x: auto;
+  padding: 0.75rem;
+  border-radius: 0.625rem;
+  background: rgb(var(--gray-950));
+  border: 1px solid var(--border-subtle);
+}
+
+.aeon-prose pre code {
+  padding: 0;
+  background: none;
+}
+
+.aeon-prose a {
+  color: rgb(var(--primary));
+  text-decoration: underline;
+}
+
+.apple-card {
+  background: var(--card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+}
+
+.apple-card-2 {
+  background: rgb(var(--gray-800));
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.apple-muted {
+  color: var(--text-secondary);
+}
+
+.apple-link {
+  color: rgb(var(--primary));
+  text-decoration: none;
+}
+
+.apple-link:hover {
+  text-decoration: underline;
+}
+
+.apple-radius {
+  border-radius: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @keyframes fadeIn {
@@ -147,7 +492,7 @@ html.light .glass-strong {
 
 .grid-bg {
   background-image:
-    radial-gradient(circle, rgba(0, 212, 170, 0.08) 1px, transparent 1px);
+    radial-gradient(circle, rgb(var(--ink) / 0.06) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -157,7 +502,7 @@ html.light .glass-strong {
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(0, 212, 170, 0.15), transparent);
+  background: linear-gradient(90deg, transparent, rgb(var(--ink) / 0.14), transparent);
   animation: scanLine 4s linear infinite;
   pointer-events: none;
 }
@@ -188,7 +533,7 @@ html.light .glass-strong {
   position: absolute;
   width: 12px;
   height: 12px;
-  border-color: rgba(0, 212, 170, 0.3);
+  border-color: rgb(var(--ink) / 0.26);
   border-style: solid;
   pointer-events: none;
   transition: border-color 0.3s;
@@ -208,7 +553,7 @@ html.light .glass-strong {
 
 .corner-brackets:hover::before,
 .corner-brackets:hover::after {
-  border-color: rgba(0, 212, 170, 0.6);
+  border-color: rgb(var(--primary) / 0.6);
 }
 
 .sector-scan {
@@ -223,8 +568,52 @@ html.light .glass-strong {
   left: 50%;
   width: 200%;
   height: 200%;
-  background: conic-gradient(from 0deg, transparent 0deg, rgba(0, 212, 170, 0.03) 10deg, transparent 20deg);
+  background: conic-gradient(from 0deg, transparent 0deg, rgb(var(--ink) / 0.03) 10deg, transparent 20deg);
   animation: ringRotate 6s linear infinite;
   transform-origin: center;
   pointer-events: none;
+}
+
+/* ── Section tabs (one style for every dashboard's sub-navigation) ─────── */
+
+.tab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2rem;
+  padding: 0 0.875rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  font-size: 0.8125rem;
+  color: rgb(var(--gray-300));
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.tab-pill:hover {
+  color: rgb(var(--ink));
+  border-color: rgb(var(--gray-700));
+}
+
+.tab-pill.is-active {
+  background: rgb(var(--primary) / 0.16);
+  border-color: rgb(var(--primary) / 0.4);
+  color: rgb(var(--ink));
+  font-weight: 550;
+}
+
+/* ── Chart text ─────────────────────────────────────────────────────────
+   Recharts ticks and hand-written SVG labels carry fixed hex greys at 7-9px.
+   A CSS fill beats the presentation attribute, so they follow the theme here. */
+.recharts-cartesian-axis-tick-value,
+.recharts-polar-radius-axis-tick-value,
+.recharts-polar-angle-axis-tick-value,
+.recharts-legend-item-text {
+  fill: rgb(var(--gray-400));
+  font-size: 10px;
+}
+
+svg text[fill="#6b7280"], svg text[fill="#9ca3af"], svg text[fill="#4b5563"] {
+  fill: rgb(var(--gray-400));
 }

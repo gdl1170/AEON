@@ -5,11 +5,16 @@ import logging
 import time
 from typing import Any, Optional
 
-from core.dcf.accf.config import ACCFConfig
 from core.dcf.accf.cognitive_event_bus import ACCFEventBus
+from core.dcf.accf.config import ACCFConfig
 from core.dcf.accf.models import (
-    Discovery, EventPriority, EventStatus, LearningEvent,
-    NarrativeEvent, TellingEvent, TellingEventType, TellingState,
+    Discovery,
+    EventPriority,
+    LearningEvent,
+    NarrativeEvent,
+    TellingEvent,
+    TellingEventType,
+    TellingState,
 )
 from core.dcf.accf.narrative_generator import NarrativeGenerator
 
@@ -134,12 +139,14 @@ class TellingEngine:
 
     def add_learning(self, concept: str, description: str = "",
                      accuracy_before: float = 0.0,
-                     accuracy_after: float = 0.0) -> LearningEvent:
+                     accuracy_after: float = 0.0,
+                     module: str = "") -> LearningEvent:
         event = LearningEvent(
             concept=concept,
             description=description,
             accuracy_before=accuracy_before,
             accuracy_after=accuracy_after,
+            module=module,
         )
         self._learnings.append(event)
         return event

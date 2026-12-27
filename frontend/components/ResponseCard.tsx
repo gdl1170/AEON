@@ -48,6 +48,8 @@ const PATH_LABELS: Record<string, string> = {
   "file+memory": "File + Memoria",
   all: "Tutte le fonti",
   neural_only: "Solo rete neurale",
+  knowledge_graph: "Knowledge Graph",
+  conversational_turn: "Turno di conversazione",
 };
 
 const VERDICT_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
@@ -94,33 +96,33 @@ export default function ResponseCard({
             <div className="w-1.5 h-1.5 rounded-full bg-primary" />
           </div>
         </div>
-        <span className="text-[10px] text-primary/60 font-mono">AEON</span>
+        <span className="text-2xs text-primary/60 font-mono">AEON</span>
         {learningEvent && (
-          <span className="text-[10px] text-secondary animate-pulse font-mono flex items-center gap-0.5">
+          <span className="text-2xs text-secondary animate-pulse font-mono flex items-center gap-0.5">
             <span className="inline-block w-1 h-1 bg-secondary rounded-full" />
             LEARNING
           </span>
         )}
         {verdictCfg && (
-          <span className={`text-[10px] font-mono ${verdictCfg.color}`}>
+          <span className={`text-2xs font-mono ${verdictCfg.color}`}>
             {verdictCfg.icon} {verdictCfg.label}
           </span>
         )}
         <ConfidenceBadge confidence={confidence} />
         {numNeuronsActivated != null && numNeuronsActivated > 0 && (
-          <span className="text-[9px] text-purple-400/60 font-mono" title="Neuroni attivati">
+          <span className="text-2xs text-purple-400 font-mono" title="Neuroni attivati">
             ⚡{numNeuronsActivated}
           </span>
         )}
         {structuredAnswer?.processing_path && (
-          <span className="text-[9px] text-gray-600 font-mono ml-auto">
+          <span className="text-2xs text-gray-600 font-mono ml-auto">
             {PATH_LABELS[structuredAnswer.processing_path] || structuredAnswer.processing_path}
           </span>
         )}
         <button
           onClick={copyAnswer}
           title="Copia la risposta"
-          className={`ml-2 px-2 py-0.5 rounded text-[10px] font-mono border transition-colors ${
+          className={`ml-2 px-2 py-0.5 rounded text-2xs font-mono border transition-colors ${
             copied
               ? "bg-green-500/20 text-green-400 border-green-500/40"
               : "text-gray-500 border-white/10 hover:text-gray-300 hover:border-white/25"
@@ -169,12 +171,12 @@ export default function ResponseCard({
               if (isBlock) {
                 return (
                   <pre className="bg-dark-light rounded-lg p-3 my-2 overflow-x-auto border border-white/5">
-                    <code className="text-[12px] font-mono text-gray-300">{children}</code>
+                    <code className="text-xs font-mono text-gray-300">{children}</code>
                   </pre>
                 );
               }
               return (
-                <code className="bg-dark-light px-1.5 py-0.5 rounded text-[12px] font-mono text-primary/80 border border-white/5">
+                <code className="bg-dark-light px-1.5 py-0.5 rounded text-xs font-mono text-primary/80 border border-white/5">
                   {children}
                 </code>
               );
@@ -214,19 +216,19 @@ export default function ResponseCard({
               }}
             />
           </div>
-          <span className="text-[10px] font-mono text-gray-500 min-w-[3rem] text-right">
+          <span className="text-2xs font-mono text-gray-500 min-w-[3rem] text-right">
             {(confidence * 100).toFixed(0)}%
           </span>
         </div>
         <div className="flex flex-wrap gap-x-3 gap-y-1">
-          <span className="text-[10px] font-mono text-primary">
+          <span className="text-2xs font-mono text-primary">
             signal: <span className="text-gray-300">{(confidence * 100).toFixed(0)}%</span>
           </span>
-          <span className="text-[10px] font-mono text-purple-400">
+          <span className="text-2xs font-mono text-purple-400">
             explore: <span className="text-gray-300">{((1 - (doubt ?? 0)) * 100).toFixed(0)}%</span>
           </span>
           {numNeuronsActivated != null && numNeuronsActivated > 0 && (
-            <span className="text-[10px] font-mono text-purple-400">
+            <span className="text-2xs font-mono text-purple-400">
               neurons: <span className="text-gray-300">{numNeuronsActivated}</span>
             </span>
           )}

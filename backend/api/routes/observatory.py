@@ -2,67 +2,86 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel
 
 from api.routes._shared import (
-    _sm, engine, memory, learning, ontology, knowledge_graph,
-    reasoning_engine, attention, simulation_engine,
-    meta_cognition, value_system, goal_generator, decision_engine,
-    creative_synthesis, social_cognition, narrative_identity,
-    cognitive_economy, global_workspace, observatory,
-    cre, orchestrator_v2,
-    meta, evaluator, budget, identity, state,
-    reasoning, simulation, autonomy, exploration, progression,
-    self_model, goal_manager, world_model, curiosity_engine, motivation,
-    reflection, knowledge_validation, time_engine, experience_engine,
-    stability_engine, maturity_engine, truth_engine, coherence_engine,
-    runtime, scheduler, message_bus, thought_engine,
-    semantic_graph, language_cognition, language_generator, language_learning,
-    internal_language, concept_formation, concept_space,
-    internal_representation, multilingual_mapper, semantic_language_engine,
-    language_acquisition, grammar_engine, language_state,
-    language_evolution_state, reality_alignment, concept_emergence,
-    dynamic_concept_space, meta_learning, evolution_controller,
-    knowledge_generation, user_model, user_interface, explanation_engine,
-    neural_specialization, neural_plasticity, neural_population,
-    concept_space_engine, language_evolution, self_organization,
-    collective_intelligence, cognitive_state, validation,
-    kacf_engine, kacf_orchestrator, acef_engine, cmc, fabric,
-    fabric_runtime, services, cognitive_cycle,
+    _sm,
+    cognitive_cycle,
+    observatory,
+    services,
 )
 
 log = logging.getLogger("aeon")
 router = APIRouter()
+
+# Component names the observatory model reads (compute_cei / compute_health).
+# They live as attributes on AEONState, not all under ``state.modules``.
+_OBSERVATORY_COMPONENTS = (
+    "knowledge_graph",
+    "ontology",
+    "evolutionary_memory",
+    "reasoning_engine",
+    "goal_generator",
+    "narrative_identity",
+    "procedural_memory",
+    "attention",
+)
 
 
 class ProvenanceQuery(BaseModel):
     query: str
 
 
+def _component_state(name: str, mod):
+    if mod is None:
+        return None
+    if name == "evolutionary_memory" and not hasattr(mod, "get_state"):
+        try:
+            consolidated = len(mod.consolidated.items)
+            ephemeral = len(mod.ephemeral.items)
+        except Exception:
+            return None
+        return {
+            "total_items": consolidated + ephemeral,
+            "consolidated": consolidated,
+            "ephemeral": ephemeral,
+        }
+    if not hasattr(mod, "get_state"):
+        return None
+    try:
+        state = mod.get_state()
+    except Exception:
+        log.debug("observatory: get_state failed for %s", name, exc_info=True)
+        return None
+    return state if isinstance(state, dict) else None
+
+
+def _collect_component_states(state) -> dict:
+    """States for module snapshots plus the observatory contract components."""
+    components = {}
+    for mod_name, mod in (getattr(state, "modules", None) or {}).items():
+        st = _component_state(mod_name, mod)
+        if st is not None:
+            components[mod_name] = st
+    for name in _OBSERVATORY_COMPONENTS:
+        st = _component_state(name, getattr(state, name, None))
+        if st is not None:
+            components[name] = st
+    return components
+
+
 @router.get("/observatory/state")
 async def observatory_state():
-    module_states = {}
-    for mod_name, mod in _sm.modules.items():
-        if hasattr(mod, "get_state"):
-            try:
-                module_states[mod_name] = mod.get_state()
-            except Exception:
-                module_states[mod_name] = {}
+    module_states = _collect_component_states(_sm)
     return observatory.get_comprehensive_state({"components": module_states})
 
 
 @router.get("/observatory/cei")
 async def observatory_cei():
-    module_states = {}
-    for mod_name, mod in _sm.modules.items():
-        if hasattr(mod, "get_state"):
-            try:
-                module_states[mod_name] = mod.get_state()
-            except Exception:
-                module_states[mod_name] = {}
+    module_states = _collect_component_states(_sm)
     return observatory.compute_cei({"components": module_states})
 
 
@@ -84,13 +103,7 @@ async def observatory_component_events(component: str, limit: int = Query(defaul
 
 @router.get("/observatory/health")
 async def observatory_health():
-    module_states = {}
-    for mod_name, mod in _sm.modules.items():
-        if hasattr(mod, "get_state"):
-            try:
-                module_states[mod_name] = mod.get_state()
-            except Exception:
-                module_states[mod_name] = {}
+    module_states = _collect_component_states(_sm)
     health = observatory.compute_health({"components": module_states})
     suggestions = observatory.get_optimization_suggestions(health)
     return {
@@ -160,13 +173,7 @@ async def observatory_snapshots():
 
 @router.post("/observatory/snapshot")
 async def observatory_record_snapshot(label: str = Query(...)):
-    module_states = {}
-    for mod_name, mod in _sm.modules.items():
-        if hasattr(mod, "get_state"):
-            try:
-                module_states[mod_name] = mod.get_state()
-            except Exception:
-                module_states[mod_name] = {}
+    module_states = _collect_component_states(_sm)
     sid = observatory.record_snapshot(label, module_states)
     return {"snapshot_id": sid}
 

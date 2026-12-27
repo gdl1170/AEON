@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 from collections import defaultdict
@@ -8,9 +9,12 @@ from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 
+from core.cognitive.abstention import prefer_nominal_topic
 from core.cognitive_memory_router import CognitiveMemoryRouter
 from core.cognitive_time_relations import CognitiveTimeRelations
+from core.error_handling import log_silent_error
 from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
+from core.memory_maturation import MemoryMaturation, MemoryMaturationLedger
 from core.experience_engine import ExperienceEngine
 from core.knowledge_validation import KnowledgeValidationEngine
 from core.memory_consolidation_router import MemoryConsolidationRouter
@@ -91,6 +95,12 @@ class CognitiveMemoryController:
         # KnowledgeState). Mai lanci, mai perdita, mai cancellazione. ──
         self._memory_promotion_router = memory_promotion_router or MemoryConsolidationRouter()
         self._promotion_evidence: Dict[str, Any] = {}
+
+        # ── F5: observable memory maturation (read-only on KG / candidates /
+        # KnowledgeState / evolution). Memory maturation ≠ knowledge creation. ──
+        self._maturation = MemoryMaturation(
+            ledger=MemoryMaturationLedger(),
+        )
 
     def set_promotion_evidence(self, **evidence: Any) -> None:
         """Additive hook: fornisce la catena verificata (candidate_id,
@@ -233,8 +243,8 @@ class CognitiveMemoryController:
                             else KnowledgeStatus.UNCERTAIN.value
                         ),
                     })
-        except Exception:
-            pass
+        except Exception as e:
+            log_silent_error("cognitive_memory_controller.retrieval", "memory", exc=e)
 
         results.sort(key=lambda r: r["relevance"] * r["confidence"], reverse=True)
         top = results[:top_k]
@@ -367,11 +377,18 @@ class CognitiveMemoryController:
                 )
                 if self._memory_promotion_router.is_enabled() and not promo.allowed:
                     entry.metadata["promotion_blocked"] = promo.block_reason
-            except Exception:
-                pass
+            except Exception as e:
+                log_silent_error("cognitive_memory_controller.consolidation", "memory", exc=e)
 
         self._emit("MemoryUpdated", {"entry_id": eid, "type": memory_type.value})
         self._record_operation("store", eid, {"type": memory_type.value, "confidence": confidence})
+        # F5: observable maturation — a stored item becomes ACTIVE.
+        self._maturation.note(
+            entry, trigger="creation",
+            provenance=getattr(provenance, "source_id", "") or "",
+            metadata={"store": memory_type.value},
+        )
+        self._mark_dirty()
         return entry
 
     def _update_counts(self) -> None:
@@ -534,16 +551,12 @@ class CognitiveMemoryController:
         return result
 
     def _identify_missing_concepts(self, query_text: str) -> List[str]:
-        missing = []
         try:
-            entities = self._ontology.extract_entities(query_text)
-            for ent in entities:
-                name = getattr(ent, "name", ent) if isinstance(ent, (str,)) else getattr(ent, "name", str(ent))
-                if isinstance(name, str) and not self._ontology.find_node(name):
-                    missing.append(name)
-        except Exception:
-            pass
-        return missing[:5]
+            topics = prefer_nominal_topic([], re.findall(r"\w+", query_text), query_text)
+            return [t for t in topics if not self._ontology.find_node(t)]
+        except Exception as e:
+            log_silent_error("cognitive_memory_controller.entity_extraction", "memory", exc=e)
+        return []
 
     def _has_obsolete_knowledge(self, query_text: str) -> bool:
         for entry in list(self._semantic_store.values()) + list(self._episodic_store.values()):
@@ -840,6 +853,13 @@ class CognitiveMemoryController:
         })
         if len(self._reactivation_events) > 200:
             self._reactivation_events = self._reactivation_events[-100:]
+        # F5: observable maturation — the state gradient is recorded.
+        self._maturation.note(
+            entry, trigger="decay",
+            provenance=getattr(getattr(entry, "source", None), "source_id", "") or "",
+            metadata={"from_activation": previous.value, "to_activation": target.value},
+        )
+        self._mark_dirty()
 
     def reactivate(self, entry_id: str, reason: str = "new_information") -> bool:
         """Section 13: a latent/inactive memory can be reactivated when a
@@ -887,6 +907,13 @@ class CognitiveMemoryController:
             if len(self._reactivation_events) > 200:
                 self._reactivation_events = self._reactivation_events[-100:]
             self._emit("MemoryActivated", {"entry_id": entry.entry_id[:12], "reactivated": was_latent})
+            # F5: observable maturation — reactivation reinforces the item.
+            self._maturation.note(
+                entry, trigger="reactivation",
+                provenance=getattr(getattr(entry, "source", None), "source_id", "") or "",
+                metadata={"reason": reason},
+            )
+            self._mark_dirty()
             return True
         return False
 
@@ -917,6 +944,83 @@ class CognitiveMemoryController:
         counts["forgotten"] = counts.get("latent", 0) + counts.get("inactive", 0)
         counts["reactivations"] = self.metrics.reactivation_count
         return counts
+
+    # ── F5: observable memory maturation ──────────────────────────────────
+    def maturation_ledger(self) -> List[Dict]:
+        """Append-only ledger of memory maturation transitions."""
+        return self._maturation.ledger.history()
+
+    def maturation_state(self, entry_id: str) -> Dict:
+        """Observable maturation state of a single memory entry (read-only)."""
+        entry = None
+        for store in [self._semantic_store, self._episodic_store, self._concept_store]:
+            entry = store.get(entry_id)
+            if entry is None and len(entry_id) <= 12:
+                for eid, e in store.items():
+                    if eid.startswith(entry_id):
+                        entry = e
+                        break
+            if entry is not None:
+                break
+        if entry is None:
+            return {"found": False, "entry_id": entry_id}
+        from core.memory_maturation import maturation_state_of
+        return {
+            "found": True,
+            "entry_id": entry.entry_id,
+            "maturation_state": maturation_state_of(entry).value,
+            "activation_state": entry.activation_state.value,
+            "access_count": entry.access_count,
+            "reactivation_count": entry.reactivation_count,
+            "archived": entry.archived,
+            "history": [r for r in self._maturation.ledger.history(entry.entry_id)],
+        }
+
+    def maturation_summary(self) -> Dict:
+        """Riepilogo osservabile dello stato di maturazione di tutti gli item."""
+        from core.memory_maturation import maturation_state_of
+        entries = []
+        for store in [self._semantic_store, self._episodic_store, self._concept_store]:
+            entries.extend(store.values())
+        counts = {}
+        for e in entries:
+            s = maturation_state_of(e).value
+            counts[s] = counts.get(s, 0) + 1
+        return {
+            "by_maturation_state": counts,
+            "total": len(entries),
+            "ledger_records": self._maturation.ledger.count(),
+            "continuity": self._maturation.ledger.continuity(),
+        }
+
+    def archive_entry(self, entry_id: str, reason: str = "manual") -> bool:
+        """F5: non-destructive archival. The item keeps its provenance,
+        lineage and history; it is marked ARCHIVED, never deleted, and never
+        promoted. This touches memory only (INV-F5-01)."""
+        if not entry_id:
+            return False
+        entry = None
+        for store in [self._semantic_store, self._episodic_store, self._concept_store]:
+            entry = store.get(entry_id)
+            if entry is None and len(entry_id) <= 12:
+                for eid, e in store.items():
+                    if eid.startswith(entry_id):
+                        entry = e
+                        break
+            if entry is not None:
+                break
+        if entry is None:
+            return False
+        if not entry.archived:
+            entry.archived = True
+            entry.archived_at = time.time()
+            self._maturation.note(
+                entry, trigger="archival",
+                provenance=getattr(getattr(entry, "source", None), "source_id", "") or "",
+                metadata={"reason": reason},
+            )
+        self._mark_dirty()
+        return True
 
     def _concept_of(self, entry: MemoryEntry) -> str:
         words = [
@@ -980,6 +1084,21 @@ class CognitiveMemoryController:
         })
         if len(self._operation_log) > 1000:
             self._operation_log = self._operation_log[-500:]
+
+    @staticmethod
+    def _mark_dirty() -> None:
+        """F5: ensure the CMC module (with its maturation ledger) is persisted
+        after a memory mutation. Uses the same pattern as the KAE."""
+        try:
+            from core.persistence import mark_dirty
+            mark_dirty("cmc")
+        except Exception as exc:
+            log_silent_error("cognitive_memory_controller._mark_dirty", "memory", exc=exc)
+        try:
+            from core.state_manager import get_state
+            get_state().mark_module_dirty("cmc")
+        except Exception as exc:
+            log_silent_error("cognitive_memory_controller._mark_dirty.sm", "memory", exc=exc)
 
     # ═══════════════════════════════════════════════════
     #  UPDATE
@@ -1069,6 +1188,8 @@ class CognitiveMemoryController:
                 "decayed_to_latent": e.decayed_to_latent,
                 "origin_question": e.origin_question,
                 "contexts": list(e.contexts),
+                "archived": e.archived,
+                "archived_at": e.archived_at,
             }
 
         def _prov_to_dict(p: SourceProvenance) -> Dict:
@@ -1093,6 +1214,7 @@ class CognitiveMemoryController:
                 for c in self._conflicts
             ],
             "metrics": self.metrics.to_dict(),
+            "maturation": self._maturation.ledger.to_dict(),
         }
 
     def restore(self, data: Dict) -> None:
@@ -1136,6 +1258,8 @@ class CognitiveMemoryController:
                 decayed_to_latent=d.get("decayed_to_latent", False),
                 origin_question=d.get("origin_question", ""),
                 contexts=list(d.get("contexts", [])),
+                archived=bool(d.get("archived", False)),
+                archived_at=d.get("archived_at"),
             )
 
         for store_name, store_dict in [
@@ -1182,5 +1306,7 @@ class CognitiveMemoryController:
             cr.resolved_at = cd.get("resolved_at")
             cr.preferred_entry = cd.get("preferred_entry")
             self._conflicts.append(cr)
+
+        self._maturation.ledger.restore(data.get("maturation"))
 
         self._update_counts()

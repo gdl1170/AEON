@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
-import traceback
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
 from core.cognitive_transparency import CognitiveTransparency, TransparencyReport
+from core.error_handling import log_silent_error
 from core.experience_object import (
     EpistemicMetadata,
     EpistemicStatus,
@@ -15,9 +16,22 @@ from core.experience_object import (
     InteractionMode,
     SourceType,
 )
+from core.pipeline.request_context import current_request_context
 from core.user_model import InteractionRecord, UserState
 
 log = logging.getLogger("aeon.orchestrator")
+
+_WHAT_IF = re.compile(
+    r"\b(cosa|che)\s+(succede|succederebbe|accade|accadrebbe)\s+se\b"
+    r"|^\s*e\s+se\b|\bsupponiamo\s+che\b|\bipotizziamo\s+che\b"
+    r"|\bwhat\s+if\b|\bwhat\s+would\s+happen\s+if\b",
+    re.IGNORECASE,
+)
+_WHAT_IF_CLAUSE = re.compile(r"\b(?:se|if|che)\b(.*)$", re.IGNORECASE)
+
+
+def is_what_if(text: str) -> bool:
+    return bool(_WHAT_IF.search(text or ""))
 
 
 class InteractionOrchestrator:
@@ -27,6 +41,11 @@ class InteractionOrchestrator:
         self._history: List[ExperienceObject] = []
         self._max_history = 500
         self._bootstrap_done = False
+        self._stores: Optional[Callable[[], Dict[str, Any]]] = None
+
+    def bind_stores(self, stores: Callable[[], Dict[str, Any]]) -> None:
+        """Late-bound access to stores built after this object (and rebuilt on reset)."""
+        self._stores = stores
 
     def bootstrap(self, engine=None, memory=None, ontology=None) -> None:
         if self._bootstrap_done:
@@ -77,7 +96,7 @@ class InteractionOrchestrator:
                 clean = w.strip(".,!?;:()[]{}'\"")
                 if clean and clean not in ("Il", "La", "Le", "Gli", "Un", "Una", "Lo", "L"):
                     entities.append(clean)
-        return list(set(entities))
+        return list(dict.fromkeys(entities))
 
     def _detect_mode(self, text: str, source_type: SourceType) -> InteractionMode:
         if source_type in (SourceType.FILE, SourceType.WEB_PAGE):
@@ -96,11 +115,39 @@ class InteractionOrchestrator:
                 return mode
         return InteractionMode.ANALYSIS
 
-    def _compute_novelty(self, embedding: np.ndarray, memory_retriever: Optional[Callable]) -> float:
+    def _retrieve(self, memory, embedding, top_k: int, caller: str) -> List[Any]:
+        """Retrieve, reusing an identical ask already paid for in this request.
+
+        The orchestrator and the router ask the same memory for the same
+        embedding; before this helper each paid separately. The key is the
+        embedding + top_k + the store's membership signature, so nothing is
+        reused when the semantics differ.
+        """
+        if memory is None:
+            return []
+        ctx = current_request_context()
+        if ctx is None:
+            return list(memory.retrieve(embedding, top_k=top_k))
+        return list(ctx.retrieve(
+            caller, embedding, top_k,
+            lambda: memory.retrieve(embedding, top_k=top_k),
+            store=memory,
+        ))
+
+    def _compute_novelty(self, embedding: np.ndarray, memory_retriever: Optional[Callable],
+                         store: Any = None) -> float:
         if memory_retriever is None:
             return 1.0
         try:
-            items = memory_retriever(embedding, top_k=3)
+            ctx = current_request_context()
+            if ctx is not None and store is not None:
+                items = ctx.retrieve(
+                    "interaction_orchestrator.novelty", embedding, 3,
+                    lambda: memory_retriever(embedding, top_k=3),
+                    store=store,
+                )
+            else:
+                items = memory_retriever(embedding, top_k=3)
             if not items:
                 return 1.0
             max_sim = max(
@@ -172,7 +219,7 @@ class InteractionOrchestrator:
     ) -> Tuple[Dict[str, Any], TransparencyReport]:
         start_time = time.time()
 
-        novelty = self._compute_novelty(exp.embedding, getattr(memory, 'retrieve', None))
+        novelty = self._compute_novelty(exp.embedding, getattr(memory, 'retrieve', None), store=memory)
         exp.novelty_score = novelty
 
         if user_model and exp.raw_input:
@@ -186,7 +233,9 @@ class InteractionOrchestrator:
             try:
                 premises = []
                 if memory:
-                    premises = [m.content for m in memory.retrieve(exp.embedding, top_k=3) if len(m.content) > 10]
+                    premises = [m.content for m in self._retrieve(
+                        memory, exp.embedding, 3, "interaction_orchestrator.premises"
+                    ) if len(m.content) > 10]
                 if exp.mode == InteractionMode.ANALYSIS:
                     reasoning_output = reasoning.deduce(premises or [exp.raw_input], exp.raw_input)
                 elif exp.mode == InteractionMode.LEARNING:
@@ -194,8 +243,8 @@ class InteractionOrchestrator:
                 else:
                     reasoning_output = reasoning.deduce(premises, exp.raw_input)
                 result["reasoning_output"] = reasoning_output
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("interaction_orchestrator", "internal", exc=exc)
 
         if curiosity_engine and hasattr(curiosity_engine, 'identify_knowledge_gaps'):
             try:
@@ -205,8 +254,8 @@ class InteractionOrchestrator:
                 questions = curiosity_engine.generate_internal_questions(exp.embedding, exp.raw_input, max_questions=2)
                 if questions:
                     result["curiosity_questions"] = [str(q)[:120] for q in questions]
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("interaction_orchestrator", "internal", exc=exc)
 
         if world_model and hasattr(world_model, 'incorporate'):
             try:
@@ -216,8 +265,8 @@ class InteractionOrchestrator:
                     exp.epistemic.confidence,
                 )
                 result["world_updated"] = True
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("interaction_orchestrator", "internal", exc=exc)
 
         if goal_manager and hasattr(goal_manager, 'derive_goals_from_experience'):
             try:
@@ -229,8 +278,8 @@ class InteractionOrchestrator:
                     vocab_size=100,
                 )
                 result["goals_updated"] = True
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("interaction_orchestrator", "internal", exc=exc)
 
         if exploration and hasattr(exploration, 'should_explore'):
             try:
@@ -239,8 +288,11 @@ class InteractionOrchestrator:
                     if eqs:
                         result["exploration_questions"] = eqs
                         exp.knowledge_gaps.extend([str(q)[:80] for q in eqs])
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("interaction_orchestrator", "internal", exc=exc)
+
+        if exp.epistemic.source_type == SourceType.USER_MESSAGE:
+            self._note_question(exp, memory, simulation, meta_cognition, novelty, result)
 
         exp.processed = True
 
@@ -272,6 +324,120 @@ class InteractionOrchestrator:
         result["novelty"] = novelty
 
         return result, report
+
+    def _note_question(self, exp: ExperienceObject, memory, simulation, meta_cognition,
+                       novelty: float, result: Dict[str, Any]) -> None:
+        """What every question leaves behind besides the answer.
+
+        Writes only where no answer reads back: working memory, the simulation
+        history and the monitor. The route already records the episodic event.
+        The formal protocol (P30 ∘ … ∘ P1) runs in the router, where its ethics
+        operator can refuse the answer. Semantic memory is written by the KAE projection when a
+        fact is consolidated and procedural memory by the router once the answer
+        is composed, never here.
+        """
+        stores = self._stores() if self._stores else {}
+        text = exp.raw_input or ""
+        try:
+            cmc = stores.get("cmc")
+            if cmc is not None and text:
+                cmc.working_set(text[:500], context=exp.mode.value, confidence=float(exp.epistemic.reliability))
+        except Exception as exc:
+            log_silent_error("interaction_orchestrator", "question_memory", exc=exc)
+
+        if is_what_if(text):
+            try:
+                result["simulation"] = self._simulate_what_if(text, simulation, stores)
+            except Exception as exc:
+                log_silent_error("interaction_orchestrator", "what_if", exc=exc)
+
+        if meta_cognition is not None:
+            try:
+                self._observe_question(exp, memory, meta_cognition, novelty, result)
+            except Exception as exc:
+                log_silent_error("interaction_orchestrator", "meta_cognition", exc=exc)
+
+    def _simulate_what_if(self, text: str, simulation, stores: Dict[str, Any]) -> Dict[str, Any]:
+        outcome: Dict[str, Any] = {}
+        if simulation is not None and hasattr(simulation, "simulate"):
+            ctx = current_request_context()
+            if ctx is not None:
+                # The router's simulation phase may ask the same engine the
+                # same scenario in this request; reuse instead of repeating.
+                predicted = ctx.simulate(
+                    "interaction_orchestrator.what_if", text, {},
+                    lambda: simulation.simulate(text),
+                    engine=simulation,
+                )
+                outcome["predicted_outcome"] = predicted.predicted_outcome
+            else:
+                outcome["predicted_outcome"] = simulation.simulate(text).predicted_outcome
+        engine = stores.get("simulation_engine")
+        if engine is not None:
+            match = _WHAT_IF_CLAUSE.search(text)
+            clause = match.group(1) if match else text
+            changes = {
+                word: "supposed" for word in
+                (w.strip(".,;:!?'\"()").lower() for w in clause.split())
+                if len(word) > 3
+            }
+            run = engine.simulate_what_if(text, changes, knowledge_graph=stores.get("knowledge_graph"))
+            outcome["what_if_id"] = run.id
+            outcome["steps"] = len(run.steps)
+        return outcome
+
+    def _observe_question(self, exp: ExperienceObject, memory, monitor, novelty: float,
+                          result: Dict[str, Any]) -> None:
+        query = np.asarray(exp.embedding, dtype=float)
+        norm_q = float(np.linalg.norm(query)) or 1.0
+
+        def cosine(a: np.ndarray, b: np.ndarray) -> float:
+            if a.shape != b.shape:
+                return 0.0
+            return float(np.dot(a, b) / ((np.linalg.norm(a) * np.linalg.norm(b)) or 1e-8))
+
+        items = self._retrieve(
+            memory, query, 5, "interaction_orchestrator.observe"
+        ) if memory is not None else []
+        vectors = [np.asarray(item.embedding, dtype=float) for item in items]
+        sims = [cosine(query, v) for v in vectors]
+        pairs = [cosine(vectors[i], vectors[j])
+                 for i in range(len(vectors)) for j in range(i + 1, len(vectors))]
+
+        population: List[Any] = []
+        if memory is not None:
+            population = list(memory.ephemeral.get_all()) + list(memory.consolidated.get_all())
+        newest_share = None
+        if items and population:
+            ordered = sorted(float(p.creation_time) for p in population)
+            cut = ordered[int(len(ordered) * 0.75)]
+            newest_share = sum(1 for it in items if float(it.creation_time) >= cut) / len(items)
+
+        recent = [e for e in self._history[-20:] if getattr(e, "embedding", None) is not None]
+        repeat_share = None
+        if recent:
+            repeat_share = sum(
+                1 for e in recent if cosine(query, np.asarray(e.embedding, dtype=float)) >= 0.9
+            ) / len(recent)
+
+        output = result.get("reasoning_output")
+        reasoning_conf = getattr(output, "confidence", None)
+        if reasoning_conf is not None:
+            monitor.observe("reasoning", "reasoning_confidence", float(reasoning_conf), detect_bias=False)
+        monitor.observe("memory_retrieval", "memory_relevance", max(sims) if sims else 0.0, detect_bias=False)
+        monitor.observe("learning", "novelty", float(novelty),
+                        context={"query_norm": round(norm_q, 3)}, detect_bias=False)
+        monitor.assess_interaction({
+            "similarities": sims,
+            "sources": [str(it.source) for it in items],
+            "confidences": [float(it.confidence) for it in items],
+            "pairwise_mean": float(np.mean(pairs)) if pairs else None,
+            "newest_share": newest_share,
+            "memory_size": len(population),
+            "repeat_share": repeat_share,
+            "history_size": len(recent),
+            "reasoning_confidence": reasoning_conf,
+        })
 
     def record_interaction(
         self,

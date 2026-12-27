@@ -6,6 +6,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from core.error_handling import log_silent_error
+
 log = logging.getLogger("aeon")
 
 # Internal artifacts that must never surface in domain answers:
@@ -18,10 +20,58 @@ _INTERNAL_ARTIFACT_MARKERS = (
 _INTERNAL_CONCEPT_ID = re.compile(r"\bconcept_[a-z0-9]{6,}\b")
 
 
+def _anchored_snippet(text: str, domain_l: str, max_len: int = 160) -> str:
+    """Excerpt of ``text`` that shows the match, never an unrelated prefix.
+
+    A whole memory item is a 2000-character document chunk; showing its first
+    ``max_len`` characters produced fragments like
+    ``document.getElementsByTagName("input")…`` under a "Cosa so di python"
+    panel, where the word "python" never appeared. The excerpt is centred on
+    the first occurrence of the domain (or of one of its words) and cut at
+    word boundaries; "…" declares each cut. Short items are returned whole.
+    """
+    normalized = " ".join((text or "").split())
+    if not normalized or len(normalized) <= max_len:
+        return normalized
+    low = normalized.lower()
+    idx = low.find(domain_l)
+    if idx < 0:
+        for word in re.findall(r"[a-zà-ÿ]{4,}", domain_l):
+            match = re.search(rf"\b{re.escape(word)}\b", low)
+            if match:
+                idx = match.start()
+                break
+    if idx < 0:
+        idx = 0
+    start = max(0, idx - max_len // 2)
+    end = min(len(normalized), start + max_len)
+    start = max(0, end - max_len)
+    if start > 0:
+        space = normalized.find(" ", start, idx)
+        if space != -1:
+            start = space + 1
+    if end < len(normalized):
+        space = normalized.rfind(" ", idx + 1, end)
+        if space != -1:
+            end = space
+    snippet = normalized[start:end].strip()
+    if start > 0:
+        snippet = "… " + snippet
+    if end < len(normalized):
+        snippet = snippet + " …"
+    return snippet
+
+
 # ── Levels of knowledge: MEMORY → KNOWLEDGE → CAPABILITY ──
 KNOWLEDGE_LEVEL_MEMORY = "memoria"
 KNOWLEDGE_LEVEL_KNOWLEDGE = "conoscenza"
 KNOWLEDGE_LEVEL_CAPABILITY = "capacita"
+
+#: Suffix rendered next to a connected concept whose connection is NOT backed
+#: by an extracted evidence phrase (RC-8 / FASE F). We declare the connection
+#: instead of dropping it: the list stays useful, but a relation resting on
+#: generated prose is never implied to be verified.
+RELATION_UNBACKED_NOTE = "collegamento senza una frase estratta a supporto"
 
 
 @dataclass
@@ -32,6 +82,11 @@ class KnowledgeProfile:
     definition: str = ""
     category: str = ""
     related_concepts: List[str] = field(default_factory=list)
+    #: Subset of ``related_concepts`` whose connection is backed by at least one
+    #: EXTRACTED evidence phrase (RC-8 / FASE F). The class is read from the
+    #: SINGLE census classifier; a label absent here is a connection that rests
+    #: on generated/absent/rule-less evidence and must not be implied verified.
+    related_extracted: List[str] = field(default_factory=list)
     examples: List[str] = field(default_factory=list)
     sources: List[Dict[str, Any]] = field(default_factory=list)
     confidence: float = 0.0
@@ -51,6 +106,7 @@ class KnowledgeProfile:
             "definition": self.definition,
             "category": self.category,
             "related_concepts": list(self.related_concepts),
+            "related_extracted": list(self.related_extracted),
             "examples": list(self.examples),
             "sources": list(self.sources),
             "confidence": round(float(self.confidence), 4),
@@ -106,7 +162,7 @@ class DomainKnowledgeService:
                 continue
             profile.sources.append({
                 "type": "memoria",
-                "content": content[:160],
+                "content": _anchored_snippet(content, domain_l),
                 "confidence": float(item.confidence),
                 "source": getattr(item, "source", "memory"),
             })
@@ -144,8 +200,8 @@ class DomainKnowledgeService:
     def build_knowledge_object(self, domain: str, store=None,
                                profile: Optional["KnowledgeProfile"] = None):
         """Build a KnowledgeObject for a domain and store it (spec v6.0 s.2)."""
-        from core.knowledge_object import KnowledgeObject
         from core.knowledge_levels import level_from_domain_level
+        from core.knowledge_object import KnowledgeObject
 
         profile = profile or self.search_domain(domain)
         obj = KnowledgeObject(
@@ -193,12 +249,16 @@ class DomainKnowledgeService:
         if profile.related_concepts:
             lines.append("")
             lines.append(f"## Concetti collegati a {profile.name}")
+            backed = set(profile.related_extracted)
             for rel in profile.related_concepts[:10]:
-                lines.append(f"- {rel}")
+                if rel in backed:
+                    lines.append(f"- {rel}")
+                else:
+                    lines.append(f"- {rel} ({RELATION_UNBACKED_NOTE})")
 
         if profile.definition:
             lines.append("")
-            lines.append(f"## Definizione (derivata dalla conoscenza memorizzata)")
+            lines.append("## Definizione (derivata dalla conoscenza memorizzata)")
             lines.append(profile.definition)
 
         if profile.examples:
@@ -261,13 +321,13 @@ class DomainKnowledgeService:
         if hasattr(self._memory, "consolidated") and self._memory.consolidated is not None:
             try:
                 stores.extend(self._memory.consolidated.get_all())
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("domain_knowledge", "internal", exc=exc)
         if hasattr(self._memory, "ephemeral") and self._memory.ephemeral is not None:
             try:
                 stores.extend(self._memory.ephemeral.get_all())
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("domain_knowledge", "internal", exc=exc)
         for item in stores:
             content = (getattr(item, "content", "") or "").lower()
             if domain_l in content or self._similar_tokens(domain_l, content):
@@ -305,8 +365,8 @@ class DomainKnowledgeService:
                 props = " ".join(str(v) for v in (c.properties or {}).values()).lower()
                 if domain_l in label or domain_l in props or self._similar_tokens(domain_l, label):
                     results.append(c.to_dict())
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("domain_knowledge", "internal", exc=exc)
         return results
 
     def _search_procedures(self, domain_l: str) -> List[Dict[str, Any]]:
@@ -330,8 +390,8 @@ class DomainKnowledgeService:
                         "category": getattr(p, "category", ""),
                         "confidence": getattr(p, "confidence", 0.5),
                     })
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("domain_knowledge", "internal", exc=exc)
         return results
 
     # ── Profile assembly ──
@@ -349,6 +409,15 @@ class DomainKnowledgeService:
         profile.confidence = min(1.0, profile.confidence)
 
         related = set()
+        # The evidence class of a graph connection is read from the SINGLE
+        # census classifier (RC-8 / FASE F): a neighbour reached only through
+        # generated/absent/rule-less evidence is listed, but it is NOT marked
+        # as extracted-backed, so the report never implies it is verified.
+        try:
+            from core import evidence_census as _evidence  # lazy: no import cycle
+        except Exception:  # pragma: no cover - census is an internal module
+            _evidence = None
+        related_extracted = set()
         for node in graph_nodes:
             try:
                 for e in self._kg.get_edges(node.id):
@@ -356,14 +425,19 @@ class DomainKnowledgeService:
                     neighbor = self._kg.nodes.get(neighbor_id)
                     if neighbor and neighbor.label.lower() not in (domain_l,):
                         related.add(neighbor.label[:60])
-            except Exception:
-                pass
+                        if (_evidence is not None
+                                and _evidence.edge_evidence_class(e)[0]
+                                == _evidence.EXTRACTED):
+                            related_extracted.add(neighbor.label[:60])
+            except Exception as exc:
+                log_silent_error("domain_knowledge", "internal", exc=exc)
         for c in concept_items:
             for r in c.get("relations", [])[:5]:
                 target = r.get("target") or r.get("label", "")
                 if isinstance(target, str) and target.lower() not in (domain_l,):
                     related.add(target[:60])
         profile.related_concepts = sorted(related)[:15]
+        profile.related_extracted = sorted(related_extracted)[:15]
 
         for node in graph_nodes:
             desc = getattr(node, "description", "") or ""
@@ -447,8 +521,8 @@ class DomainKnowledgeService:
                         }
                         if rel not in relations:
                             relations.append(rel)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("domain_knowledge", "internal", exc=exc)
         for c in concept_items:
             for r in c.get("relations", [])[:5]:
                 target = r.get("target") or r.get("label", "")

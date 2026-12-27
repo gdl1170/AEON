@@ -4,6 +4,7 @@ import {
   ResponsiveContainer, Legend,
 } from "recharts";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface CognitiveState {
   autonomy_level: number;
@@ -45,10 +46,10 @@ const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: Array<
 
 function MetricCard({ label, value, sub, color = "text-white" }: { label: string; value: string | number; sub?: string; color?: string }) {
   return (
-    <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50 text-center">
-      <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">{label}</div>
+    <div className="glass rounded-xl p-4 border border-white/5 text-center">
+      <div className="text-2xs text-gray-500 uppercase tracking-wider mb-1">{label}</div>
       <div className={`text-2xl font-bold font-mono ${color}`}>{value}</div>
-      {sub && <div className="text-[10px] text-gray-600 mt-0.5">{sub}</div>}
+      {sub && <div className="text-2xs text-gray-600 mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -86,7 +87,7 @@ export default function CognitiveStateDashboard() {
 
   useEffect(() => {
     fetchAll();
-    const interval = setInterval(fetchAll, 5000);
+    const interval = visibleInterval(fetchAll, 5000);
     return () => clearInterval(interval);
   }, [fetchAll]);
 
@@ -108,24 +109,19 @@ export default function CognitiveStateDashboard() {
   }));
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6 space-y-6">
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-sm font-bold">S</div>
-          <div>
-            <h1 className="text-xl font-bold">Cognitive State</h1>
-            <p className="text-xs text-gray-400">State Monitoring — Activation</p>
-          </div>
+    <div className="p-4 sm:p-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-white">Cognitive State Dashboard</h2>
+          <p className="text-xs text-gray-500 mt-0.5">Real-time monitoring of AEON internal cognitive state</p>
         </div>
+        <button onClick={fetchAll}
+          className="px-3 py-1.5 rounded text-xs font-semibold bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition-all">
+          Refresh
+        </button>
       </div>
 
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${state ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-        <span className="text-gray-400">{state ? 'Connected — sampling every 5s' : 'Disconnected'}</span>
-        <button onClick={fetchAll} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
-      </div>
-
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard label="Autonomy" value={state ? (state.autonomy_level * 100).toFixed(1) + "%" : "---"}
           sub={state?.autonomy_phase} color="text-green-400" />
         <MetricCard label="Curiosity" value={state ? (state.curiosity_score * 100).toFixed(1) + "%" : "---"}
@@ -136,15 +132,15 @@ export default function CognitiveStateDashboard() {
           color="text-amber-400" />
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <MetricCard label="Neurons" value={state?.total_neurons ?? "---"} color="text-blue-400" />
         <MetricCard label="Connections" value={state?.total_connections ?? "---"} color="text-blue-400" />
         <MetricCard label="Concepts" value={state?.total_concepts ?? "---"} color="text-blue-400" />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Cognitive Metrics</h3>
+        <div className="glass rounded-xl p-4 border border-white/5">
+          <h3 className="text-xs font-semibold text-white mb-3 uppercase tracking-wider">Cognitive Metrics</h3>
           <div className="space-y-3">
             <ProgressBar label="Autonomy Level" value={state?.autonomy_level ?? 0} color="bg-green-500" />
             <ProgressBar label="Curiosity Score" value={state?.curiosity_score ?? 0} color="bg-cyan-500" />
@@ -153,8 +149,8 @@ export default function CognitiveStateDashboard() {
           </div>
         </div>
 
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Interaction Stats</h3>
+        <div className="glass rounded-xl p-4 border border-white/5">
+          <h3 className="text-xs font-semibold text-white mb-3 uppercase tracking-wider">Interaction Stats</h3>
           <div className="space-y-3 text-xs">
             <div className="flex justify-between py-1 border-b border-white/5">
               <span className="text-gray-400">Interaction Mode</span>
@@ -180,8 +176,8 @@ export default function CognitiveStateDashboard() {
         </div>
       </div>
 
-      <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-        <h3 className="text-sm font-semibold text-gray-300 mb-3">Cognitive Evolution (last 30 samples)</h3>
+      <div className="glass rounded-xl p-4 border border-white/5">
+        <h3 className="text-xs font-semibold text-white mb-3 uppercase tracking-wider">Cognitive Evolution (last 30 samples)</h3>
         {chartData.length > 1 ? (
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={chartData}>

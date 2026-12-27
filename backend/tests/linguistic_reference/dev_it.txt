@@ -1,0 +1,292 @@
+# id | domain | text
+#   T form/POS/lemma (lemma omitted when it is the form in lower case, or the name as written)
+#   P subject | verb | object | status | canonical relation (- when the vocabulary has none; " ; " between two; its own status in brackets)
+#   E mention = type        S word = sense ("?" = cannot be decided)      R expression -> antecedent
+
+it01 | informatica | Microsoft ha sviluppato Excel.
+T Microsoft/PROPN ha/AUX/avere sviluppato/VERB/sviluppare Excel/PROPN ./PUNCT
+P Microsoft | sviluppare | Excel | FACT | Excel DEVELOPED_BY Microsoft
+E Microsoft=ORGANIZATION Excel=SOFTWARE
+
+it02 | informatica | Excel è stato sviluppato da Microsoft.
+T Excel/PROPN è/AUX/essere stato/AUX/essere sviluppato/VERB/sviluppare da/ADP Microsoft/PROPN ./PUNCT
+P Microsoft | sviluppare | Excel | FACT | Excel DEVELOPED_BY Microsoft
+E Microsoft=ORGANIZATION Excel=SOFTWARE
+
+it03 | informatica | Microsoft non ha sviluppato questo software.
+T Microsoft/PROPN non/ADV ha/AUX/avere sviluppato/VERB/sviluppare questo/DET software/NOUN ./PUNCT
+P Microsoft | sviluppare | questo software | NEGATED | questo software DEVELOPED_BY Microsoft
+
+it04 | informatica | Microsoft potrebbe sviluppare un nuovo programma.
+T Microsoft/PROPN potrebbe/AUX/potere sviluppare/VERB un/DET/uno nuovo/ADJ programma/NOUN ./PUNCT
+P Microsoft | sviluppare | nuovo programma | POSSIBILITY | nuovo programma DEVELOPED_BY Microsoft
+
+it05 | informatica | Il docente crea una tabella con Access.
+T Il/DET docente/NOUN crea/VERB/creare una/DET/uno tabella/NOUN con/ADP Access/PROPN ./PUNCT
+P docente | creare | tabella | FACT | docente CREATES tabella
+S Access=access.software tabella=table.data
+
+it06 | informatica | Ho richiesto l'accesso al sistema.
+T Ho/AUX/avere richiesto/VERB/richiedere l'/DET/il accesso/NOUN al/ADP/a sistema/NOUN ./PUNCT
+P - | richiedere | accesso al sistema | FACT | -
+S accesso=access.entry
+
+it07 | informatica | Il kernel gestisce l'esecuzione dei processi.
+T Il/DET kernel/NOUN gestisce/VERB/gestire l'/DET/il esecuzione/NOUN dei/ADP/di processi/NOUN/processo ./PUNCT
+P kernel | gestire | esecuzione dei processi | FACT | kernel MANAGES esecuzione dei processi
+S kernel=kernel.os processi=process.os
+
+it08 | informatica | Il nucleo del processore contiene le unità di calcolo.
+T Il/DET nucleo/NOUN del/ADP/di processore/NOUN contiene/VERB/contenere le/DET/il unità/NOUN di/ADP calcolo/NOUN ./PUNCT
+P nucleo del processore | contenere | unità di calcolo | FACT | nucleo del processore CONTAINS unità di calcolo
+S nucleo=core.cpu
+
+it09 | informatica | Microsoft ha sviluppato Excel, che è un programma per fogli elettronici.
+T Microsoft/PROPN ha/AUX/avere sviluppato/VERB/sviluppare Excel/PROPN ,/PUNCT che/PRON è/AUX/essere un/DET/uno programma/NOUN per/ADP fogli/NOUN/foglio elettronici/ADJ/elettronico ./PUNCT
+P Microsoft | sviluppare | Excel | FACT | Excel DEVELOPED_BY Microsoft
+P Excel | essere | programma per fogli elettronici | FACT | Excel INSTANCE_OF programma per fogli elettronici
+E Microsoft=ORGANIZATION Excel=SOFTWARE
+R che -> Excel
+
+it10 | informatica | Microsoft ha presentato Excel. Il software consente di elaborare fogli elettronici.
+T Microsoft/PROPN ha/AUX/avere presentato/VERB/presentare Excel/PROPN ./PUNCT Il/DET software/NOUN consente/VERB/consentire di/ADP elaborare/VERB fogli/NOUN/foglio elettronici/ADJ/elettronico ./PUNCT
+P Microsoft | presentare | Excel | FACT | -
+P software | consentire | elaborare fogli elettronici | FACT | software ENABLES elaborare fogli elettronici
+R Il software -> Excel
+
+it11 | informatica | Windows supporta questa funzionalità.
+T Windows/PROPN supporta/VERB/supportare questa/DET/questo funzionalità/NOUN ./PUNCT
+P Windows | supportare | questa funzionalità | FACT | Windows SUPPORTS questa funzionalità
+S Windows=windows.software
+
+it12 | informatica | Windows non supporta questa funzionalità.
+T Windows/PROPN non/ADV supporta/VERB/supportare questa/DET/questo funzionalità/NOUN ./PUNCT
+P Windows | supportare | questa funzionalità | NEGATED | Windows SUPPORTS questa funzionalità
+
+it13 | informatica | Windows potrebbe supportare questa funzionalità.
+T Windows/PROPN potrebbe/AUX/potere supportare/VERB questa/DET/questo funzionalità/NOUN ./PUNCT
+P Windows | supportare | questa funzionalità | POSSIBILITY | Windows SUPPORTS questa funzionalità
+
+it14 | informatica | Windows supportava questa funzionalità.
+T Windows/PROPN supportava/VERB/supportare questa/DET/questo funzionalità/NOUN ./PUNCT
+P Windows | supportare | questa funzionalità | PAST | Windows SUPPORTS questa funzionalità
+
+it15 | informatica | Si ipotizza che Windows supporti questa funzionalità.
+T Si/PRON/si ipotizza/VERB/ipotizzare che/SCONJ Windows/PROPN supporti/VERB/supportare questa/DET/questo funzionalità/NOUN ./PUNCT
+P Windows | supportare | questa funzionalità | HYPOTHESIS | Windows SUPPORTS questa funzionalità
+
+it16 | informatica | LibreOffice Writer è un programma di videoscrittura.
+T LibreOffice/PROPN Writer/PROPN è/AUX/essere un/DET/uno programma/NOUN di/ADP videoscrittura/NOUN ./PUNCT
+P LibreOffice Writer | essere | programma di videoscrittura | FACT | LibreOffice Writer INSTANCE_OF programma di videoscrittura
+E LibreOffice Writer=SOFTWARE
+S Writer=writer.software
+
+it17 | generale | Lo scrittore usa un computer portatile.
+T Lo/DET/il scrittore/NOUN usa/VERB/usare un/DET/uno computer/NOUN portatile/ADJ ./PUNCT
+P scrittore | usare | computer portatile | FACT | scrittore USES computer portatile
+S scrittore=writer.person
+
+it18 | informatica | Con Calc si creano fogli di calcolo.
+T Con/ADP Calc/PROPN si/PRON creano/VERB/creare fogli/NOUN/foglio di/ADP calcolo/NOUN ./PUNCT
+P - | creare | fogli di calcolo | FACT | -
+S Calc=calc.software
+
+it19 | informatica | La CPU è un componente del computer.
+T La/DET/il CPU/NOUN/CPU è/AUX/essere un/DET/uno componente/NOUN del/ADP/di computer/NOUN ./PUNCT
+P CPU | essere | componente del computer | FACT | CPU PART_OF computer
+S CPU=cpu.hardware
+
+it20 | informatica | L'elaboratore contiene una CPU e la memoria RAM.
+T L'/DET/il elaboratore/NOUN contiene/VERB/contenere una/DET/uno CPU/NOUN/CPU e/CCONJ la/DET/il memoria/NOUN RAM/NOUN/RAM ./PUNCT
+P elaboratore | contenere | CPU | FACT | elaboratore CONTAINS CPU
+P elaboratore | contenere | memoria RAM | FACT | elaboratore CONTAINS memoria RAM
+
+it21 | informatica | Python è un linguaggio di programmazione creato da Guido van Rossum.
+T Python/PROPN è/AUX/essere un/DET/uno linguaggio/NOUN di/ADP programmazione/NOUN creato/VERB/creare da/ADP Guido/PROPN van/PROPN Rossum/PROPN ./PUNCT
+P Python | essere | linguaggio di programmazione | FACT | Python INSTANCE_OF linguaggio di programmazione
+P Guido van Rossum | creare | Python | FACT | Python DEVELOPED_BY Guido van Rossum
+S Python=python.language
+
+it22 | informatica | Linux è un sistema operativo libero.
+T Linux/PROPN è/AUX/essere un/DET/uno sistema/NOUN operativo/ADJ libero/ADJ ./PUNCT
+P Linux | essere | sistema operativo libero | FACT | Linux INSTANCE_OF sistema operativo libero
+
+it23 | informatica | Il sistema operativo gestisce la memoria e i processi.
+T Il/DET sistema/NOUN operativo/ADJ gestisce/VERB/gestire la/DET/il memoria/NOUN e/CCONJ i/DET/il processi/NOUN/processo ./PUNCT
+P sistema operativo | gestire | memoria | FACT | sistema operativo MANAGES memoria
+P sistema operativo | gestire | processi | FACT | sistema operativo MANAGES processi
+S memoria=memory.computer
+
+it24 | informatica | Il robot è controllato da un Raspberry Pi.
+T Il/DET robot/NOUN è/AUX/essere controllato/VERB/controllare da/ADP un/DET/uno Raspberry/PROPN Pi/PROPN ./PUNCT
+P Raspberry Pi | controllare | robot | FACT | Raspberry Pi CONTROLS robot
+
+it25 | informatica | Android si basa sul kernel Linux.
+T Android/PROPN si/PRON basa/VERB/basare sul/ADP/su kernel/NOUN Linux/PROPN ./PUNCT
+P Android | basare su | kernel Linux | FACT | Android DERIVED_FROM kernel Linux
+
+it26 | informatica | Il programma funziona su Windows e Linux.
+T Il/DET programma/NOUN funziona/VERB/funzionare su/ADP Windows/PROPN e/CCONJ Linux/PROPN ./PUNCT
+P programma | funzionare su | Windows | FACT | programma RUNS_ON Windows
+P programma | funzionare su | Linux | FACT | programma RUNS_ON Linux
+
+it27 | informatica | Il database Access fa parte di Microsoft Office.
+T Il/DET database/NOUN Access/PROPN fa/VERB/fare parte/NOUN di/ADP Microsoft/PROPN Office/PROPN ./PUNCT
+P database Access | fare parte di | Microsoft Office | FACT | database Access PART_OF Microsoft Office
+S Access=access.software
+
+it28 | informatica | Il router collega la rete locale a Internet.
+T Il/DET router/NOUN collega/VERB/collegare la/DET/il rete/NOUN locale/ADJ a/ADP Internet/PROPN ./PUNCT
+P router | collegare | rete locale | FACT | rete locale CONNECTS_TO Internet
+S rete=network.computer
+
+it29 | informatica | HTML non è un linguaggio di programmazione.
+T HTML/PROPN non/ADV è/AUX/essere un/DET/uno linguaggio/NOUN di/ADP programmazione/NOUN ./PUNCT
+P HTML | essere | linguaggio di programmazione | NEGATED | HTML INSTANCE_OF linguaggio di programmazione
+
+it30 | informatica | Il foglio elettronico serve per organizzare i dati.
+T Il/DET foglio/NOUN elettronico/ADJ serve/VERB/servire per/ADP organizzare/VERB i/DET/il dati/NOUN/dato ./PUNCT
+P foglio elettronico | servire per | organizzare i dati | FACT | foglio elettronico USED_FOR organizzare i dati
+
+it31 | scuola | Gli studenti devono salvare il documento.
+T Gli/DET/il studenti/NOUN/studente devono/AUX/dovere salvare/VERB il/DET documento/NOUN ./PUNCT
+P studenti | salvare | documento | OBLIGATION | studenti WRITES documento
+
+it32 | informatica | Se il server è spento, il sito non risponde.
+T Se/SCONJ il/DET server/NOUN è/AUX/essere spento/ADJ ,/PUNCT il/DET sito/NOUN non/ADV risponde/VERB/rispondere ./PUNCT
+P server | essere | spento | CONDITION | -
+P sito | rispondere | - | NEGATED | -
+
+it33 | informatica | Quando il processo termina, il sistema libera la memoria.
+T Quando/SCONJ il/DET processo/NOUN termina/VERB/terminare ,/PUNCT il/DET sistema/NOUN libera/VERB/liberare la/DET/il memoria/NOUN ./PUNCT
+P processo | terminare | - | CONDITION | -
+P sistema | liberare | memoria | FACT | -
+
+it34 | scuola | Secondo alcuni autori, Internet migliora la scuola.
+T Secondo/ADP alcuni/DET/alcuno autori/NOUN/autore ,/PUNCT Internet/PROPN migliora/VERB/migliorare la/DET/il scuola/NOUN ./PUNCT
+P Internet | migliorare | scuola | OPINION | Internet IMPROVES scuola
+
+it35 | informatica | Quale programma gestisce la posta elettronica?
+T Quale/DET programma/NOUN gestisce/VERB/gestire la/DET/il posta/NOUN elettronica/ADJ/elettronico ?/PUNCT
+P programma | gestire | posta elettronica | QUESTION | -
+
+it36 | informatica | Apri il file e salva una copia.
+T Apri/VERB/aprire il/DET file/NOUN e/CCONJ salva/VERB/salvare una/DET/uno copia/NOUN ./PUNCT
+P - | aprire | file | INSTRUCTION | -
+P - | salvare | copia | INSTRUCTION | -
+
+it37 | informatica | La pagina contiene testi, immagini e collegamenti.
+T La/DET/il pagina/NOUN contiene/VERB/contenere testi/NOUN/testo ,/PUNCT immagini/NOUN/immagine e/CCONJ collegamenti/NOUN/collegamento ./PUNCT
+P pagina | contenere | testi | FACT | pagina CONTAINS testi
+P pagina | contenere | immagini | FACT | pagina CONTAINS immagini
+P pagina | contenere | collegamenti | FACT | pagina CONTAINS collegamenti
+
+it38 | informatica | Il modulo dipende da una libreria esterna.
+T Il/DET modulo/NOUN dipende/VERB/dipendere da/ADP una/DET/uno libreria/NOUN esterna/ADJ/esterno ./PUNCT
+P modulo | dipendere da | libreria esterna | FACT | modulo DEPENDS_ON libreria esterna
+S libreria=library.software
+
+it39 | scienze | Le api producono il miele.
+T Le/DET/il api/NOUN/ape producono/VERB/produrre il/DET miele/NOUN ./PUNCT
+P api | produrre | miele | FACT | api PRODUCES miele
+
+it40 | geografia | Il Po nasce dal Monviso e sfocia nel mare Adriatico.
+T Il/DET Po/PROPN nasce/VERB/nascere dal/ADP/da Monviso/PROPN e/CCONJ sfocia/VERB/sfociare nel/ADP/in mare/NOUN Adriatico/PROPN ./PUNCT
+P Po | nascere da | Monviso | FACT | -
+P Po | sfociare in | mare Adriatico | FACT | Po FLOWS_INTO mare Adriatico
+
+it41 | geografia | Roma è la capitale dell'Italia.
+T Roma/PROPN è/AUX/essere la/DET/il capitale/NOUN dell'/ADP/di Italia/PROPN ./PUNCT
+P Roma | essere | capitale dell'Italia | FACT | Roma CAPITAL_OF Italia
+S capitale=capital.city
+
+it42 | scienze | I gatti sono mammiferi.
+T I/DET/il gatti/NOUN/gatto sono/AUX/essere mammiferi/NOUN/mammifero ./PUNCT
+P gatti | essere | mammiferi | FACT | gatti IS_A mammiferi
+
+it43 | scienze | Nessun pesce è un mammifero.
+T Nessun/DET/nessuno pesce/NOUN è/AUX/essere un/DET/uno mammifero/NOUN ./PUNCT
+P pesce | essere | mammifero | NEGATED | pesce DISJOINT_WITH mammifero (FACT)
+
+it44 | scienze | Le piante hanno bisogno di luce.
+T Le/DET/il piante/NOUN/pianta hanno/VERB/avere bisogno/NOUN di/ADP luce/NOUN ./PUNCT
+P piante | avere bisogno di | luce | FACT | piante REQUIRES luce
+
+it45 | informatica | La porta 80 è usata dal protocollo HTTP.
+T La/DET/il porta/NOUN 80/NUM è/AUX/essere usata/VERB/usare dal/ADP/da protocollo/NOUN HTTP/PROPN ./PUNCT
+P protocollo HTTP | usare | porta 80 | FACT | protocollo HTTP USES porta 80
+S porta=port.network
+
+it46 | generale | Ho chiuso la porta di casa.
+T Ho/AUX/avere chiuso/VERB/chiudere la/DET/il porta/NOUN di/ADP casa/NOUN ./PUNCT
+P - | chiudere | porta di casa | FACT | -
+S porta=door.building
+
+it47 | informatica | Il file viene compresso prima dell'invio.
+T Il/DET file/NOUN viene/AUX/venire compresso/VERB/comprimere prima/ADV dell'/ADP/di invio/NOUN ./PUNCT
+P - | comprimere | file | FACT | -
+
+it48 | informatica | Stanno installando una nuova versione del programma.
+T Stanno/AUX/stare installando/VERB/installare una/DET/uno nuova/ADJ/nuovo versione/NOUN del/ADP/di programma/NOUN ./PUNCT
+P - | installare | nuova versione del programma | FACT | -
+
+it49 | informatica | Firefox, un browser libero, è sviluppato da Mozilla.
+T Firefox/PROPN ,/PUNCT un/DET/uno browser/NOUN libero/ADJ ,/PUNCT è/AUX/essere sviluppato/VERB/sviluppare da/ADP Mozilla/PROPN ./PUNCT
+P Mozilla | sviluppare | Firefox | FACT | Firefox DEVELOPED_BY Mozilla
+P Firefox | essere | browser libero | IMPLICIT | Firefox INSTANCE_OF browser libero
+
+it50 | generale | L'articolo è stato scritto da Anna e corretto da Paolo.
+T L'/DET/il articolo/NOUN è/AUX/essere stato/AUX/essere scritto/VERB/scrivere da/ADP Anna/PROPN e/CCONJ corretto/VERB/correggere da/ADP Paolo/PROPN ./PUNCT
+P Anna | scrivere | articolo | FACT | articolo DEVELOPED_BY Anna
+P Paolo | correggere | articolo | FACT | Paolo AFFECTS articolo
+
+it51 | informatica | Il sensore misura la temperatura; il motore muove il braccio.
+T Il/DET sensore/NOUN misura/VERB/misurare la/DET/il temperatura/NOUN ;/PUNCT il/DET motore/NOUN muove/VERB/muovere il/DET braccio/NOUN ./PUNCT
+P sensore | misurare | temperatura | FACT | -
+P motore | muovere | braccio | FACT | -
+
+it52 | informatica | Introduzione ai fogli elettronici
+T Introduzione/NOUN ai/ADP/a fogli/NOUN/foglio elettronici/ADJ/elettronico
+
+it53 | informatica | Il disco rigido, che è una memoria di massa, conserva i dati.
+T Il/DET disco/NOUN rigido/ADJ ,/PUNCT che/PRON è/AUX/essere una/DET/uno memoria/NOUN di/ADP massa/NOUN ,/PUNCT conserva/VERB/conservare i/DET/il dati/NOUN/dato ./PUNCT
+P disco rigido | essere | memoria di massa | FACT | disco rigido IS_A memoria di massa
+P disco rigido | conservare | dati | FACT | disco rigido WRITES dati
+R che -> Il disco rigido
+
+it54 | informatica | La scheda madre collega il processore alla memoria.
+T La/DET/il scheda/NOUN madre/NOUN collega/VERB/collegare il/DET processore/NOUN alla/ADP/a memoria/NOUN ./PUNCT
+P scheda madre | collegare | processore | FACT | processore CONNECTS_TO memoria
+S scheda=board.hardware
+
+it55 | scuola | Lo studente che ha vinto il premio studia a Pisa.
+T Lo/DET/il studente/NOUN che/PRON ha/AUX/avere vinto/VERB/vincere il/DET premio/NOUN studia/VERB/studiare a/ADP Pisa/PROPN ./PUNCT
+P studente | vincere | premio | FACT | -
+P studente | studiare a | Pisa | FACT | -
+R che -> Lo studente
+
+it56 | informatica | Il programma è scritto in Python.
+T Il/DET programma/NOUN è/AUX/essere scritto/VERB/scrivere in/ADP Python/PROPN ./PUNCT
+P programma | scrivere in | Python | FACT | programma IMPLEMENTED_IN Python
+S Python=python.language
+
+it57 | scienze | Il pitone è un serpente non velenoso.
+T Il/DET pitone/NOUN è/AUX/essere un/DET/uno serpente/NOUN non/ADV velenoso/ADJ ./PUNCT
+P pitone | essere | serpente non velenoso | FACT | pitone IS_A serpente non velenoso
+S pitone=python.animal
+
+it58 | informatica | L'installazione richiede una connessione a Internet.
+T L'/DET/il installazione/NOUN richiede/VERB/richiedere una/DET/uno connessione/NOUN a/ADP Internet/PROPN ./PUNCT
+P installazione | richiedere | connessione a Internet | FACT | installazione REQUIRES connessione a Internet
+
+it59 | informatica | I dati sono conservati in tabelle composte da righe e colonne.
+T I/DET/il dati/NOUN/dato sono/AUX/essere conservati/VERB/conservare in/ADP tabelle/NOUN/tabella composte/VERB/comporre da/ADP righe/NOUN/riga e/CCONJ colonne/NOUN/colonna ./PUNCT
+P - | conservare | dati | FACT | -
+P tabelle | comporre da | righe | FACT | tabelle HAS_PART righe
+P tabelle | comporre da | colonne | FACT | tabelle HAS_PART colonne
+S tabelle=table.data
+
+it60 | generale | Maria crede che il progetto sia utile.
+T Maria/PROPN crede/VERB/credere che/SCONJ il/DET progetto/NOUN sia/AUX/essere utile/ADJ ./PUNCT
+P Maria | credere | - | FACT | -
+P progetto | essere | utile | OPINION | -

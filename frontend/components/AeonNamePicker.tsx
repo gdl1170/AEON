@@ -75,7 +75,7 @@ const AeonNamePicker: React.FC<AeonNamePickerProps> = ({ category, snapshotName,
             autoFocus
             className="w-full px-5 py-3.5 rounded-xl bg-gray-800/80 border border-gray-600/50 text-white text-center text-lg font-semibold placeholder-gray-600 focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/20 transition-all"
           />
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gray-600 font-mono">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 text-2xs text-gray-600 font-mono">
             {name.length}/40
           </div>
         </div>
@@ -93,7 +93,7 @@ const AeonNamePicker: React.FC<AeonNamePickerProps> = ({ category, snapshotName,
           {name.trim() ? `Avvia ${name.trim()}` : 'Scegli un nome'}
         </button>
 
-        <p className="text-[10px] text-gray-600 mt-4">
+        <p className="text-2xs text-gray-600 mt-4">
           Il nome apparirà nella navbar e nei file esportati. Potrai cambiarlo in seguito.
         </p>
       </div>

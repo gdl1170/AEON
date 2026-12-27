@@ -163,9 +163,37 @@ class KnowledgeStateBuilder:
             return 0
 
     @staticmethod
+    def _n_obsolete_relations(kg: Any) -> int:
+        """Relazioni marcate obsolete (F3 guided obsolescence)."""
+        if kg is None:
+            return 0
+        try:
+            edges = getattr(kg, "edges", None) or []
+            return sum(
+                1 for e in edges if getattr(e, "obsolete", False)
+            )
+        except Exception:
+            return 0
+
+    @staticmethod
+    def _n_active_relations(kg: Any) -> int:
+        """Relazioni totali NON obsolete (F3 dimension)."""
+        if kg is None:
+            return 0
+        try:
+            edges = getattr(kg, "edges", None) or []
+            return sum(
+                1 for e in edges if not getattr(e, "obsolete", False)
+            )
+        except Exception:
+            return 0
+
+    @staticmethod
     def _n_validated_relations(kg: Any) -> int:
         """Relazioni validate: entrambi gli estremi sono nodi verified OPPURE
-        taggate dalla KAE via rules 'validated:<id>'."""
+        taggate dalla KAE via rules 'validated:<id>'. Le relazioni marcate
+        obsolete (F3) non contano come attive (safe default: edge senza campo
+        `obsolete` resta valido, retrocompatibilità)."""
         if kg is None:
             return 0
         nodes = getattr(kg, "nodes", None) or {}
@@ -175,6 +203,8 @@ class KnowledgeStateBuilder:
         edges = getattr(kg, "edges", None) or []
         count = 0
         for e in edges:
+            if getattr(e, "obsolete", False):
+                continue
             by_endpoints = (
                 getattr(e, "source_id", None) in verified_ids
                 and getattr(e, "target_id", None) in verified_ids
@@ -255,5 +285,7 @@ class KnowledgeStateBuilder:
                 "phase": 2,
                 "familiarity_sources": "profile",
                 "kg_read_only": True,
+                "obsolete_relations": cls._n_obsolete_relations(knowledge_graph),
+                "active_relations": cls._n_active_relations(knowledge_graph),
             },
         )

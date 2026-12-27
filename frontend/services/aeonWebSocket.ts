@@ -1,3 +1,5 @@
+import { authedFetch } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 const WS_URL = process.env.NEXT_PUBLIC_AEON_WS_URL || "";
 const HTTP_FALLBACK_URL = `${process.env.NEXT_PUBLIC_API_URL || ""}/api/v1/aeon/cognitive_state`;
 const POLL_INTERVAL = 5000;
@@ -111,7 +113,7 @@ export class AeonWebSocketService {
     const poll = async () => {
       if (this.destroyed) return;
       try {
-        const res = await fetch(HTTP_FALLBACK_URL);
+        const res = await authedFetch(HTTP_FALLBACK_URL);
         if (!res.ok) return;
         const data = await res.json();
         const state = this.mapHttpToState(data);
@@ -122,7 +124,7 @@ export class AeonWebSocketService {
     };
 
     poll();
-    this.pollTimer = setInterval(poll, POLL_INTERVAL);
+    this.pollTimer = visibleInterval(poll, POLL_INTERVAL);
   }
 
   private stopPolling(): void {

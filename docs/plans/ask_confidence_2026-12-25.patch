@@ -1,0 +1,115 @@
+--- a/backend/core/cognitive_query_router.py
++++ b/backend/core/cognitive_query_router.py
+@@ -31,6 +31,7 @@
+ from typing import Any, Dict, Optional
+ 
+ from core.math_functions import math_function_answer
++from core.source_definitions import careful
+ 
+ log = logging.getLogger("aeon")
+ 
+@@ -54,6 +55,9 @@
+ }
+ 
+ 
++_NOT_COMPUTED = ("Nessuna operazione aritmetica", "Operazione non esprimibile", "Valore numerico non", "Conversione tra unità")
++
++
+ @dataclass
+ class CognitiveQueryRoute:
+     """Classificazione preliminare della richiesta."""
+@@ -66,6 +70,11 @@
+     reason: str = ""
+     answer: str = ""
+ 
++    @property
++    def computed(self) -> bool:
++        """False when the answer only says that nothing was computed (``AEON_CAREFUL_ANSWERS``)."""
++        return not (careful() and self.answer.startswith(_NOT_COMPUTED))
++
+     def to_dict(self) -> Dict[str, Any]:
+         return {
+             "query": self.query,
+--- a/backend/api/routes/ask.py
++++ b/backend/api/routes/ask.py
+@@ -165,13 +165,14 @@
+ def _build_computational_result(route) -> dict:
+     """Risposta deterministica per Computational Query: nessuna ricerca in
+     conoscenza, nessuna confidence epistemica, nessun Knowledge Explanation."""
+-    verdict = evaluator.get_verdict(1.0, 0.0) if evaluator else "certain"
++    sure = 1.0 if route.computed else 0.0  # "Non lo so calcolare" is not a certain answer
++    verdict = evaluator.get_verdict(sure, 1.0 - sure) if evaluator else "certain"
+     evaluator_output = EvaluatorOutput(
+-        confidence=1.0,
+-        doubt=0.0,
++        confidence=sure,
++        doubt=1.0 - sure,
+         consistency=1.0,
+         verdict=verdict,
+-        confidence_label="alta",
++        confidence_label="alta" if route.computed else "bassa",
+         doubt_explanation="",
+         improvement_suggestion="",
+     )
+@@ -181,12 +182,12 @@
+             EvidenceItem(
+                 source_type="computational",
+                 content=route.answer,
+-                confidence=1.0,
++                confidence=sure,
+                 reason="Calcolo deterministico eseguito dal Cognitive Query Router (Calculator).",
+                 source_name="cognitive_query_router",
+             )
+         ],
+-        confidence_score=1.0,
++        confidence_score=sure,
+         doubt_reasons=[],
+         knowledge_gaps=[],
+         processing_path="query_router.computational",
+@@ -203,14 +204,15 @@
+ 
+     state.total_answers += 1
+     state.total_errors += 0.0
+-    state.average_confidence = (state.average_confidence * (state.total_answers - 1) + 1.0) / state.total_answers
+-    state.average_doubt = (state.average_doubt * (state.total_answers - 1) + 0.0) / state.total_answers
++    if route.computed:
++        state.average_confidence = (state.average_confidence * (state.total_answers - 1) + 1.0) / state.total_answers
++        state.average_doubt = (state.average_doubt * (state.total_answers - 1) + 0.0) / state.total_answers
+ 
+     route_dict = route.to_dict()
+     return {
+         "answer": route.answer,
+-        "confidence": 1.0,
+-        "doubt": 0.0,
++        "confidence": sure,
++        "doubt": 1.0 - sure,
+         "learning_event": False,
+         "verdict": verdict,
+         "num_activated": 0,
+@@ -234,7 +236,7 @@
+         "response_mode": "computational",
+         "response_mode_explanation": route.reason,
+         "self_model_confidence": 0.0,
+-        "knowledge_confidence": 1.0,
++        "knowledge_confidence": sure,
+         "external_sources": 0,
+         "reasoning_required": False,
+         "self_reflection": None,
+@@ -242,12 +244,12 @@
+         "fused_knowledge": None,
+         "explanation": None,
+         "confidence_breakdown": {
+-            "overall": 1.0,
+-            "source": 1.0,
+-            "evidence": 1.0,
++            "overall": sure,
++            "source": sure,
++            "evidence": sure,
+             "coherence": 1.0,
+-            "reasoning": 1.0,
+-            "reason": "calcolo deterministico",
++            "reasoning": sure,
++            "reason": "calcolo deterministico" if route.computed else "richiesta di calcolo non riconosciuta",
+         },
+         "cognitive_synthesis": None,
+         "transparency": None,

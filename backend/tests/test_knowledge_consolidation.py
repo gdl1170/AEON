@@ -1,4 +1,5 @@
 import sys
+
 sys.path.insert(0, '.')
 
 import numpy as np
@@ -15,7 +16,7 @@ from core.knowledge_consolidation import (
 
 def _graph_with(conf: float):
     g = EnhancedKnowledgeGraph()
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         g.add_node("Python", node_type="language", embedding=np.zeros(8), confidence=conf)
     return g
 
@@ -49,7 +50,7 @@ class TestBoost:
         assert base == MemoryTier.SHORT_TERM
         for i in range(3):
             c.boost(n, g, source=f"src{i}.md")
-        with authorized_write():
+        with authorized_write("knowledge_acquisition_engine"):
             for i in range(12):
                 g.record_usage(n.id)
             g.add_edge(n.id, g.add_node("Funzione", embedding=np.zeros(8)), "has")
@@ -68,7 +69,7 @@ class TestStats:
     def test_tier_stats(self):
         c = KnowledgeConsolidationSystem()
         g = EnhancedKnowledgeGraph()
-        with authorized_write():
+        with authorized_write("knowledge_acquisition_engine"):
             g.add_node("A", embedding=np.zeros(8), confidence=0.3)
             g.add_node("B", embedding=np.zeros(8), confidence=0.7)
             g.add_node("C", embedding=np.zeros(8), confidence=0.95)

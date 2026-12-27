@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
-from .models import CausalRelation, CausalReasoningTrace, CausalVerification
+from .models import CausalReasoningTrace, CausalVerification
 
 log = logging.getLogger("aeon")
 

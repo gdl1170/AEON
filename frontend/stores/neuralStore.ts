@@ -1,3 +1,4 @@
+import { openLiveStream } from "../lib/liveStream";
 import { create } from "zustand";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
@@ -186,7 +187,7 @@ interface NeuralStore {
   addEvent: (e: ActivityEvent) => void;
 }
 
-let sources: EventSource[] = [];
+let sources: Array<() => void> = [];
 let refCount = 0;
 
 export const useNeuralStore = create<NeuralStore>((set, get) => ({
@@ -198,74 +199,51 @@ export const useNeuralStore = create<NeuralStore>((set, get) => ({
   connect: () => {
     refCount += 1;
     if (refCount > 1) return;
-    const open: EventSource[] = [];
-
-    // Realtime per-event stream.
-    let activitySource: EventSource | null = null;
-    try {
-      activitySource = new EventSource(`${API_BASE}/api/v1/observatory/stream`);
-    } catch {
-      activitySource = null;
-    }
-    if (activitySource) {
-      activitySource.onopen = () => set({ connected: true, error: null });
-      activitySource.onmessage = (ev) => {
-        try {
-          const data = JSON.parse(ev.data);
-          if (data.type === "connected") return;
-          const evt: ActivityEvent = {
-            id: data.id || "",
-            timestamp: data.timestamp || Date.now() / 1000,
-            module_name: data.module_name || "unknown",
-            cognitive_region: data.cognitive_region || "system",
-            event_type: data.event_type || "custom",
-            intensity: data.intensity ?? 0.5,
-            duration_ms: data.duration_ms ?? 0,
-            confidence: data.confidence ?? 0.5,
-            memory_reads: data.memory_reads ?? 0,
-            memory_writes: data.memory_writes ?? 0,
-            reasoning_depth: data.reasoning_depth ?? 0,
-          };
-          useNeuralStore.getState().addEvent(evt);
-        } catch {
-          /* skip malformed */
+    const onActivity = (ev: MessageEvent) => {
+      try {
+        const data = JSON.parse(ev.data);
+        if (data.type === "connected") return;
+        const evt: ActivityEvent = {
+          id: data.id || "",
+          timestamp: data.timestamp || Date.now() / 1000,
+          module_name: data.module_name || "unknown",
+          cognitive_region: data.cognitive_region || "system",
+          event_type: data.event_type || "custom",
+          intensity: data.intensity ?? 0.5,
+          duration_ms: data.duration_ms ?? 0,
+          confidence: data.confidence ?? 0.5,
+          memory_reads: data.memory_reads ?? 0,
+          memory_writes: data.memory_writes ?? 0,
+          reasoning_depth: data.reasoning_depth ?? 0,
+        };
+        useNeuralStore.getState().addEvent(evt);
+      } catch {
+        /* skip malformed */
+      }
+    };
+    const onMetrics = (ev: MessageEvent) => {
+      try {
+        const data = JSON.parse(ev.data);
+        if (data.data) {
+          set({ metrics: { ...EMPTY_SNAPSHOT, ...data.data }, connected: true, error: null });
         }
-      };
-      activitySource.onerror = () => {
-        set({ connected: false, error: "Activity stream disconnected" });
-      };
-      open.push(activitySource);
-    }
-
-    // Realtime metrics snapshot stream.
-    let metricsSource: EventSource | null = null;
-    try {
-      metricsSource = new EventSource(`${API_BASE}/api/v1/observatory/metrics/stream`);
-    } catch {
-      metricsSource = null;
-    }
-    if (metricsSource) {
-      metricsSource.onmessage = (ev) => {
-        try {
-          const data = JSON.parse(ev.data);
-          if (data.data) {
-            set({ metrics: { ...EMPTY_SNAPSHOT, ...data.data }, connected: true, error: null });
-          }
-        } catch {
-          /* skip malformed */
-        }
-      };
-      metricsSource.onerror = () => set({ connected: false });
-      open.push(metricsSource);
-    }
-
-    sources = open;
+      } catch {
+        /* skip malformed */
+      }
+    };
+    sources = [
+      openLiveStream(`${API_BASE}/api/v1/observatory/stream`, onActivity, (ok) =>
+        set({ connected: ok, error: ok ? null : "Activity stream disconnected" })),
+      openLiveStream(`${API_BASE}/api/v1/observatory/metrics/stream`, onMetrics, (ok) => {
+        if (!ok) set({ connected: false });
+      }),
+    ];
   },
 
   disconnect: () => {
     refCount = Math.max(0, refCount - 1);
     if (refCount > 0) return;
-    sources.forEach((s) => s.close());
+    sources.forEach((close) => close());
     sources = [];
     set({ connected: false });
   },

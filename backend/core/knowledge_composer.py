@@ -83,12 +83,12 @@ class KnowledgeComposer:
 
     def __init__(self, domain_service=None, competence_engine=None,
                  candidate_store=None, knowledge_graph=None):
-        from core.domain_knowledge import DomainKnowledgeService
         from core.competence_engine import (
             COMPETENCE_EXPLAIN,
             COMPETENCE_TEACH,
             CompetenceEngine,
         )
+        from core.domain_knowledge import DomainKnowledgeService
         self._domain = domain_service or DomainKnowledgeService()
         self._competence = competence_engine or CompetenceEngine()
         self._COMPETENCE_TEACH = COMPETENCE_TEACH
@@ -199,7 +199,8 @@ class KnowledgeComposer:
                 title=f"{kind} su {domain}",
                 summary=(
                     f"Non possiedo ancora conoscenza verificata su {domain}: "
-                    "la composizione richiede conoscenza acquisita e validata."
+                    "Modulo non disponibile: la composizione richiede "
+                    "conoscenza acquisita e validata."
                 ),
                 confidence=0.0,
             )

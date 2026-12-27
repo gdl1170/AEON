@@ -34,7 +34,7 @@ interface CompareResult {
 
 const DeltaCard: React.FC<{ label: string; value: number }> = ({ label, value }) => (
   <div className="glass rounded-xl p-3 border border-white/5">
-    <p className="text-[10px] text-gray-500 uppercase tracking-wider">{label}</p>
+    <p className="text-2xs text-gray-500 uppercase tracking-wider">{label}</p>
     <p className={`text-lg font-bold ${value >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
       {value >= 0 ? '+' : ''}{(value * 100).toFixed(2)}%
     </p>
@@ -79,7 +79,7 @@ const SnapshotComparison: React.FC = () => {
 
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
-      <h2 className="text-lg font-semibold text-white">Snapshot Comparison</h2>
+      <h2 className="text-lg font-semibold tracking-tight text-white">Snapshot Comparison</h2>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
@@ -156,7 +156,7 @@ const SnapshotComparison: React.FC = () => {
             <DeltaCard label="Simulation Accuracy" value={result.diff.simulation_accuracy_delta} />
             <DeltaCard label="Fitness" value={result.diff.fitness_delta} />
             <div className="glass rounded-xl p-3 border border-white/5">
-              <p className="text-[10px] text-gray-500 uppercase tracking-wider">Age Difference</p>
+              <p className="text-2xs text-gray-500 uppercase tracking-wider">Age Difference</p>
               <p className="text-lg font-bold text-gray-300">{result.diff.age_delta_hours.toFixed(1)}h</p>
             </div>
           </div>

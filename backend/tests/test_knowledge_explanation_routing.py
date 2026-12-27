@@ -173,11 +173,13 @@ def test_known_concept_without_knowledge_is_missing_not_unknown(
         sm, router, engine, memory):
     from core.cognitive_router import CognitiveRouter
     from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
+    from core.knowledge_acquisition_engine import authorized_write
     kg = EnhancedKnowledgeGraph()
-    kg.add_node("Python", node_type="language",
-                embedding=np.zeros(384), confidence=0.99)
-    kg.add_node("RMI", node_type="protocol",
-                embedding=np.zeros(384), confidence=0.99)
+    with authorized_write("knowledge_acquisition_engine"):
+        kg.add_node("Python", node_type="language",
+                    embedding=np.zeros(384), confidence=0.99)
+        kg.add_node("RMI", node_type="protocol",
+                    embedding=np.zeros(384), confidence=0.99)
     standalone = CognitiveRouter(knowledge_graph=kg)
     result = standalone.process("rmi del python", np.zeros(384), mode="query")
     answer = result.get("answer", "").lower()

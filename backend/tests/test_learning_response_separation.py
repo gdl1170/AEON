@@ -12,9 +12,7 @@ Invariants verified here:
   6. Dynamic confidence model reacts to sources, conflicts and recency.
 """
 import inspect
-import time
 
-import numpy as np
 import pytest
 
 from core.candidate_knowledge import (
@@ -26,7 +24,6 @@ from core.candidate_knowledge import (
     CandidateKnowledgeStore,
 )
 from core.confidence_model import (
-    ConfidenceModel,
     conflict_penalty,
     dynamic_confidence,
     independent_sources_factor,
@@ -39,8 +36,7 @@ from core.episodic_memory import (
     EpisodicMemory,
 )
 from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
-from core.reasoning_memory import ReasoningEntry, ReasoningMemory
-
+from core.reasoning_memory import ReasoningMemory
 
 # ── 1. Response path is read-only ──
 
@@ -75,11 +71,12 @@ def test_reasoning_memory_rejects_recall_events():
 
 
 def test_response_path_records_episodic_via_acquisition():
-    """The ask route may only touch memories through the KAE."""
-    from api.routes import ask
-    src = inspect.getsource(ask._ask_sync)
-    assert 'acquisition.record_episodic(' in src
-    assert 'getattr(_sm, "acquisition", None)' in src
+    """The ask pipeline may only touch memories through the KAE."""
+    from core.application import ask_service
+
+    src = inspect.getsource(ask_service)
+    assert "acquisition.record_episodic(" in src
+    assert 'getattr(sm, "acquisition", None)' in src
 
 
 # ── 2/3. KAE is the only writer; no self-reinforcement ──
@@ -140,7 +137,15 @@ def test_validation_rejects_low_confidence_llm_candidate():
 
 
 def test_validation_flags_conflict_with_consolidated_knowledge():
-    kae = _kae_with_kg()
+    # The contradiction must be DEMONSTRATED (R6/R7, certified 2026-09-25):
+    # ``is_a`` is multi-valued, so two different classes are a conflict only
+    # when the ontology declares them disjoint. Before that epic this test
+    # passed on the superseded rule "same subject + same predicate + different
+    # object". The ontology below states the fact the scenario relies on: a
+    # city is not a village.
+    from tests.semantic_fixtures import ontology_with_disjoint
+
+    kae = _kae_with_kg(ontology=ontology_with_disjoint(("città", "villaggio")))
     kae.submit_candidate(
         "Roma", "is_a", "città",
         source="document", extraction_confidence=0.95,
@@ -153,6 +158,24 @@ def test_validation_flags_conflict_with_consolidated_knowledge():
     state = kae.validate_candidate(conflicting.id)
     assert state == STATE_CONFLICTING
     assert "consolidated knowledge" in kae.candidates.get(conflicting.id).state_reason
+    # the consolidated claim is untouched and the conflicting one wrote no edge
+    assert [e.relation_type for e in kae._kg.edges] == ["is_a"]
+
+
+def test_two_compatible_classes_are_not_a_conflict():
+    """Control: without declared disjointness the same pair is NOT a conflict
+    (the certified multi-valued reading of ``is_a``)."""
+    kae = _kae_with_kg()
+    kae.submit_candidate(
+        "Roma", "is_a", "città",
+        source="document", extraction_confidence=0.95,
+    )
+    kae.validate_pending()
+    second = kae.submit_candidate(
+        "Roma", "is_a", "capitale",
+        source="document", extraction_confidence=0.95,
+    )
+    assert kae.validate_candidate(second.id) != STATE_CONFLICTING
 
 
 def test_correction_marks_candidates_obsolete():
@@ -203,7 +226,7 @@ def test_reasoning_entry_roundtrip_with_premises():
 def test_episodic_memory_records_conversation_events():
     em = EpisodicMemory()
     u = em.record(EVENT_USER_QUESTION, "Che cos'è Roma?", actor="user")
-    a = em.record(EVENT_SYSTEM_ANSWER, "Roma è una città.", actor="system")
+    _a = em.record(EVENT_SYSTEM_ANSWER, "Roma è una città.", actor="system")
     assert isinstance(u, EpisodicEvent)
     assert em.count(EVENT_USER_QUESTION) == 1
     assert em.count(EVENT_SYSTEM_ANSWER) == 1

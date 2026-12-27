@@ -5,6 +5,7 @@ import {
   PolarGrid, PolarAngleAxis, PolarRadiusAxis,
 } from "recharts";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface CEIResponse {
   cei: number;
@@ -71,7 +72,7 @@ function Toast({ msg, type, onClose }: { msg: string; type: "success" | "error";
   useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t); }, [onClose]);
   return (
     <div className={`fixed bottom-4 right-4 z-50 px-4 py-2 rounded-lg text-xs font-semibold shadow-lg transition-all ${
-      type === "success" ? "bg-green-600 text-white" : "bg-red-600 text-white"
+      type === "success" ? "bg-green-700 text-white" : "bg-red-600 text-white"
     }`}>
       {msg}
     </div>
@@ -81,7 +82,7 @@ function Toast({ msg, type, onClose }: { msg: string; type: "success" | "error";
 const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: Array<Record<string, unknown>> }) => {
   if (!active || !payload || !payload.length) return null;
   return (
-    <div className="bg-gray-800/40 rounded-lg p-3 text-xs space-y-1 border border-gray-700/50">
+    <div className="glass rounded-lg p-3 text-xs space-y-1">
       {payload.map((entry: Record<string, unknown>, i: number) => (
         <div key={i} style={{ color: entry.color as string }}>
           {entry.name as string}: {(entry.value as number).toFixed(1)}
@@ -93,8 +94,8 @@ const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: Array<
 
 function SectionCard({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-gray-800/40 rounded-lg p-4 border border-gray-700/50 ${className}`}>
-      <h3 className="text-sm font-semibold text-gray-300 mb-3">{title}</h3>
+    <div className={`glass rounded-xl p-4 border border-white/5 ${className}`}>
+      <h3 className="text-xs font-semibold text-white mb-3 uppercase tracking-wider">{title}</h3>
       {children}
     </div>
   );
@@ -171,7 +172,7 @@ export default function CognitiveEvolutionDashboard() {
 
   useEffect(() => {
     fetchAll();
-    const interval = setInterval(fetchAll, 5000);
+    const interval = visibleInterval(fetchAll, 5000);
     return () => clearInterval(interval);
   }, [fetchAll]);
 
@@ -254,43 +255,34 @@ export default function CognitiveEvolutionDashboard() {
     s === "applied" ? "text-green-400" : s === "reverted" ? "text-red-400" : "text-yellow-400";
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
 
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-sm font-bold">E</div>
-          <div className="flex-1">
-            <h1 className="text-xl font-bold">Cognitive Evolution</h1>
-            <p className="text-xs text-gray-400">Level 9 Architecture — Emergent Cognitive System</p>
-          </div>
-          <div className="flex gap-2 shrink-0">
-            <button onClick={runEmergenceCycle} disabled={loadingButtons["emergenceCycle"]}
-              className="px-3 py-1.5 rounded text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-all disabled:opacity-40">
-              {loadingButtons["emergenceCycle"] ? "Processing..." : "Run Emergence Cycle"}
-            </button>
-            <button onClick={runConceptEvolve} disabled={loadingButtons["conceptEvolve"]}
-              className="px-3 py-1.5 rounded text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white transition-all disabled:opacity-40">
-              {loadingButtons["conceptEvolve"] ? "Processing..." : "Evolve Concepts"}
-            </button>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-white">Cognitive Evolution</h2>
+          <p className="text-xs text-gray-500 mt-0.5">Level 9 Architecture — Emergent Cognitive System</p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={runEmergenceCycle} disabled={loadingButtons["emergenceCycle"]}
+            className="px-3 py-1.5 rounded text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-all disabled:opacity-40">
+            {loadingButtons["emergenceCycle"] ? "Processing..." : "Run Emergence Cycle"}
+          </button>
+          <button onClick={runConceptEvolve} disabled={loadingButtons["conceptEvolve"]}
+            className="px-3 py-1.5 rounded text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white transition-all disabled:opacity-40">
+            {loadingButtons["conceptEvolve"] ? "Processing..." : "Evolve Concepts"}
+          </button>
         </div>
       </div>
 
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${cei ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-        <span className="text-gray-400">{cei ? 'Live' : 'Disconnected'}</span>
-        <button onClick={fetchAll} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
-      </div>
-
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <SectionCard title={`CEI Score${prevCei.current !== undefined ? " (prev: " + prevCei.current.toFixed(1) + "%)" : ""}`}>
           <div className="text-center">
             <div className={`text-3xl font-bold font-mono ${(cei?.cei ?? 0) >= 0.5 ? "text-green-400" : "text-yellow-400"}`}>
               {cei ? ((cei.cei * 100).toFixed(1) + "%") : errors["cei"] ? "Error" : "---"}
               {cei && <Trend curr={cei.cei} prev={prevCei.current} />}
             </div>
-            <div className="text-[10px] text-gray-500 mt-1">Cognitive Evolution Index</div>
+            <div className="text-2xs text-gray-500 mt-1">Cognitive Evolution Index</div>
           </div>
         </SectionCard>
 
@@ -323,7 +315,7 @@ export default function CognitiveEvolutionDashboard() {
               </div>
               {emergence.total_clusters_formed > 0 && (
                 <div className="mt-2">
-                  <div className="flex justify-between text-[10px] text-gray-500 mb-0.5">
+                  <div className="flex justify-between text-2xs text-gray-500 mb-0.5">
                     <span>Stable ratio</span><span>{stablePct}%</span>
                   </div>
                   <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
@@ -464,7 +456,7 @@ export default function CognitiveEvolutionDashboard() {
                 <div className="pt-2 border-t border-white/5">
                   <div className="text-gray-400 mb-1">Recent results:</div>
                   {metaLearning.recent_results.slice(-5).reverse().map((r, i) => (
-                    <div key={i} className="flex justify-between text-[10px] py-0.5">
+                    <div key={i} className="flex justify-between text-2xs py-0.5">
                       <span className="text-gray-500">{r.strategy}</span>
                       <span className={r.outcome >= 0.5 ? "text-green-400" : "text-red-400"}>
                         {(r.outcome * 100).toFixed(0)}%
@@ -483,19 +475,19 @@ export default function CognitiveEvolutionDashboard() {
               <div className="grid grid-cols-3 gap-2 mb-3">
                 <div className="text-center bg-white/5 rounded p-2">
                   <div className="text-lg font-bold text-green-400">{evolutionCtrl.total_applied}</div>
-                  <div className="text-[10px] text-gray-500">Applied</div>
+                  <div className="text-2xs text-gray-500">Applied</div>
                 </div>
                 <div className="text-center bg-white/5 rounded p-2">
                   <div className="text-lg font-bold text-yellow-400">{evolutionCtrl.pending_count}</div>
-                  <div className="text-[10px] text-gray-500">Pending</div>
+                  <div className="text-2xs text-gray-500">Pending</div>
                 </div>
                 <div className="text-center bg-white/5 rounded p-2">
                   <div className="text-lg font-bold text-red-400">{evolutionCtrl.total_reverted}</div>
-                  <div className="text-[10px] text-gray-500">Reverted</div>
+                  <div className="text-2xs text-gray-500">Reverted</div>
                 </div>
               </div>
               {evolutionCtrl.last_evolution_time > 0 && (
-                <div className="text-[10px] text-gray-500 mb-2">
+                <div className="text-2xs text-gray-500 mb-2">
                   Last evolution: {new Date(evolutionCtrl.last_evolution_time * 1000).toLocaleTimeString()}
                 </div>
               )}
@@ -505,19 +497,19 @@ export default function CognitiveEvolutionDashboard() {
                   <div className="max-h-[180px] overflow-y-auto space-y-1">
                     {evolutionCtrl.recent_proposals.slice().reverse().map((p) => (
                       <div key={p.id} className="flex items-center gap-1 py-0.5 border-b border-white/5 last:border-0">
-                        <span className={`text-[10px] px-1 rounded ${statusColor(p.status)} bg-white/5`}>{p.status}</span>
-                        <span className="text-gray-300 truncate flex-1 text-[11px]">{p.description.substring(0, 28)}</span>
-                        <span className="text-gray-500 text-[10px]">{p.module}</span>
+                        <span className={`text-2xs px-1 rounded ${statusColor(p.status)} bg-white/5`}>{p.status}</span>
+                        <span className="text-gray-300 truncate flex-1 text-2xs">{p.description.substring(0, 28)}</span>
+                        <span className="text-gray-500 text-2xs">{p.module}</span>
                         {(p.status === "proposed" || p.status === "simulated") && (
                           <div className="flex gap-0.5 ml-1">
                             <button onClick={() => controllerAction(p.id, "simulate")}
                               disabled={loadingButtons[`ctrl-simulate-${p.id}`]}
-                              className="px-1.5 py-0.5 rounded text-[9px] bg-blue-600/60 hover:bg-blue-500 text-white disabled:opacity-40">
+                              className="px-1.5 py-0.5 rounded text-2xs bg-blue-600/60 hover:bg-blue-500 text-white disabled:opacity-40">
                               Sim
                             </button>
                             <button onClick={() => controllerAction(p.id, "evaluate")}
                               disabled={loadingButtons[`ctrl-evaluate-${p.id}`]}
-                              className="px-1.5 py-0.5 rounded text-[9px] bg-yellow-600/60 hover:bg-yellow-500 text-white disabled:opacity-40">
+                              className="px-1.5 py-0.5 rounded text-2xs bg-yellow-600/60 hover:bg-yellow-500 text-white disabled:opacity-40">
                               Eval
                             </button>
                           </div>
@@ -526,12 +518,12 @@ export default function CognitiveEvolutionDashboard() {
                           <div className="flex gap-0.5 ml-1">
                             <button onClick={() => controllerAction(p.id, "apply")}
                               disabled={loadingButtons[`ctrl-apply-${p.id}`]}
-                              className="px-1.5 py-0.5 rounded text-[9px] bg-green-600/60 hover:bg-green-500 text-white disabled:opacity-40">
+                              className="px-1.5 py-0.5 rounded text-2xs bg-green-600/60 hover:bg-green-500 text-white disabled:opacity-40">
                               Apply
                             </button>
                             <button onClick={() => controllerAction(p.id, "revert")}
                               disabled={loadingButtons[`ctrl-revert-${p.id}`]}
-                              className="px-1.5 py-0.5 rounded text-[9px] bg-red-600/60 hover:bg-red-500 text-white disabled:opacity-40">
+                              className="px-1.5 py-0.5 rounded text-2xs bg-red-600/60 hover:bg-red-500 text-white disabled:opacity-40">
                               Rev
                             </button>
                           </div>
@@ -539,7 +531,7 @@ export default function CognitiveEvolutionDashboard() {
                         {p.status === "applied" && (
                           <button onClick={() => controllerAction(p.id, "revert")}
                             disabled={loadingButtons[`ctrl-revert-${p.id}`]}
-                            className="px-1.5 py-0.5 rounded text-[9px] bg-red-600/60 hover:bg-red-500 text-white disabled:opacity-40 ml-1">
+                            className="px-1.5 py-0.5 rounded text-2xs bg-red-600/60 hover:bg-red-500 text-white disabled:opacity-40 ml-1">
                             Revert
                           </button>
                         )}
@@ -587,7 +579,7 @@ export default function CognitiveEvolutionDashboard() {
               <div className="pt-2 border-t border-white/5">
                 <div className="text-gray-400 mb-1">Recent generations:</div>
                 {knowledgeGen.recent_generations.slice(-5).reverse().map((g, i) => (
-                  <div key={i} className="flex justify-between text-[10px] py-0.5">
+                  <div key={i} className="flex justify-between text-2xs py-0.5">
                     <span className="text-gray-500">{g.method}</span>
                     <span className="text-gray-300">{(g.confidence * 100).toFixed(0)}%</span>
                     <span className="text-gray-500">novelty: {(g.novelty * 100).toFixed(0)}%</span>
@@ -627,15 +619,15 @@ export default function CognitiveEvolutionDashboard() {
                   <div className="grid grid-cols-3 gap-1">
                     <div className="bg-white/5 rounded p-1.5 text-center">
                       <div className="text-green-400 font-mono text-sm">{(conceptSpace.confidence_avg * 100).toFixed(0)}%</div>
-                      <div className="text-[9px] text-gray-500">Confidence</div>
+                      <div className="text-2xs text-gray-500">Confidence</div>
                     </div>
                     <div className="bg-white/5 rounded p-1.5 text-center">
                       <div className="text-blue-400 font-mono text-sm">{(conceptSpace.stability_avg * 100).toFixed(0)}%</div>
-                      <div className="text-[9px] text-gray-500">Stability</div>
+                      <div className="text-2xs text-gray-500">Stability</div>
                     </div>
                     <div className="bg-white/5 rounded p-1.5 text-center">
                       <div className="text-purple-400 font-mono text-sm">{(conceptSpace.abstraction_avg * 100).toFixed(0)}%</div>
-                      <div className="text-[9px] text-gray-500">Abstraction</div>
+                      <div className="text-2xs text-gray-500">Abstraction</div>
                     </div>
                   </div>
                 </div>

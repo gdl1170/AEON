@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any, Dict, List, Optional
+
+from core.error_handling import log_silent_error
 
 from .models import CausalDomain, DomainResult
 
@@ -118,8 +119,8 @@ class DomainAlignmentEngine:
                 if ontology_result:
                     best_domain = CausalDomain.GENERAL
                     best_score = 0.5
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("domain_alignment", "internal", exc=exc)
 
         if best_domain == CausalDomain.UNKNOWN and entities:
             best_domain = CausalDomain.GENERAL

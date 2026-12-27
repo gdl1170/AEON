@@ -1,0 +1,196 @@
+{
+  "schema": "aeon-retrieval-eval-queries/1",
+  "description": "Labeled query set for F-07 retrieval evaluation on the canonical memory. relevant_ids are consolidated KnowledgeItem ids whose content answers the question; empty list = out-of-corpus (no stored memory is relevant).",
+  "queries": [
+    {
+      "id": "f07-01",
+      "question": "Che cos'è il Python?",
+      "relevant_ids": ["file_1794610407820_8238"],
+      "rationale": "The chunk discusses Python as an interpreted language that is not compiled."
+    },
+    {
+      "id": "f07-02",
+      "question": "Come si trasferiscono i dati da MySQL a XML con PHP?",
+      "relevant_ids": [
+        "file_1794610389843_8272",
+        "file_1794610386338_4507"
+      ],
+      "rationale": "Both chunks show reading a MySQL table and writing the rows to an XML file with PHP."
+    },
+    {
+      "id": "f07-03",
+      "question": "Come si crea un server TCP con ServerSocket in Java?",
+      "relevant_ids": [
+        "file_1794610401035_4163",
+        "file_1794610401098_4959",
+        "file_1794610401349_6076"
+      ],
+      "rationale": "ServerSocket class documentation, accept() description and the worked TCP server example."
+    },
+    {
+      "id": "f07-04",
+      "question": "Come è strutturata la pila TCP/IP a cinque livelli?",
+      "relevant_ids": ["file_1794610399962_9294"],
+      "rationale": "Explains that the Internet TCP/IP stack has five layers versus seven in ISO/OSI."
+    },
+    {
+      "id": "f07-05",
+      "question": "Come si gestiscono i file JSON con Java?",
+      "relevant_ids": ["file_1794610393962_7569"],
+      "rationale": "Section 'La gestione dei file JSON con Java'."
+    },
+    {
+      "id": "f07-06",
+      "question": "Come si abilita un servizio all'avvio con systemd e systemctl?",
+      "relevant_ids": [
+        "file_1794610791194_5551",
+        "file_1794610791148_4215"
+      ],
+      "rationale": "systemctl enable sshd.service and systemctl is-enabled explained."
+    },
+    {
+      "id": "f07-07",
+      "question": "Come si crea un archivio compresso con tar per un backup?",
+      "relevant_ids": ["file_1794610792648_2177"],
+      "rationale": "tar -cJ -f example creating a compressed backup archive."
+    },
+    {
+      "id": "f07-08",
+      "question": "Come si crea un backup del disco con il comando dd?",
+      "relevant_ids": ["file_1794610792511_1052"],
+      "rationale": "dd if=/dev/sda ... of=backup.dd example."
+    },
+    {
+      "id": "f07-09",
+      "question": "Come si cerca un file di backup più grande di 100M con find?",
+      "relevant_ids": ["file_1794610792525_7868"],
+      "rationale": "find ... -name *.backup -size +100M -size -1000M exercise."
+    },
+    {
+      "id": "f07-10",
+      "question": "Come si configurano i client VPN con i file .ovpn?",
+      "relevant_ids": [
+        "file_1794610793167_5471",
+        "file_1794610793149_3830"
+      ],
+      "rationale": "Explains .ovpn files with settings, keys and certificates for VPN clients."
+    },
+    {
+      "id": "f07-11",
+      "question": "Che cos'è il pacchetto XAMPP e LAMP?",
+      "relevant_ids": [
+        "file_1794610571015_8779",
+        "file_1794610576423_2928"
+      ],
+      "rationale": "LAMP acronym and XAMPP bundle description."
+    },
+    {
+      "id": "f07-12",
+      "question": "Perché un fornitore di servizi rilascia il software sotto licenza GNU Affero GPL?",
+      "relevant_ids": [
+        "file_1794610400165_3269",
+        "file_1794610399744_986"
+      ],
+      "rationale": "Affero GPL network-use copyleft explanation and why service providers use it."
+    },
+    {
+      "id": "f07-13",
+      "question": "Quali modelli di servizio cloud esistono tra IaaS, PaaS e SaaS?",
+      "relevant_ids": [
+        "file_1794610390402_8709",
+        "file_1794610409334_9986"
+      ],
+      "rationale": "IaaS/PaaS/SaaS cloud business models and SaaS cloud repository."
+    },
+    {
+      "id": "f07-14",
+      "question": "Come funziona Scrum con Product Backlog e Sprint?",
+      "relevant_ids": [
+        "file_1794610401421_7638",
+        "file_1794610401762_4347"
+      ],
+      "rationale": "Scrum building blocks and Scrum Guide definition."
+    },
+    {
+      "id": "f07-15",
+      "question": "Come si manipola il DOM con JavaScript, HTML e CSS?",
+      "relevant_ids": [
+        "file_1794610401181_1564",
+        "file_1794610401136_9170",
+        "file_1794610401419_9924"
+      ],
+      "rationale": "DOM manipulation lessons using JavaScript, HTML and CSS."
+    },
+    {
+      "id": "f07-16",
+      "question": "Come funziona AJAX e la classe XMLHttpRequest?",
+      "relevant_ids": [
+        "file_1794610429283_3680",
+        "file_1794610429947_519",
+        "file_1794610429761_3749"
+      ],
+      "rationale": "AJAX working, XMLHttpRequest and client/server example."
+    },
+    {
+      "id": "f07-17",
+      "question": "Come si crea una subshell con il comando bash?",
+      "relevant_ids": ["file_1794610792056_9277"],
+      "rationale": "Typing bash opens a child shell of the original one."
+    },
+    {
+      "id": "f07-18",
+      "question": "Come si cerca nello storico dei comandi con history e grep?",
+      "relevant_ids": ["file_1794610792027_1386"],
+      "rationale": "history | grep bash_history example."
+    },
+    {
+      "id": "f07-19",
+      "question": "Come si monitorano i processi in Linux con top e ps?",
+      "relevant_ids": [
+        "file_1794610792706_1423",
+        "file_1794610792696_6337",
+        "file_1794610792728_6666"
+      ],
+      "rationale": "top interaction, top/ps comparison and ps aux description."
+    },
+    {
+      "id": "f07-20",
+      "question": "Come si verifica l'integrità di un file con il checksum SHA256?",
+      "relevant_ids": [
+        "file_1794610792159_39",
+        "file_1794610792152_4180"
+      ],
+      "rationale": "SHA256 checksum verification and checksum files from mirrors."
+    },
+    {
+      "id": "f07-ooc-01",
+      "question": "Chi ha dipinto la Gioconda?",
+      "relevant_ids": [],
+      "rationale": "Out of corpus: no stored memory answers art history."
+    },
+    {
+      "id": "f07-ooc-02",
+      "question": "Qual è la ricetta della carbonara?",
+      "relevant_ids": [],
+      "rationale": "Out of corpus: cooking recipe."
+    },
+    {
+      "id": "f07-ooc-03",
+      "question": "Come si costruisce un ponte in cemento armato?",
+      "relevant_ids": [],
+      "rationale": "Out of corpus: civil engineering."
+    },
+    {
+      "id": "f07-ooc-04",
+      "question": "Qual è la capitale dell'Australia?",
+      "relevant_ids": [],
+      "rationale": "Out of corpus: geography."
+    },
+    {
+      "id": "f07-ooc-05",
+      "question": "Come funziona un motore a combustione interna?",
+      "relevant_ids": [],
+      "rationale": "Out of corpus: mechanics."
+    }
+  ]
+}

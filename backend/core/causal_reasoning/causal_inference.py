@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import logging
-import re
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 from .models import (
     CausalGraph,
@@ -10,7 +9,6 @@ from .models import (
     CausalReasoningTrace,
     CausalRelation,
     CausalVerification,
-    DomainResult,
 )
 
 log = logging.getLogger("aeon")
@@ -186,7 +184,7 @@ class CausalInferenceEngine:
                 verification=CausalVerification.INSUFFICIENT,
             )
 
-        chain = self._build_chain(upstream)
+        _chain = self._build_chain(upstream)
         premises = []
         steps = []
         for rel in upstream:
@@ -292,7 +290,7 @@ class CausalInferenceEngine:
                 parts.append(rel.cause)
             prefix = "  ↓  " if parts else ""
             parts.append(f"{prefix}{rel.mechanism}")
-            parts.append(f"  ↓  ")
+            parts.append("  ↓  ")
             parts.append(rel.effect)
         return "\n".join(parts)
 

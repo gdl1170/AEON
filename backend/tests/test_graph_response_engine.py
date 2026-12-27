@@ -1,4 +1,5 @@
 import sys
+
 sys.path.insert(0, '.')
 
 from core.state_manager import get_state
@@ -35,15 +36,17 @@ def test_domain_query_unknown_node_honest_answer():
     assert res["response_mode"] == "domain_knowledge"
     assert res["graph_knowledge"] is False
     assert res["self_memory"] is None
-    assert "Non ho ancora acquisito informazioni su falconeria nucleare" in res["answer"]
+    assert "Conoscenza su falconeria nucleare" in res["answer"]
+    assert "non ho ancora acquisito informazioni verificabili" in res["answer"]
 
 
 def test_domain_query_imports_profile_into_graph():
     sm = get_state()
     router = sm.cognitive_router
     emb = router._engine.embed_text
-    from core.evolutionary_memory import KnowledgeItem
     import time
+
+    from core.evolutionary_memory import KnowledgeItem
 
     sm.memory.consolidated.add(KnowledgeItem(
         id="gq_promote", content="Python è un linguaggio di programmazione",

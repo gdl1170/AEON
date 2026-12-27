@@ -294,6 +294,41 @@ class TestAbstractReasoningLayer:
         assert arl.restore(None) is False
         assert arl.restore("garbage") is False
 
+    def test_submit_lowercase_labels_now_submitted(self):
+        """Regression (ARL bug): a JSON metadata context without the label made
+        ConceptValidationLayer mark every lowercase concept as document-
+        dependent → submit() returned submitted=0 even for valid concepts."""
+        from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
+        arl = AbstractReasoningLayer()
+        items = [
+            {"label": "feedback", "features": ["feedback", "sistema"], "domain": "ciber"},
+            {"label": "retroazione", "features": ["feedback", "retroazione"], "domain": "ing"},
+            {"label": "ciclo", "features": ["feedback", "ciclo"], "domain": "bio"},
+        ]
+        concepts = arl.abstract(items, source="regression")
+        assert concepts
+        acq = KnowledgeAcquisitionEngine()
+        summary = arl.submit(acq, concepts, source="regression")
+        assert summary["submitted"] == len(concepts), summary
+        assert len(acq.candidates.pending()) == len(concepts)
+
+    def test_multi_member_label_never_noise(self):
+        """Regression (ARL bug): a multi-element pattern produced the label
+        "X e Y (e N altri)" which the extraction noise-gate rejected, so the
+        whole concept was dropped and nothing was submitted."""
+        from core.knowledge_extraction import is_noise_label
+        arl = AbstractReasoningLayer(similarity_threshold=0.4)
+        items = [
+            {"label": "Alpha", "features": ["x", "y"], "domain": "d1"},
+            {"label": "Beta", "features": ["x", "y"], "domain": "d2"},
+            {"label": "Gamma", "features": ["x", "y"], "domain": "d3"},
+        ]
+        concepts = arl.abstract(items, source="regression")
+        assert concepts
+        for c in concepts:
+            assert not is_noise_label(c.label), c.label
+            assert "(e" not in c.label and " altri" not in c.label, c.label
+
 
 class TestPersistenceRegistration:
     def test_arl_is_registered_in_persistence_modules(self):

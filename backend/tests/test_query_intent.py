@@ -1,6 +1,5 @@
 """Query Intent Classifier Tests — verify the classifier correctly categorizes inputs."""
 
-import numpy as np
 import pytest
 
 from core.query_intent_classifier import QueryIntentClassifier

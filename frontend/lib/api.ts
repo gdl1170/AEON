@@ -4,6 +4,18 @@ const _responseCache = new Map<string, { data: unknown; expiry: number }>();
 const _inflightRequests = new Map<string, Promise<Response>>();
 const CACHE_TTL = 1500;
 
+export const FORBIDDEN_EVENT = "aeon:forbidden";
+
+// Many panels treat a failed fetch as empty data, so a refused request would
+// look like nothing happened. The shell listens and tells the user why.
+function reportForbidden(res: Response): Response {
+  // The start screen handles its own refusal: it enters on the current state.
+  if (res.status === 403 && typeof window !== "undefined" && !res.url?.endsWith("/snapshots/load")) {
+    window.dispatchEvent(new Event(FORBIDDEN_EVENT));
+  }
+  return res;
+}
+
 function cacheKey(path: string, init?: RequestInit): string {
   if (init?.method && init.method !== "GET") return "";
   return `${path}|${JSON.stringify(init?.body || "")}`;
@@ -47,7 +59,7 @@ export async function api(path: string, init?: RequestInit) {
     promise.finally(() => _inflightRequests.delete(ckey));
   }
 
-  const res = await promise;
+  const res = reportForbidden(await promise);
 
   const method = init?.method?.toUpperCase() || "GET";
   if (method !== "GET") {
@@ -71,17 +83,36 @@ export async function api(path: string, init?: RequestInit) {
   return res;
 }
 
+// The operator key lives in memory only: any script on the page can read
+// localStorage, and a NEXT_PUBLIC_ value ships in the public bundle. Browser
+// sessions authenticate through the HttpOnly aeon_token cookie.
+let _apiKey = "";
+
 export function setApiKey(key: string) {
-  localStorage.setItem("aeon_api_key", key);
+  _apiKey = key;
 }
 
 export function clearApiKey() {
-  localStorage.removeItem("aeon_api_key");
+  _apiKey = "";
 }
 
 export function getStoredApiKey(): string {
-  if (typeof window === "undefined") return "";
-  return localStorage.getItem("aeon_api_key") || process.env.NEXT_PUBLIC_AEON_API_KEY || "";
+  return _apiKey;
+}
+
+if (typeof window !== "undefined") {
+  try {
+    window.localStorage.removeItem("aeon_api_key");
+  } catch {
+    // storage blocked: there is nothing to remove
+  }
+}
+
+/** Plain fetch with credentials and the operator key; never cached. */
+export function authedFetch(url: string, init?: RequestInit): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  if (_apiKey) headers.set("X-API-Key", _apiKey);
+  return fetch(url, { ...init, headers, credentials: "include" }).then(reportForbidden);
 }
 
 export function clearApiCache() {

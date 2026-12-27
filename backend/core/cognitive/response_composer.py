@@ -8,10 +8,9 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import numpy as np
 
 from core.cognitive.typing import (
-    CognitiveArtifactType,
     TEMPORARY_SOURCES,
+    CognitiveArtifactType,
     annotate,
-    classify_source,
 )
 
 _TEMPORARY_SOURCES = TEMPORARY_SOURCES
@@ -340,6 +339,21 @@ def _summary_from_answer(answer: str, max_len: int = 360) -> str:
     return cut + "…"
 
 
+def _naturalize_triple(triple: str) -> str:
+    if not triple:
+        return ""
+    parts = triple.split()
+    if len(parts) < 3:
+        return triple
+    relation = parts[1] if len(parts) >= 3 else ""
+    if "_" in relation:
+        relation = relation.replace("_", " ")
+    verbs = {"is", "has", "requires", "needs", "causes", "depends", "uses", "produces", "supports", "enables"}
+    if relation and relation.split()[0] not in verbs:
+        relation = f"is {relation}"
+    return f"{parts[0]} {relation} {parts[2]}."
+
+
 def _build_confidence_explanation(
     router_result: Dict[str, Any], confidence: float, mode: str
 ) -> str:
@@ -390,7 +404,13 @@ def _build_summary(
         return "Non possiedo ancora conoscenza sufficiente per rispondere."
     conclusion = reasoning_conclusion if reasoning_conclusion else None
     if conclusion and len(str(conclusion).strip()) > 10:
-        return str(conclusion).strip()
+        naturalized = _naturalize_triple(str(conclusion).strip())
+        if naturalized and naturalized != str(conclusion).strip():
+            if router_answer and not answer_is_dump:
+                return f"{_summary_from_answer(router_answer)} {naturalized}"
+            return naturalized
+        if not router_answer or answer_is_dump:
+            return naturalized
     if not answer_is_dump:
         summary = _summary_from_answer(router_answer)
         if summary:
@@ -733,7 +753,7 @@ def _build_sections(
         if confidence < 0.4:
             limitations.append("Confidenza bassa: verificare con fonti esterne.")
 
-    related = [str(q)[:120] for q in (curiosity_questions or [])[:3] if str(q).strip()]
+    _related = [str(q)[:120] for q in (curiosity_questions or [])[:3] if str(q).strip()]
 
     return concepts, known, links, reasoning_explanation, limitations, sources
 

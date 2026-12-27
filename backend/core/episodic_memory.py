@@ -9,6 +9,7 @@ the response engine directly with assertions.
 from __future__ import annotations
 
 import logging
+import os
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -81,9 +82,12 @@ class EpisodicEvent:
 class EpisodicMemory:
     """Append-only event log of conversation events."""
 
-    def __init__(self, max_events: int = 5000):
+    def __init__(self, max_events: int = 5000, persist_max: Optional[int] = None):
         self._events: List[EpisodicEvent] = []
         self.max_events = max_events
+        if persist_max is None:
+            persist_max = int(os.environ.get("AEON_EPISODIC_PERSIST_MAX", "1000") or "1000")
+        self.persist_max = max(1, min(persist_max, self.max_events))
 
     # ── Public API (append-only) ──
 
@@ -136,9 +140,17 @@ class EpisodicMemory:
     # ── Persistence ──
 
     def to_dict(self) -> Dict[str, Any]:
+        events = self._events[-self.persist_max:]
+        if len(self._events) > len(events):
+            log.warning(
+                "EpisodicMemory: persisting only last %d of %d events "
+                "(truncation is silent unless AEON_EPISODIC_PERSIST_MAX is raised).",
+                len(events), len(self._events),
+            )
         return {
             "max_events": self.max_events,
-            "events": [e.to_dict() for e in self._events[-1000:]],
+            "persist_max": self.persist_max,
+            "events": [e.to_dict() for e in events],
         }
 
     @classmethod

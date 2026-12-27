@@ -84,7 +84,7 @@ def _read_source(rel: str) -> str:
     try:
         return (_repo_root() / rel).read_text(encoding="utf-8")
     except Exception as exc:  # pragma: no cover - defensive
-        log.debug("fase510: cannot read %s: %s", rel, exc)
+        log.debug("fase510: cannot read %s: %s", rel, exc, exc_info=True)
         return ""
 
 
@@ -161,6 +161,8 @@ _KNOWN_BYPASSES: List[Dict[str, Any]] = [
         "priority": 1,
         "markers": ["memory.consolidated.add(item)", "verified=True", "confidence=0.8"],
     },
+    # The three legacy_routes entries stay inventoried as history: the file
+    # was removed on 2026-12-05, so their markers are no longer detected.
     {
         "source": "legacy_routes",
         "file": "backend/api/_routes_legacy.py",
@@ -184,22 +186,6 @@ _KNOWN_BYPASSES: List[Dict[str, Any]] = [
         "write_type": WT_VERIFIED_PROMOTION,
         "priority": 3,
         "markers": ["if not item.verified and item.confidence > 0.6:"],
-    },
-    {
-        "source": "legacy_routes",
-        "file": "backend/api/routes.py",
-        "function": "_feed_file_to_memory",
-        "write_type": WT_DIRECT_WRITE,
-        "priority": 0,
-        "markers": ["memory.consolidated.add(item)", "verified=True"],
-    },
-    {
-        "source": "legacy_routes",
-        "file": "backend/api/routes.py",
-        "function": "_store_web_knowledge",
-        "write_type": WT_CONFIDENCE_PROMOTION,
-        "priority": 0,
-        "markers": ["memory.consolidated.add(item)", "confidence > 0.6"],
     },
     {
         "source": "web_ingestion",

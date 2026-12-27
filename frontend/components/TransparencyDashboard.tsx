@@ -1,5 +1,7 @@
 import React, { memo, useState, useEffect, useCallback } from "react";
+import { readable } from "../lib/color";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface TransparencyReport {
   interaction_id: string;
@@ -49,7 +51,7 @@ interface StatsResponse {
 
 function Pill({ label, color }: { label: string; color: string }) {
   return (
-    <span className="inline-block text-[9px] font-mono px-2 py-[2px] rounded-full border bg-white/[0.03]" style={{ borderColor: color + "44", color }}>
+    <span className="inline-block text-2xs font-mono px-2 py-[2px] rounded-full border bg-white/[0.03]" style={{ borderColor: color + "44", color: readable(color) }}>
       {label}
     </span>
   );
@@ -62,7 +64,7 @@ function MiniSection({ title, children, className = "" }: { title: string; child
       <div className="relative">
         <div className="flex items-center gap-1 mb-1.5">
           <div className="h-[1px] flex-1 bg-gradient-to-r from-primary/40 to-transparent" />
-          <span className="text-[8px] font-semibold text-primary uppercase tracking-[0.2em]">{title}</span>
+          <span className="text-2xs font-semibold text-primary uppercase tracking-[0.2em]">{title}</span>
           <div className="h-[1px] flex-1 bg-gradient-to-l from-primary/40 to-transparent" />
         </div>
         {children}
@@ -74,8 +76,8 @@ function MiniSection({ title, children, className = "" }: { title: string; child
 function StatCard({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <div className="bg-gray-800/40 rounded-lg px-2 py-1.5 border border-gray-700/50">
-      <div className="text-[7px] text-gray-600 uppercase tracking-wider font-mono">{label}</div>
-      <div className="text-sm font-bold font-mono tabular-nums" style={{ color }}>{value}</div>
+      <div className="text-2xs text-gray-600 uppercase tracking-wider font-mono">{label}</div>
+      <div className="text-sm font-bold font-mono tabular-nums" style={{ color: readable(color) }}>{value}</div>
     </div>
   );
 }
@@ -83,21 +85,21 @@ function StatCard({ label, value, color }: { label: string; value: string; color
 function ExpandableList({ items, limit = 3, emptyText = "Nessun dato" }: { items: string[]; limit?: number; emptyText?: string }) {
   const [expanded, setExpanded] = useState(false);
   if (!items || items.length === 0) {
-    return <div className="text-[9px] text-gray-600 font-mono italic">{emptyText}</div>;
+    return <div className="text-2xs text-gray-600 font-mono italic">{emptyText}</div>;
   }
   const displayed = expanded ? items : items.slice(0, limit);
   return (
     <div>
       <div className="space-y-[2px]">
         {displayed.map((item, i) => (
-          <div key={i} className="text-[9px] text-gray-300 font-mono flex items-start gap-1.5">
+          <div key={i} className="text-2xs text-gray-300 font-mono flex items-start gap-1.5">
             <span className="text-gray-600 mt-[1px] shrink-0">•</span>
             <span>{item}</span>
           </div>
         ))}
       </div>
       {items.length > limit && (
-        <button onClick={() => setExpanded(!expanded)} className="text-[8px] text-gray-600 font-mono hover:text-gray-400 mt-0.5 transition-colors">
+        <button onClick={() => setExpanded(!expanded)} className="text-2xs text-gray-600 font-mono hover:text-gray-400 mt-0.5 transition-colors">
           {expanded ? "mostra meno" : `mostra tutti (${items.length})`}
         </button>
       )}
@@ -109,24 +111,24 @@ function ReportCard({ report }: { report: TransparencyReport }) {
   return (
     <div className="bg-gray-800/40 rounded-lg p-2 border border-gray-700/50 hover:border-cyan-500/30 transition-colors">
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[8px] text-gray-500 font-mono">#{report.interaction_id?.slice(0, 8)}</span>
-        <span className="text-[8px] text-gray-600 font-mono">{report.latency_ms.toFixed(0)}ms</span>
+        <span className="text-2xs text-gray-500 font-mono">#{report.interaction_id?.slice(0, 8)}</span>
+        <span className="text-2xs text-gray-600 font-mono">{report.latency_ms.toFixed(0)}ms</span>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <div className="text-[7px] text-green-400 font-mono uppercase tracking-wider mb-0.5">Appreso</div>
+          <div className="text-2xs text-green-400 font-mono uppercase tracking-wider mb-0.5">Appreso</div>
           <ExpandableList items={report.what_was_learned} limit={2} emptyText="—" />
         </div>
         <div>
-          <div className="text-[7px] text-blue-400 font-mono uppercase tracking-wider mb-0.5">Cambiato</div>
+          <div className="text-2xs text-blue-400 font-mono uppercase tracking-wider mb-0.5">Cambiato</div>
           <ExpandableList items={report.what_changed} limit={2} emptyText="—" />
         </div>
         <div>
-          <div className="text-[7px] text-yellow-400 font-mono uppercase tracking-wider mb-0.5">Incertezze</div>
+          <div className="text-2xs text-yellow-400 font-mono uppercase tracking-wider mb-0.5">Incertezze</div>
           <ExpandableList items={report.what_remains_uncertain} limit={2} emptyText="—" />
         </div>
         <div>
-          <div className="text-[7px] text-purple-400 font-mono uppercase tracking-wider mb-0.5">Gap conoscenza</div>
+          <div className="text-2xs text-purple-400 font-mono uppercase tracking-wider mb-0.5">Gap conoscenza</div>
           <ExpandableList items={report.knowledge_gaps_identified} limit={2} emptyText="—" />
         </div>
       </div>
@@ -146,7 +148,7 @@ function ReportCard({ report }: { report: TransparencyReport }) {
 
 function ExperienceRow({ exp }: { exp: StatsResponse["recent_experiences"][0] }) {
   return (
-    <div className="flex items-center gap-2 text-[9px] font-mono bg-gray-800/40 rounded px-1.5 py-1 border border-gray-700/50">
+    <div className="flex items-center gap-2 text-2xs font-mono bg-gray-800/40 rounded px-1.5 py-1 border border-gray-700/50">
       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${exp.was_consolidated ? "bg-green-400" : "bg-yellow-400"}`} />
       <span className="text-gray-500 w-12 truncate">{exp.mode}</span>
       <span className="text-gray-300 flex-1 truncate">{exp.raw_input.slice(0, 60)}</span>
@@ -173,7 +175,7 @@ const TransparencyDashboard: React.FC = () => {
 
   useEffect(() => {
     fetchAll();
-    const iv = setInterval(fetchAll, 8000);
+    const iv = visibleInterval(fetchAll, 8000);
     return () => clearInterval(iv);
   }, [fetchAll]);
 
@@ -182,7 +184,7 @@ const TransparencyDashboard: React.FC = () => {
   const exps = stats?.recent_experiences ?? [];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+    <div className="p-4 sm:p-6">
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
@@ -203,7 +205,7 @@ const TransparencyDashboard: React.FC = () => {
       <div className="space-y-4">
       {/* Stats grid */}
       <div className="grid grid-cols-6 gap-1.5">
-        <StatCard label="Interazioni" value={String(s?.total_interactions ?? 0)} color="#3b82f6" />
+        <StatCard label="Interazioni totali" value={String(s?.total_interactions ?? 0)} color="#3b82f6" />
         <StatCard label="Novità media" value={s?.avg_novelty != null ? (s.avg_novelty * 100).toFixed(0) + "%" : "—"} color="#a855f7" />
         <StatCard label="Valore app. medio" value={s?.avg_learning_value != null ? (s.avg_learning_value * 100).toFixed(0) + "%" : "—"} color="#22c55e" />
         <StatCard label="Mode ANALISI" value={String(s?.modes?.analysis ?? 0)} color="#14b8a6" />
@@ -226,7 +228,7 @@ const TransparencyDashboard: React.FC = () => {
                   };
                   const maxV = Math.max(...Object.values(s.source_types).filter(v => v > 0), 1);
                   return (
-                    <div key={src} className="flex items-center gap-1.5 text-[9px] font-mono">
+                    <div key={src} className="flex items-center gap-1.5 text-2xs font-mono">
                       <span className="w-20 truncate text-gray-500">{src}</span>
                       <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
                         <div className="h-full rounded-full transition-all duration-500" style={{
@@ -239,7 +241,7 @@ const TransparencyDashboard: React.FC = () => {
                   );
                 })}
             </div>
-          ) : <div className="text-[9px] text-gray-600 font-mono">Nessun dato</div>}
+          ) : <div className="text-2xs text-gray-600 font-mono">Nessun dato</div>}
         </MiniSection>
 
         <MiniSection title="Mode distribution">
@@ -255,7 +257,7 @@ const TransparencyDashboard: React.FC = () => {
                   };
                   const maxV = Math.max(...Object.values(s.modes).filter(v => v > 0), 1);
                   return (
-                    <div key={mode} className="flex items-center gap-1.5 text-[9px] font-mono">
+                    <div key={mode} className="flex items-center gap-1.5 text-2xs font-mono">
                       <span className="w-16 truncate text-gray-500">{mode}</span>
                       <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
                         <div className="h-full rounded-full transition-all duration-500" style={{
@@ -268,7 +270,7 @@ const TransparencyDashboard: React.FC = () => {
                   );
                 })}
             </div>
-          ) : <div className="text-[9px] text-gray-600 font-mono">Nessun dato</div>}
+          ) : <div className="text-2xs text-gray-600 font-mono">Nessun dato</div>}
         </MiniSection>
       </div>
 
@@ -277,7 +279,7 @@ const TransparencyDashboard: React.FC = () => {
         <div className="space-y-[2px] max-h-[120px] overflow-y-auto">
           {exps.length > 0 ? exps.map((exp, i) => (
             <ExperienceRow key={exp.id || i} exp={exp} />
-          )) : <div className="text-[9px] text-gray-600 font-mono italic">Nessuna esperienza</div>}
+          )) : <div className="text-2xs text-gray-600 font-mono italic">Nessuna esperienza</div>}
         </div>
       </MiniSection>
 
@@ -288,7 +290,7 @@ const TransparencyDashboard: React.FC = () => {
             {reports.map((r, i) => <ReportCard key={r.interaction_id || i} report={r} />)}
           </div>
         ) : (
-          <div className="text-[9px] text-gray-600 font-mono text-center py-4">
+          <div className="text-2xs text-gray-600 font-mono text-center py-4">
             Nessuna interazione ancora. Fai una domanda per vedere i report di trasparenza.
           </div>
         )}

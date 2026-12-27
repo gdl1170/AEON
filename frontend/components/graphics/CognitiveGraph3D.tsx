@@ -104,8 +104,8 @@ function GraphNode({
         />
       </mesh>
       <Html position={pos} center distanceFactor={9} zIndexRange={[10, 0]} className="pointer-events-none">
-        <div className="select-none whitespace-nowrap text-[11px] font-semibold tracking-wide"
-          style={{ color: mod.color, textShadow: "0 0 10px rgba(0,0,0,0.9)" }}>
+        <div className="select-none whitespace-nowrap text-2xs font-semibold tracking-wide"
+          style={{ color: "rgb(var(--ink))", textShadow: "0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg)" }}>
           {mod.label}
         </div>
       </Html>
@@ -204,7 +204,7 @@ function CognitiveScene() {
       )}
       {hovered && !selected && (
         <Html position={[0, -2.2, 0]} center zIndexRange={[20, 0]} className="pointer-events-none">
-          <div className="glass rounded-lg px-3 py-2 text-[11px] pointer-events-none whitespace-nowrap">
+          <div className="glass rounded-lg px-3 py-2 text-2xs pointer-events-none whitespace-nowrap">
             {getModule(hovered).label} · {cognitiveActivity.getValue(hovered, Date.now()).count} events in window
           </div>
         </Html>
@@ -219,7 +219,7 @@ function NodePanel({ id, pos, onClose }: { id: ModuleId; pos: [number, number, n
   return (
     <Html center zIndexRange={[10, 0]} style={{ pointerEvents: "auto" }}
       position={[pos[0], pos[1] + 2.4, pos[2]]}>
-      <div className="glass rounded-lg px-3 py-2.5 text-[11px] border border-white/10 shadow-xl w-52" onClick={(e) => e.stopPropagation()}>
+      <div className="glass rounded-lg px-3 py-2.5 text-2xs border border-white/10 shadow-xl w-52" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 mb-1.5">
           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: mod.color }} />
           <span className="font-semibold" style={{ color: mod.color }}>{mod.label}</span>
@@ -227,7 +227,7 @@ function NodePanel({ id, pos, onClose }: { id: ModuleId; pos: [number, number, n
         </div>
         <div className="text-gray-400">
           <div>base radius · {mod.baseRadius.toFixed(2)}</div>
-          <div className="mt-1 text-[10px] text-gray-500">
+          <div className="mt-1 text-2xs text-gray-500">
             {flows.length ? flows.map((f) => `${getModule(f.source).label} → ${getModule(f.target).label}`).join(", ") : "no flow edges yet"}
           </div>
         </div>

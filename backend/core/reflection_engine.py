@@ -5,8 +5,61 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from models.state import CognitiveKnowledgeState
+from core.error_handling import log_silent_error
 
+
+def _reflect_reprocess_continuum(question: str, knowledge_state: str,
+                                 missing_info: List[str]) -> Optional[Dict[str, Any]]:
+    """Reflection-driven source reprocessing (lazy, never raises).
+
+    When reflection concludes that knowledge is insufficient (gap / low
+    confidence), ask the Source Continuum to re-evaluate the sources that may
+    cover the question: relevant sources are marked REPROCESS_REQUIRED and a
+    bounded reprocessing pass runs over the highest-EIG segments. This makes a
+    weak reflection actually drive re-elaboration of ingested sources.
+    """
+    try:
+        if knowledge_state not in ("insufficient", "conflicting", "unknown", "gap"):
+            return None
+        from core.state_manager import get_state
+        state = get_state()
+        sc = getattr(state, "source_continuum", None)
+        if sc is None or not sc.list_sources():
+            return None
+        topics = [t.strip() for t in question.split() if len(t.strip()) >= 4][:6]
+        if not topics:
+            topics = [question.strip()[:60]]
+        plan = sc.evaluate_triggers(
+            demand_topics=topics,
+            demand=0.7,
+            budget_units=3,
+        )
+        executed = []
+        for target in plan.get("plan", [])[:1]:
+            out = sc.reprocess(
+                target["source_id"],
+                unit_index=target.get("unit_index"),
+                max_units=2,
+                reason="reflection_driven",
+                trigger="demand",
+            )
+            executed.append({
+                "source_id": target["source_id"],
+                "segment_id": target.get("segment_id"),
+                "reprocessed": out.get("units_processed", 0),
+                "knowledge_delta": out.get("knowledge_delta", 0),
+            })
+        if executed:
+            try:
+                state.persist()
+            except Exception:
+                log_silent_error("reflection reprocess persist skipped")
+        return {"knowledge_state": knowledge_state, "topics": topics,
+                "triggers_fired": len(plan.get("plan", [])),
+                "executed": executed}
+    except Exception:
+        log_silent_error("reflection-driven source reprocessing failed")
+        return None
 log = logging.getLogger("aeon")
 
 
@@ -88,6 +141,14 @@ class ReflectionEngine:
             sufficient=sufficiency_check["sufficient"],
         )
 
+        source_reprocessing = None
+        if not sufficiency_check["sufficient"] or doubt > 0.5:
+            source_reprocessing = _reflect_reprocess_continuum(
+                question=question,
+                knowledge_state=knowledge_state,
+                missing_info=missing_info,
+            )
+
         return {
             "question_understood": question_understood,
             "knowledge_sufficient": sufficiency_check["sufficient"],
@@ -103,6 +164,7 @@ class ReflectionEngine:
             "sufficiency_check": sufficiency_check,
             "assumptions": assumption_check["assumptions"],
             "knowledge_state": knowledge_state,
+            "source_reprocessing": source_reprocessing,
         }
 
     def _check_question_understanding(self, question: str, embedding: np.ndarray) -> bool:
@@ -133,14 +195,20 @@ class ReflectionEngine:
         if not self._knowledge_validation:
             return result
         try:
-            validation = self._knowledge_validation.validate(candidate_answer, embedding)
+            # KnowledgeValidationEngine validates a registered item using the
+            # evidence chain. Reflection has no item id at this stage, so use
+            # the answer as a read-only probe. Unknown probes return OBSERVATION
+            # and, importantly, do not create knowledge nodes.
+            validation = self._knowledge_validation.validate(
+                candidate_answer, candidate_answer, True, 0.5
+            )
             if hasattr(validation, 'is_valid') and not validation.is_valid:
                 result["validated"] = False
             if hasattr(validation, 'confidence') and validation.confidence < 0.3:
                 result["confidence_low"] = True
                 result["validated"] = False
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("reflection_engine", "internal", exc=exc)
         return result
 
     def _check_conflicts(self, candidate_answer: str, embedding: np.ndarray) -> Dict[str, Any]:
@@ -152,8 +220,8 @@ class ReflectionEngine:
             if truth and truth.refutations > truth.confirmations:
                 result["has_conflicts"] = True
                 result["description"] = "existing evidence refutes the candidate answer"
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("reflection_engine", "internal", exc=exc)
         return result
 
     def _check_sufficiency(self, question: str, embedding: np.ndarray, memory_items: Optional[List]) -> Dict[str, Any]:
@@ -163,8 +231,8 @@ class ReflectionEngine:
                 eval_result = self._sufficiency_engine.evaluate(question, embedding)
                 result["sufficient"] = eval_result["knowledge_available"]
                 result["missing"] = eval_result["missing_information"]
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("reflection_engine", "internal", exc=exc)
         return result
 
     def _check_assumptions(self, candidate_answer: str) -> Dict[str, List[str]]:

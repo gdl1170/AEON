@@ -1,8 +1,10 @@
 import React, { memo, useMemo, useState, useEffect, useCallback } from "react";
+import { readable } from "../lib/color";
 import { useCognitiveStore } from "../stores/cognitiveStore";
 import { api } from "../lib/api";
 import NetworkGraph from "./NetworkGraph";
 import TransparencyPanel from "./TransparencyPanel";
+import { visibleInterval } from "../lib/polling";
 
 interface CogData {
   reasoning: { total_operations: number; recent_reasoning: Array<{ type: string; conclusion: string; confidence: number }>; reasoning_count_by_type: Record<string, number> };
@@ -69,7 +71,7 @@ const fmt = (n: number) => {
 /* ─── Radar Chart ─── */
 function NeuralViz({ metrics }: { metrics: Record<string, number> }) {
   const cx = 180, cy = 180, r = 110;
-  const labels = ["Fitness", "Curiosity", "Autonomy", "Stability", "Knowledge", "Change"];
+  const labels = ["Fiducia", "Curiosità", "Autonomia", "Stabilità", "Conoscenza", "Cambiamento"];
   const keys = ["confidence", "curiosity", "autonomy_level", "identity_stability", "knowledge_growth", "change_rate"];
   const colors = ["#22c55e", "#a855f7", "#3b82f6", "#14b8a6", "#f59e0b", "#ec4899"];
   const angles = useMemo(() => [0, 60, 120, 180, 240, 300].map(d => (d * Math.PI) / 180), []);
@@ -112,83 +114,81 @@ function NeuralViz({ metrics }: { metrics: Record<string, number> }) {
 }
 
 /* ─── sub-components ─── */
-function HudMetric({ label, value, color, sub }: { label: string; value: string | number; color: string; sub?: string }) {
+const pct = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? "—" : `${Math.round(v * 100)}%`);
+
+function Card({ title, right, children, className = "" }: { title: string; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div className="corner-brackets bg-white/[0.03] rounded-lg px-1.5 py-1 border border-white/5 group relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent" />
-      <div className="relative">
-        <div className="text-[9px] text-gray-600 font-mono uppercase tracking-[0.15em] mb-0">{label}</div>
-        <div className="text-base font-bold font-mono tabular-nums" style={{ color }}>{value}</div>
-        {sub && <div className="text-[7px] text-gray-600 mt-0">{sub}</div>}
-      </div>
+    <section className={`rounded-xl border border-gray-700/50 bg-gray-800/40 p-3 min-w-0 ${className}`}>
+      <header className="mb-2.5 flex items-center gap-2">
+        <h2 className="text-2xs font-semibold uppercase tracking-wider text-gray-400">{title}</h2>
+        {right != null && <span className="ml-auto text-2xs font-mono text-gray-500 tabular-nums">{right}</span>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ label, value, color, sub }: { label: string; value: React.ReactNode; color?: string; sub?: string }) {
+  return (
+    <div className="rounded-lg bg-white/[0.03] border border-white/5 px-2.5 py-2 min-w-0">
+      <div className="text-2xs text-gray-500 truncate">{label}</div>
+      <div className="text-lg font-semibold font-mono tabular-nums leading-tight truncate" style={color ? { color: readable(color) } : undefined}>{value}</div>
+      {sub && <div className="text-2xs text-gray-500 truncate">{sub}</div>}
     </div>
   );
 }
 
-function ArcGauge({ value, color, label, size = 38 }: { value: number; color: string; label: string; size?: number }) {
+function ArcGauge({ value, color, label, size = 56 }: { value: number | null; color: string; label: string; size?: number }) {
   const r = 15;
-  const cx = 19;
-  const cy = 19;
   const circ = 2 * Math.PI * r;
-  const offset = circ - (Math.min(100, value) / 100) * circ;
+  const v = value == null ? 0 : Math.max(0, Math.min(100, value));
   return (
-    <div className="flex flex-col items-center gap-0">
+    <div className="flex flex-col items-center gap-1">
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox="0 0 38 38">
-          <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="2.5" />
-          <circle cx={cx} cy={cy} r={r} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round"
-            strokeDasharray={circ} strokeDashoffset={offset}
-            className="transition-all duration-1000 ease-out"
-            style={{ filter: `drop-shadow(0 0 3px ${color}44)` }}
-          />
+          <circle cx={19} cy={19} r={r} fill="none" stroke="currentColor" className="text-gray-700/60" strokeWidth="3" />
+          <circle cx={19} cy={19} r={r} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round"
+            strokeDasharray={circ} strokeDashoffset={circ - (v / 100) * circ}
+            transform="rotate(-90 19 19)" className="transition-all duration-700 ease-out" />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="font-bold font-mono tabular-nums" style={{ color, fontSize: Math.round(size * 0.24) }}>{Math.round(value)}%</span>
+          <span className="text-xs font-semibold font-mono tabular-nums" style={{ color: readable(color) }}>{value == null ? "—" : `${Math.round(v)}%`}</span>
         </div>
       </div>
-      <span className="text-[6px] font-mono tracking-[0.2em] text-gray-600 uppercase">{label}</span>
+      <span className="text-2xs text-gray-500">{label}</span>
     </div>
   );
 }
 
-function ResourceTile({ label, value, pct, color }: { label: string; value: string; pct: number; color: string }) {
-  const barColor = pct > 80 ? "#ef4444" : pct > 50 ? "#f59e0b" : color;
+function ResourceTile({ label, value, pct: p, color }: { label: string; value: string; pct: number; color: string }) {
+  const barColor = p > 80 ? "#ef4444" : p > 50 ? "#f59e0b" : color;
   return (
-    <div className="bg-white/[0.03] rounded px-1.5 py-1">
-      <div className="text-[7px] text-gray-600 uppercase tracking-wider">{label}</div>
-      <div className="text-[11px] font-bold tabular-nums" style={{ color: barColor }}>{value}</div>
-      <div className="h-0.5 bg-white/5 rounded-full overflow-hidden mt-0.5">
-        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.min(100, pct)}%`, backgroundColor: barColor }} />
+    <div className="rounded-lg bg-white/[0.03] border border-white/5 px-2.5 py-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-2xs text-gray-500">{label}</span>
+        <span className="text-sm font-semibold font-mono tabular-nums" style={{ color: readable(barColor) }}>{value}</span>
+      </div>
+      <div className="mt-1.5 h-1 rounded-full bg-white/5 overflow-hidden">
+        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.min(100, p)}%`, backgroundColor: barColor }} />
       </div>
     </div>
   );
 }
 
-function ProgressRow({ label, value, color }: { label: string; value: number; color: string }) {
+function ProgressRow({ label, value, color }: { label: string; value: number | null; color: string }) {
   return (
-    <div className="flex items-center gap-1.5 text-[10px] font-mono">
-      <span className="w-14 shrink-0 text-gray-500 truncate">{label}</span>
-      <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
-        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.min(100, value * 100)}%`, backgroundColor: color, boxShadow: `0 0 3px ${color}44` }} />
+    <div className="flex items-center gap-2 text-2xs">
+      <span className="w-28 shrink-0 text-gray-400 truncate">{label}</span>
+      <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden">
+        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.min(100, (value ?? 0) * 100)}%`, backgroundColor: color }} />
       </div>
-      <span className="w-6 text-right text-gray-500 tabular-nums">{(value * 100).toFixed(0)}%</span>
+      <span className="w-10 text-right font-mono text-gray-400 tabular-nums">{pct(value)}</span>
     </div>
   );
 }
 
-function MiniSection({ title, children, className = "", style }: { title: string; children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
-  return (
-    <div className={`bg-gray-800/40 rounded-lg p-1.5 border border-gray-700/50 relative overflow-hidden ${className}`} style={style}>
-      <div className="absolute inset-0 grid-bg opacity-10" />
-      <div className="relative z-10">
-        <div className="text-[8px] text-gray-600 font-mono uppercase tracking-[0.15em] mb-1 flex items-center gap-2">
-          {title}
-          <div className="flex-1 h-px bg-gradient-to-r from-white/10 to-transparent" />
-        </div>
-        {children}
-      </div>
-    </div>
-  );
+function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="py-2 text-center text-2xs text-gray-500">{children}</div>;
 }
 
 function Ticker({ events }: { events: Array<{ source: string; type: string; target: string | null }> }) {
@@ -197,19 +197,13 @@ function Ticker({ events }: { events: Array<{ source: string; type: string; targ
     color: COLORS[e.source] || "#6b7280",
   })), [events]);
   return (
-    <div className="relative overflow-hidden border-t border-white/5 pt-1.5">
-      {items.length > 0 ? (
-        <div className="flex items-center gap-2 overflow-hidden whitespace-nowrap">
-          {items.map((item, i) => (
-            <span key={i} className="inline-flex items-center gap-1 text-[8px] font-mono">
-              <span className="w-1 h-1 rounded-full inline-block shrink-0" style={{ backgroundColor: item.color }} />
-              <span className="text-gray-600">{item.text}</span>
-            </span>
-          ))}
-        </div>
-      ) : (
-        <div className="text-[9px] text-gray-600 font-mono text-center py-1">Awaiting signal...</div>
-      )}
+    <div className="flex items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg border border-gray-700/50 bg-gray-800/30 px-3 py-1.5">
+      {items.length > 0 ? items.map((item, i) => (
+        <span key={i} className="inline-flex items-center gap-1.5 text-2xs font-mono text-gray-500">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
+          {item.text}
+        </span>
+      )) : <span className="text-2xs text-gray-500">In attesa di eventi…</span>}
     </div>
   );
 }
@@ -258,7 +252,7 @@ const SystemMonitor = memo(function SystemMonitor() {
       }
     } catch {}
   }, []);
-  useEffect(() => { fetchCog(); const iv = setInterval(fetchCog, 8000); return () => clearInterval(iv); }, [fetchCog]);
+  useEffect(() => { fetchCog(); const iv = visibleInterval(fetchCog, 8000); return () => clearInterval(iv); }, [fetchCog]);
 
   const fetchSysInfo = useCallback(async () => {
     try {
@@ -270,7 +264,7 @@ const SystemMonitor = memo(function SystemMonitor() {
       if (mRes.ok) setApiMetrics(await mRes.json());
     } catch {}
   }, []);
-  useEffect(() => { fetchSysInfo(); const iv = setInterval(fetchSysInfo, 5000); return () => clearInterval(iv); }, [fetchSysInfo]);
+  useEffect(() => { fetchSysInfo(); const iv = visibleInterval(fetchSysInfo, 5000); return () => clearInterval(iv); }, [fetchSysInfo]);
 
   const statusColor = COLORS[status] || COLORS.idle;
   const phase = cognitiveState?.autonomy_phase || "formation";
@@ -317,442 +311,318 @@ const SystemMonitor = memo(function SystemMonitor() {
     return evM > 0 ? `${evM}m ${evS}s` : `${evS}s`;
   }, [ss, events]);
 
-  const synthKnowledge = useMemo(() => Math.min(1,
-    (storeMetrics.concepts / 500) * 0.3 + (storeMetrics.connections / 3000) * 0.3 +
-    (storeMetrics.neurons / 200) * 0.2 + storeMetrics.confidence * 0.2
-  ), [storeMetrics]);
-
-  const synthDoubt = useMemo(() => {
-    const c = storeMetrics.confidence || 0.5;
-    const s = se?.stability || coe?.coherence || 0.5;
-    return Math.min(1, Math.max(0, 1 - (c * 0.6 + s * 0.4)));
-  }, [storeMetrics, se, coe]);
-
-  const synthChange = useMemo(() => {
-    if (storeMetrics.change_rate) return storeMetrics.change_rate;
-    const rates = [p?.adaptation_rate ?? 0, cog?.progression?.growth_rate ?? 0, p?.composite ? p.composite * 0.3 : 0];
-    return rates.reduce((a, b) => a + b, 0) / rates.length;
-  }, [storeMetrics, p, cog]);
-
+  // Only measured values: a missing one is shown as "—", never estimated here.
+  const num = (...vals: Array<number | null | undefined>) => {
+    for (const v of vals) if (typeof v === "number" && !Number.isNaN(v) && v !== 0) return v;
+    return null;
+  };
   const dm = useMemo(() => ({
-    confidence: storeMetrics.confidence,
-    curiosity: storeMetrics.curiosity || ce?.curiosity_score || cognitiveState?.curiosity_score || 0,
-    autonomy_level: storeMetrics.autonomy_level || a?.autonomy_level || cognitiveState?.autonomy_level || 0,
-    identity_stability: storeMetrics.identity_stability || se?.stability || cognitiveState?.identity_stability || 0,
-    knowledge_growth: storeMetrics.knowledge_growth || p?.knowledge_growth || cognitiveState?.knowledge_growth || synthKnowledge || 0,
-    change_rate: synthChange,
-    events: storeMetrics.events,
-    concepts: storeMetrics.concepts,
-    neurons: storeMetrics.neurons,
-    connections: storeMetrics.connections,
-    interactions: storeMetrics.interactions,
-    memory_size: storeMetrics.memory_size,
-    goals: storeMetrics.goals,
-    completed_goals: storeMetrics.completed_goals,
-    doubt: storeMetrics.doubt || synthDoubt,
-  }), [storeMetrics, ce, a, se, p, cognitiveState, synthKnowledge, synthDoubt, synthChange]);
+    confidence: num(storeMetrics.confidence, ss?.average_confidence),
+    curiosity: num(storeMetrics.curiosity, ce?.curiosity_score, cognitiveState?.curiosity_score),
+    autonomy_level: num(storeMetrics.autonomy_level, a?.autonomy_level, cognitiveState?.autonomy_level),
+    identity_stability: num(storeMetrics.identity_stability, se?.stability, cognitiveState?.identity_stability),
+    knowledge_growth: num(storeMetrics.knowledge_growth, p?.knowledge_growth, cognitiveState?.knowledge_growth),
+    change_rate: num(storeMetrics.change_rate, ss?.change_rate),
+    doubt: num(storeMetrics.doubt, ss?.average_doubt),
+  }), [storeMetrics, ce, a, se, p, ss, cognitiveState]);
+  const radar = useMemo(() => Object.fromEntries(Object.entries(dm).map(([k, v]) => [k, v ?? 0])), [dm]);
+
+  const neurons = storeMetrics.neurons || ss?.neuron_count || 0;
+  const connections = storeMetrics.connections || ss?.connection_count || 0;
+  const activeProcs = processes ? Object.values(processes).filter((x) => x.active).length : 0;
+
+  const gauges = [
+    { key: "confidence", label: "Fiducia", color: "#22c55e" },
+    { key: "curiosity", label: "Curiosità", color: "#a855f7" },
+    { key: "autonomy_level", label: "Autonomia", color: "#3b82f6" },
+    { key: "identity_stability", label: "Stabilità", color: "#14b8a6" },
+    { key: "knowledge_growth", label: "Conoscenza", color: "#f59e0b" },
+    { key: "change_rate", label: "Cambiamento", color: "#ec4899" },
+  ] as const;
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6 h-full overflow-y-auto scrollbar-thin" style={{ background: "radial-gradient(ellipse at 50% 0%, rgba(0,212,170,0.03) 0%, transparent 70%)" }}>
-      <div className="fixed inset-0 pointer-events-none z-50" style={{ background: "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px)" }} />
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-red-600 flex items-center justify-center text-sm font-bold">S</div>
-          <div>
-            <h1 className="text-xl font-bold">System Monitor</h1>
-            <p className="text-xs text-gray-400">Runtime Health &mdash; Resources</p>
+    <div className="h-full overflow-y-auto scrollbar-thin bg-gray-900 text-white">
+      <div className="mx-auto max-w-[1600px] space-y-4 p-4 md:p-6">
+        {/* ── Header ── */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-rose-500 to-red-600 text-sm font-bold text-white">S</div>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold leading-tight">System Monitor</h1>
+            <p className="text-xs text-gray-400">Salute del runtime, risorse e attività cognitiva</p>
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1" style={{ color: readable(statusColor), borderColor: `${statusColor}55` }}>
+              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: statusColor }} />
+              {status}
+            </span>
+            <span className="rounded-full border px-2.5 py-1" style={{ color: readable(phaseColor), borderColor: `${phaseColor}55` }}>{phase}</span>
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${connected ? "border-emerald-500/40 text-emerald-400" : "border-rose-500/40 text-rose-400"}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-emerald-400" : "bg-rose-400"}`} />
+              {connected ? "Live" : "Offline"}
+            </span>
+            <span title="Tempo dalla nascita dello stato cognitivo (non da quanto gira il processo)" className="rounded-full border border-gray-700 px-2.5 py-1 font-mono text-gray-400 tabular-nums">età dello stato {uptime}</span>
+            <button onClick={() => { fetchCog(); fetchSysInfo(); }} className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-gray-300 hover:bg-gray-700">Aggiorna</button>
           </div>
         </div>
-      </div>
+        {activity !== "idle" && <div className="text-xs text-gray-500 truncate">{activity}</div>}
 
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${connected ? "bg-emerald-400" : "bg-rose-400"}`} />
-        <span className="text-gray-400">{connected ? "Live" : "Offline"}</span>
-        <button onClick={() => { fetchCog(); fetchSysInfo(); }} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
-      </div>
-      <div className="p-1.5 space-y-1 h-full flex flex-col">
-        {/* ── HUD ── */}
-        <div className="scan-line bg-gray-800/40 rounded-lg px-2 py-0.5 border border-gray-700/50 relative overflow-hidden shrink-0">
-          <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(0,212,170,0.03) 0%, transparent 50%, rgba(124,58,237,0.03) 100%)" }} />
-          <div className="absolute inset-0 grid-bg opacity-20" />
-          <div className="relative z-10 flex items-center justify-between gap-2 text-[10px] font-mono">
-            <div className="flex items-center gap-2">
-              <div className="relative w-6 h-6 flex items-center justify-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" className="absolute hud-ring" style={{ animationDuration: "6s" }}>
-                  <circle cx="12" cy="12" r="9" fill="none" stroke={statusColor} strokeWidth="0.7" strokeDasharray="2 2" opacity="0.35" />
-                  <circle cx="12" cy="12" r="7" fill="none" stroke={statusColor} strokeWidth="0.3" opacity="0.2" />
-                </svg>
-                <span className="relative w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusColor, boxShadow: `0 0 8px ${statusColor}` }} />
-              </div>
-              <span className="tracking-[0.2em] text-[11px] font-bold uppercase" style={{ color: statusColor }}>{status}</span>
-              <span className="px-1.5 py-0.5 rounded text-[7px] uppercase tracking-wider border" style={{ color: phaseColor, borderColor: `${phaseColor}44`, backgroundColor: `${phaseColor}11` }}>{phase}</span>
-            </div>
-            <div className="hidden md:flex items-center gap-3">
-              <div className="flex items-end gap-[2px] h-3">
-                {["confidence","curiosity","autonomy_level","identity_stability","knowledge_growth"].map((k, i) => (
-                  <div key={k} className="w-[3px] rounded-full transition-all duration-500" style={{ height: `${Math.max(3, (dm as any)[k] * 18)}px`, backgroundColor: ["#22c55e","#a855f7","#3b82f6","#14b8a6","#f59e0b"][i], opacity: 0.6 }} />
+        {/* ── KPI strip ── */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <Stat label="Neuroni" value={fmt(neurons)} color="#22c55e" sub={`${evps} eventi/s`} />
+          <Stat label="Connessioni" value={fmt(connections)} color="#3b82f6" sub={neurons ? `${(connections / neurons).toFixed(1)} per neurone` : undefined} />
+          <Stat label="Concetti" value={fmt(storeMetrics.concepts)} color="#a855f7" />
+          <Stat label="Memoria" value={fmt(storeMetrics.memory_size)} color="#14b8a6" />
+          <Stat label="Domande / risposte" value={`${ss?.total_questions ?? 0} / ${ss?.total_answers ?? 0}`} color="#eab308" />
+          <Stat label="Dubbio medio" value={pct(dm.doubt)} color="#ef4444" sub={`obiettivi ${storeMetrics.goals} · fatti ${storeMetrics.completed_goals}`} />
+        </div>
+
+        {/* ── Network + core ── */}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <Card title="Rete neurale" right={`${fmt(neurons)} neuroni · ${fmt(connections)} connessioni`} className="xl:col-span-8">
+            <div className="h-[420px] overflow-hidden rounded-lg"><NetworkGraph /></div>
+          </Card>
+          <div className="grid gap-4 xl:col-span-4">
+            <Card title="Profilo cognitivo">
+              <div className="mx-auto h-[220px] max-w-[260px]"><NeuralViz metrics={radar} /></div>
+            </Card>
+            <Card title="Metriche principali">
+              <div className="grid grid-cols-3 gap-y-3">
+                {gauges.map((g) => (
+                  <ArcGauge key={g.key} label={g.label} color={g.color} value={dm[g.key] == null ? null : (dm[g.key] as number) * 100} />
                 ))}
               </div>
-              <span className="text-gray-600">{fmt(storeMetrics.neurons)}N · {fmt(storeMetrics.connections)}C</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                <span className="relative flex h-1.5 w-1.5">
-                  {connected && <span className="absolute inline-flex h-full w-full rounded-full bg-green-500/40 hud-ping" />}
-                  <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${connected ? "bg-green-500" : "bg-red-500"}`} />
-                </span>
-                <span className={connected ? "text-green-500" : "text-red-500"}>{connected ? "LIVE" : "OFF"}</span>
-              </div>
-              <span className="text-gray-600 tabular-nums">UP {uptime}</span>
-              {activity !== "idle" && <span className="text-gray-600 truncate max-w-[140px] hidden lg:inline">{activity}</span>}
-            </div>
+            </Card>
           </div>
         </div>
 
-        {/* ── body: flex column ── */}
-        <div className="flex-1 flex flex-col gap-1.5 min-h-0 overflow-y-auto overflow-x-hidden">
-          {/* ── main content grid ── */}
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-1.5 min-h-0">
-            {/* ── col 1: Neural + Core ── */}
-            <div className="lg:col-span-3 flex flex-col gap-1.5 min-h-0">
-            <MiniSection title="Neural Core" className="flex-1 flex flex-col min-h-0">
-              <div className="flex-1 min-h-0"><NeuralViz metrics={dm as unknown as Record<string, number>} /></div>
-            </MiniSection>
-            <MiniSection title="Core Metrics">
-              <div className="grid grid-cols-6 gap-0.5 place-items-center">
-                {[
-                  { key: "confidence", label: "Fitness", value: dm.confidence * 100, color: "#22c55e" },
-                  { key: "curiosity", label: "Curiosity", value: dm.curiosity * 100, color: "#a855f7" },
-                  { key: "autonomy_level", label: "Autonomy", value: dm.autonomy_level * 100, color: "#3b82f6" },
-                  { key: "identity_stability", label: "Stability", value: dm.identity_stability * 100, color: "#14b8a6" },
-                  { key: "knowledge_growth", label: "Knowledge", value: dm.knowledge_growth * 100, color: "#f59e0b" },
-                  { key: "change_rate", label: "Change", value: dm.change_rate * 100, color: "#ec4899" },
-                ].map((m) => <ArcGauge key={m.key} value={m.value} color={m.color} label={m.label} size={30} />)}
-              </div>
-            </MiniSection>
-            <MiniSection title="API Performance">
+        {/* ── Resources / cognition / stability ── */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid content-start gap-4">
+            <Card title="Risorse di sistema">
+              {procInfo ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <ResourceTile label="CPU" value={procInfo.cpu_percent != null ? `${procInfo.cpu_percent.toFixed(1)}%` : "—"} pct={procInfo.cpu_percent ?? 0} color="#22c55e" />
+                  <ResourceTile label="RAM sistema" value={procInfo.system_used_ram_pct != null ? `${procInfo.system_used_ram_pct.toFixed(0)}%` : "—"} pct={procInfo.system_used_ram_pct ?? 0} color="#a855f7" />
+                  <ResourceTile label="RAM processo" value={procInfo.rss_mb != null ? `${procInfo.rss_mb} MB` : "—"} pct={procInfo.rss_mb != null && procInfo.system_total_ram_mb ? (procInfo.rss_mb / procInfo.system_total_ram_mb) * 100 : 0} color="#3b82f6" />
+                  <ResourceTile label="Disco" value={procInfo.disk_percent != null ? `${procInfo.disk_percent}%` : "—"} pct={procInfo.disk_percent ?? 0} color="#14b8a6" />
+                </div>
+              ) : <Empty>Caricamento…</Empty>}
+            </Card>
+            <Card title="Prestazioni API">
               {apiMetrics ? (
-                <div className="space-y-1 max-h-[96px] overflow-y-auto scrollbar-thin">
-                  <div className="grid grid-cols-4 gap-1 text-[9px] font-mono">
-                    <div className="bg-white/[0.03] rounded px-1.5 py-1">
-                      <div className="text-[7px] text-gray-600 uppercase tracking-wider">Requests</div>
-                      <div className="text-[11px] font-bold text-blue-400 tabular-nums">{fmt(apiMetrics.total_requests ?? 0)}</div>
-                    </div>
-                    <div className="bg-white/[0.03] rounded px-1.5 py-1">
-                      <div className="text-[7px] text-gray-600 uppercase tracking-wider">Avg Latency</div>
-                      <div className="text-[11px] font-bold tabular-nums" style={{ color: (apiMetrics.avg_duration_ms ?? 0) > 500 ? "#ef4444" : "#22c55e" }}>
-                        {apiMetrics.avg_duration_ms != null ? `${apiMetrics.avg_duration_ms.toFixed(0)}ms` : "—"}
-                      </div>
-                    </div>
-                    <div className="bg-white/[0.03] rounded px-1.5 py-1">
-                      <div className="text-[7px] text-gray-600 uppercase tracking-wider">P95</div>
-                      <div className="text-[11px] font-bold tabular-nums" style={{ color: (apiMetrics.p95_duration_ms ?? 0) > 1000 ? "#ef4444" : "#f59e0b" }}>
-                        {apiMetrics.p95_duration_ms != null ? `${apiMetrics.p95_duration_ms.toFixed(0)}ms` : "—"}
-                      </div>
-                    </div>
-                    <div className="bg-white/[0.03] rounded px-1.5 py-1">
-                      <div className="text-[7px] text-gray-600 uppercase tracking-wider">Cache Hit</div>
-                      <div className="text-[11px] font-bold text-green-400 tabular-nums">
-                        {apiMetrics.cache?.hit_rate != null ? `${(apiMetrics.cache.hit_rate * 100).toFixed(0)}%` : "—"}
-                      </div>
-                    </div>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <Stat label="Richieste" value={fmt(apiMetrics.total_requests ?? 0)} color="#60a5fa" />
+                    <Stat label="Latenza media" value={apiMetrics.avg_duration_ms != null ? `${apiMetrics.avg_duration_ms.toFixed(0)} ms` : "—"} color={(apiMetrics.avg_duration_ms ?? 0) > 500 ? "#ef4444" : "#22c55e"} />
+                    <Stat label="P95" value={apiMetrics.p95_duration_ms != null ? `${apiMetrics.p95_duration_ms.toFixed(0)} ms` : "—"} color={(apiMetrics.p95_duration_ms ?? 0) > 1000 ? "#ef4444" : "#f59e0b"} />
+                    <Stat label="Cache hit" value={apiMetrics.cache?.hit_rate != null ? `${(apiMetrics.cache.hit_rate * 100).toFixed(0)}%` : "—"} color="#22c55e" />
                   </div>
                   {apiMetrics.embedding && (
-                    <div className="grid grid-cols-3 gap-1 text-[9px] font-mono">
-                      <div className="bg-white/[0.02] rounded px-1 py-0.5">
-                        <span className="text-gray-600">Embeddings</span>
-                        <div className="text-cyan-400">{fmt(apiMetrics.embedding.count ?? 0)}</div>
-                      </div>
-                      <div className="bg-white/[0.02] rounded px-1 py-0.5">
-                        <span className="text-gray-600">Embed Avg</span>
-                        <div className="text-cyan-400">{apiMetrics.embedding.avg_ms != null ? `${apiMetrics.embedding.avg_ms.toFixed(0)}ms` : "—"}</div>
-                      </div>
-                      <div className="bg-white/[0.02] rounded px-1 py-0.5">
-                        <span className="text-gray-600">Cache H/M</span>
-                        <div className="text-cyan-400">{apiMetrics.cache?.hits ?? 0}/{apiMetrics.cache?.misses ?? 0}</div>
-                      </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-2xs text-gray-400">
+                      <span>Embedding <b className="font-mono text-cyan-400">{fmt(apiMetrics.embedding.count ?? 0)}</b></span>
+                      <span>Media <b className="font-mono text-cyan-400">{apiMetrics.embedding.avg_ms != null ? `${apiMetrics.embedding.avg_ms.toFixed(0)} ms` : "—"}</b></span>
+                      <span>Cache H/M <b className="font-mono text-cyan-400">{apiMetrics.cache?.hits ?? 0}/{apiMetrics.cache?.misses ?? 0}</b></span>
                     </div>
                   )}
                   {apiMetrics.slowest_paths && apiMetrics.slowest_paths.length > 0 && (
-                    <div className="space-y-[1px] max-h-[36px] overflow-y-auto scrollbar-thin">
-                      {apiMetrics.slowest_paths.slice(0, 2).map(([path, avgMs, count]: [string, number, number], i: number) => (
-                        <div key={i} className="flex items-center gap-1.5 text-[8px] font-mono bg-white/[0.02] rounded px-1.5 py-0.5">
-                          <span className="text-gray-500 truncate flex-1">{path}</span>
-                          <span className="text-yellow-400 tabular-nums">{avgMs.toFixed(0)}ms</span>
-                          <span className="text-gray-600 tabular-nums">×{count}</span>
+                    <div className="space-y-1">
+                      <div className="text-2xs text-gray-500">Percorsi più lenti</div>
+                      {apiMetrics.slowest_paths.slice(0, 3).map(([path, avgMs, count]: [string, number, number], i: number) => (
+                        <div key={i} className="flex items-center gap-2 rounded bg-white/[0.02] px-2 py-1 text-2xs font-mono">
+                          <span className="flex-1 truncate text-gray-400">{path}</span>
+                          <span className="text-yellow-400 tabular-nums">{avgMs.toFixed(0)} ms</span>
+                          <span className="text-gray-500 tabular-nums">×{count}</span>
                         </div>
                       ))}
                     </div>
                   )}
                   {apiMetrics.status_codes && (
-                    <div className="flex flex-wrap gap-1 text-[8px] font-mono">
-                      {Object.entries(apiMetrics.status_codes).sort(([a], [b]) => a.localeCompare(b)).slice(0, 5).map(([code, count]) => (
-                        <span key={code} className={`px-1 py-0.5 rounded ${code.startsWith("2") ? "bg-green-500/10 text-green-400" : code.startsWith("4") ? "bg-yellow-500/10 text-yellow-400" : "bg-red-500/10 text-red-400"}`}>
+                    <div className="flex flex-wrap gap-1.5">
+                      {Object.entries(apiMetrics.status_codes).sort(([x], [y]) => x.localeCompare(y)).map(([code, count]) => (
+                        <span key={code} className={`rounded px-1.5 py-0.5 text-2xs font-mono ${code.startsWith("2") ? "bg-green-500/10 text-green-400" : code.startsWith("4") ? "bg-yellow-500/10 text-yellow-400" : "bg-red-500/10 text-red-400"}`}>
                           {code}: {count as number}
                         </span>
                       ))}
                     </div>
                   )}
                 </div>
-              ) : (
-                <div className="text-[9px] text-gray-600 font-mono text-center py-1">Loading...</div>
-              )}
-            </MiniSection>
-          </div>
-
-          {/* ── col 2: Live + Reasoning/Sim ── */}
-          <div className="lg:col-span-3 flex flex-col gap-1.5 min-h-0">
-            <MiniSection title={`Self Model · ${sm?.transformation_count ?? 0} transforms`}>
-              {sm?.self_summary ? (
-                <div className="text-[10px] text-gray-500 font-mono leading-relaxed line-clamp-1">"{sm.self_summary.slice(0, 80)}"</div>
-              ) : (
-                <div className="text-[9px] text-gray-600 font-mono">—</div>
-              )}
-              {sm?.capabilities && Object.keys(sm.capabilities).length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {Object.entries(sm.capabilities).slice(0, 5).map(([cap, val]) => (
-                    <span key={cap} className="text-[7px] font-mono px-1 py-0.5 rounded bg-white/[0.03] text-gray-500">{cap}: {(val * 100).toFixed(0)}%</span>
-                  ))}
-                </div>
-              )}
-            </MiniSection>
-            <MiniSection title={`Live Metrics · ${evps} evt/s`}>
-              <div className="grid grid-cols-3 gap-1">
-                <HudMetric label="Neurons" value={fmt(storeMetrics.neurons)} color="#22c55e" />
-                <HudMetric label="Connections" value={fmt(storeMetrics.connections)} color="#3b82f6" />
-                <HudMetric label="Concepts" value={fmt(storeMetrics.concepts)} color="#a855f7" />
-                <HudMetric label="Memory" value={fmt(storeMetrics.memory_size)} color="#14b8a6" />
-                <HudMetric label="Goals" value={String(storeMetrics.goals)} color="#ec4899" sub={`${storeMetrics.completed_goals} done`} />
-                <HudMetric label="Doubt" value={(dm.doubt * 100).toFixed(0) + "%"} color="#ef4444" />
-              </div>
-            </MiniSection>
-            <MiniSection title={`Reasoning · ${re?.total_operations ?? 0} ops`}>
-              <div className="flex gap-1 text-[10px] font-mono text-gray-500 mb-0.5">
-                <span>Sim: {si?.total_simulations ?? 0}</span>
-                <span className="text-gray-600">·</span>
-                <span>Refl: {rf?.total_reflections ?? 0}</span>
-                <span className="text-gray-600">·</span>
-                <span>SelfMod: {a?.self_modification_count ?? 0}</span>
-              </div>
-              {re?.recent_reasoning && re.recent_reasoning.length > 0 && (
-                <div className="space-y-[1px] max-h-[36px] overflow-y-auto scrollbar-thin">
-                  {re.recent_reasoning.slice(-3).reverse().map((r, i) => (
-                    <div key={i} className="flex items-center gap-1 text-[9px] font-mono bg-white/[0.02] rounded px-1.5 py-0.5">
-                      <span className={`shrink-0 px-1 rounded ${r.type === "deduction" ? "text-blue-400" : r.type === "induction" ? "text-green-400" : "text-yellow-400"}`}>{r.type[0]}</span>
-                      <span className="text-gray-500 truncate text-[9px]">{r.conclusion.slice(0, 55)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </MiniSection>
-            <MiniSection title={`Progression · ${(synthChange * 100).toFixed(1)}%/s`}>
-              {p ? (
-              <div className="space-y-0.5">
-                <ProgressRow label="Knowledge" value={dm.knowledge_growth} color="#22c55e" />
-                <ProgressRow label="Problem Solving" value={p.problem_solving} color="#3b82f6" />
-                <ProgressRow label="Adaptation" value={p.adaptation_rate} color="#a855f7" />
-                <ProgressRow label="Efficiency" value={p.efficiency} color="#14b8a6" />
-                <ProgressRow label="Strategy" value={p.strategy_creation} color="#f59e0b" />
-                <ProgressRow label="Identity" value={p.identity_development} color="#ec4899" />
-                <ProgressRow label="Creativity" value={p.creativity} color="#eab308" />
-              </div>
-              ) : (
-              <div className="text-[9px] text-gray-600 font-mono">—</div>
-              )}
-              <div className="mt-0.5 text-[10px] text-gray-500 font-mono">Composite: <span className="text-primary font-bold">{(p ? p.composite : dm.knowledge_growth) * 100 | 0}%</span></div>
-            </MiniSection>
-            <MiniSection title="Curiosity & Exploration">
-              <div className="grid grid-cols-3 gap-1 text-[9px] font-mono mb-0.5">
-                <div className="bg-white/[0.03] rounded px-1 py-1 text-center"><span className="text-gray-500">Curiosity</span><div className="font-bold" style={{ color: "#a855f7", fontSize: 13 }}>{(dm.curiosity * 100).toFixed(0)}%</div></div>
-                <div className="bg-white/[0.03] rounded px-1 py-1 text-center"><span className="text-gray-500">Gaps</span><div className="text-white font-bold" style={{ fontSize: 13 }}>{ce?.active_gaps ?? 0}</div></div>
-                <div className="bg-white/[0.03] rounded px-1 py-1 text-center"><span className="text-gray-500">Q Asked</span><div className="text-white font-bold" style={{ fontSize: 13 }}>{ce?.total_questions_generated ?? 0}</div></div>
-              </div>
-              {ex?.recent_discoveries && ex.recent_discoveries.length > 0 && (
-                <div className="max-h-[22px] overflow-y-auto scrollbar-thin">
-                  {ex.recent_discoveries.slice(-2).map((d, i) => (
-                    <div key={i} className="text-[8px] text-gray-500 font-mono truncate">△ {d.slice(0, 60)}</div>
-                  ))}
-                </div>
-              )}
-              {ce?.recent_questions && ce.recent_questions.length > 0 && (
-                <div className="max-h-[22px] overflow-y-auto scrollbar-thin">
-                  {ce.recent_questions.slice(-2).map((q, i) => (
-                    <div key={i} className="text-[8px] text-gray-600 font-mono truncate">? {q.slice(0, 60)}</div>
-                  ))}
-                </div>
-              )}
-            </MiniSection>
-            <MiniSection title={`Processes · ${processes ? Object.values(processes).filter(p => p.active).length : 0} active`} className="flex-1">
+              ) : <Empty>Caricamento…</Empty>}
+            </Card>
+            <Card title="Processi" right={`${activeProcs} attivi`}>
               {processes && Object.keys(processes).length > 0 ? (
-              <div className="space-y-[1px] max-h-[72px] overflow-y-auto scrollbar-thin">
-                {Object.entries(processes).slice(0, 4).map(([name, proc]) => (
-                  <div key={name} className="flex items-center gap-1.5 text-[9px] font-mono">
-                    <span className={`w-1 h-1 rounded-full shrink-0 ${proc.active ? "bg-green-400" : "bg-gray-600"}`} />
-                    <span className={`truncate flex-1 ${proc.active ? "text-gray-400" : "text-gray-600"}`}>{name.slice(0, 20)}</span>
-                    <div className="w-12 h-1 bg-white/5 rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full transition-all duration-500 ${proc.active ? "bg-green-400" : "bg-gray-600"}`} style={{ width: `${(proc.progress ?? 0) * 100}%` }} />
+                <div className="space-y-1.5">
+                  {Object.entries(processes).map(([name, proc]) => (
+                    <div key={name} className="flex items-center gap-2 text-2xs">
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${proc.active ? "bg-green-400" : "bg-gray-600"}`} />
+                      <span className={`flex-1 truncate ${proc.active ? "text-gray-300" : "text-gray-500"}`}>{name}</span>
+                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/5">
+                        <div className={`h-full rounded-full ${proc.active ? "bg-green-400" : "bg-gray-600"}`} style={{ width: `${(proc.progress ?? 0) * 100}%` }} />
+                      </div>
+                      <span className="w-9 text-right font-mono text-gray-500 tabular-nums">{((proc.progress ?? 0) * 100).toFixed(0)}%</span>
                     </div>
-                    <span className="w-6 text-right text-gray-600 tabular-nums">{((proc.progress ?? 0) * 100).toFixed(0)}%</span>
-                  </div>
-                ))}
-              </div>
-              ) : (
-              <div className="text-[9px] text-gray-600 font-mono">No active processes</div>
-              )}
-            </MiniSection>
+                  ))}
+                </div>
+              ) : <Empty>Nessun processo attivo</Empty>}
+            </Card>
           </div>
 
-          {/* ── col 3: Goals + Maturity + Stability ── */}
-          <div className="lg:col-span-3 flex flex-col gap-1.5 min-h-0">
-            <MiniSection title="Goals & World">
-              <div className="grid grid-cols-2 gap-1 text-[9px] font-mono mb-0.5">
-                <div className="bg-white/[0.03] rounded px-1.5 py-1"><span className="text-gray-600">Goals</span><div className="text-primary font-bold text-xs">{gm?.active_goals?.length ?? 0}</div></div>
-                <div className="bg-white/[0.03] rounded px-1.5 py-1"><span className="text-gray-600">Done</span><div className="text-green-400 font-bold text-xs">{gm?.completed_count ?? 0}</div></div>
-                <div className="bg-white/[0.03] rounded px-1.5 py-1"><span className="text-gray-600">Entities</span><div className="text-white font-bold text-xs">{wm?.entity_count ?? 0}</div></div>
-                <div className="bg-white/[0.03] rounded px-1.5 py-1"><span className="text-gray-600">Hypoth</span><div className="text-yellow-400 font-bold text-xs">{wm?.hypotheses_count ?? 0}</div></div>
+          <div className="grid content-start gap-4">
+            <Card title="Ragionamento" right={`${re?.total_operations ?? 0} operazioni`}>
+              <div className="mb-2 grid grid-cols-3 gap-2">
+                <Stat label="Simulazioni" value={si?.total_simulations ?? 0} />
+                <Stat label="Riflessioni" value={rf?.total_reflections ?? 0} />
+                <Stat label="Auto-modifiche" value={a?.self_modification_count ?? 0} />
+              </div>
+              {re?.recent_reasoning && re.recent_reasoning.length > 0 ? (
+                <div className="space-y-1">
+                  {re.recent_reasoning.slice(-4).reverse().map((r, i) => (
+                    <div key={i} className="flex items-start gap-2 rounded bg-white/[0.02] px-2 py-1 text-2xs">
+                      <span className={`shrink-0 font-mono ${r.type === "deduction" ? "text-blue-400" : r.type === "induction" ? "text-green-400" : "text-yellow-400"}`}>{r.type}</span>
+                      <span className="line-clamp-2 text-gray-400">{r.conclusion}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : <Empty>Nessun ragionamento recente</Empty>}
+            </Card>
+            <Card title="Progressione" right={p ? `composito ${pct(p.composite)}` : undefined}>
+              {p ? (
+                <div className="space-y-1.5">
+                  <ProgressRow label="Conoscenza" value={dm.knowledge_growth} color="#22c55e" />
+                  <ProgressRow label="Problem solving" value={p.problem_solving} color="#3b82f6" />
+                  <ProgressRow label="Adattamento" value={p.adaptation_rate} color="#a855f7" />
+                  <ProgressRow label="Efficienza" value={p.efficiency} color="#14b8a6" />
+                  <ProgressRow label="Strategia" value={p.strategy_creation} color="#f59e0b" />
+                  <ProgressRow label="Identità" value={p.identity_development} color="#ec4899" />
+                  <ProgressRow label="Creatività" value={p.creativity} color="#eab308" />
+                </div>
+              ) : <Empty>—</Empty>}
+            </Card>
+            <Card title={`Modello di sé`} right={`${sm?.transformation_count ?? 0} trasformazioni`}>
+              {sm?.self_summary ? <p className="mb-2 text-xs leading-relaxed text-gray-400">{sm.self_summary}</p> : <Empty>—</Empty>}
+              {sm?.capabilities && Object.keys(sm.capabilities).length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(sm.capabilities).map(([cap, val]) => (
+                    <span key={cap} className="rounded bg-white/[0.04] px-1.5 py-0.5 text-2xs text-gray-400">{cap} <b className="font-mono">{pct(val)}</b></span>
+                  ))}
+                </div>
+              )}
+            </Card>
+            <Card title="Curiosità ed esplorazione">
+              <div className="mb-2 grid grid-cols-3 gap-2">
+                <Stat label="Curiosità" value={pct(dm.curiosity)} color="#a855f7" />
+                <Stat label="Lacune attive" value={ce?.active_gaps ?? 0} />
+                <Stat label="Domande generate" value={ce?.total_questions_generated ?? 0} />
+              </div>
+              {(ex?.recent_discoveries?.length || ce?.recent_questions?.length) ? (
+                <div className="space-y-1 text-2xs">
+                  {(ex?.recent_discoveries || []).slice(-3).map((d, i) => <div key={`d${i}`} className="truncate text-gray-400">△ {d}</div>)}
+                  {(ce?.recent_questions || []).slice(-3).map((q, i) => <div key={`q${i}`} className="truncate text-gray-500">? {q}</div>)}
+                </div>
+              ) : null}
+            </Card>
+          </div>
+
+          <div className="grid content-start gap-4 lg:col-span-2 lg:grid-cols-2 2xl:col-span-1 2xl:grid-cols-1">
+            <Card title="Stabilità e coerenza">
+              <div className="grid grid-cols-2 gap-2">
+                <Stat label="Stabilità" value={pct(se?.stability)} color={(se?.stability ?? 1) > 0.6 ? "#4ade80" : "#facc15"} />
+                <Stat label="Cambiamenti recenti" value={se?.recent_changes ?? 0} />
+                <Stat label="Coerenza" value={pct(coe?.coherence)} color={(coe?.coherence ?? 1) > 0.6 ? "#4ade80" : "#facc15"} />
+                <Stat label="Contraddizioni aperte" value={coe?.contradictions_unresolved ?? 0} color="#f87171" />
+              </div>
+            </Card>
+            <Card title="Maturità" right={me ? pct(me.maturity_score) : "—"}>
+              {me?.factors && Object.keys(me.factors).length > 0 ? (
+                <div className="space-y-1.5">
+                  {Object.entries(me.factors).map(([k, v]) => <ProgressRow key={k} label={k.replace(/_/g, " ")} value={v} color="#f59e0b" />)}
+                </div>
+              ) : <Empty>—</Empty>}
+            </Card>
+            <Card title="Obiettivi e mondo">
+              <div className="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-2">
+                <Stat label="Obiettivi" value={gm?.active_goals?.length ?? 0} />
+                <Stat label="Completati" value={gm?.completed_count ?? 0} color="#4ade80" />
+                <Stat label="Entità" value={wm?.entity_count ?? 0} />
+                <Stat label="Ipotesi" value={wm?.hypotheses_count ?? 0} color="#facc15" />
               </div>
               {gm?.active_goals && gm.active_goals.length > 0 && (
-                <div className="space-y-[1px] max-h-[24px] overflow-y-auto scrollbar-thin">
-                  {gm.active_goals.slice(0, 1).map((g) => (
-                    <div key={g.id} className="flex items-center gap-1.5 text-[9px] font-mono bg-white/[0.02] rounded px-1.5 py-0.5">
-                      <span className="text-gray-500 truncate flex-1">{g.description.slice(0, 30)}</span>
-                      <div className="w-10 h-1 bg-white/5 rounded-full overflow-hidden"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${g.progress * 100}%` }} /></div>
+                <div className="space-y-1">
+                  {gm.active_goals.slice(0, 4).map((g) => (
+                    <div key={g.id} className="flex items-center gap-2 text-2xs">
+                      <span className="flex-1 truncate text-gray-400">{g.description}</span>
+                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-primary" style={{ width: `${g.progress * 100}%` }} /></div>
                     </div>
                   ))}
                 </div>
               )}
-            </MiniSection>
-            <MiniSection title={`Maturity · ${me ? (me.maturity_score * 100).toFixed(0) : "—"}%`}>
-              <div className="grid grid-cols-3 gap-1 text-[9px] font-mono">
-                {me?.factors && Object.entries(me.factors).slice(0, 6).map(([k, v]) => (
-                  <div key={k} className="bg-white/[0.02] rounded px-1 py-0.5"><span className="text-gray-600">{k.slice(0, 6)}</span><div className="text-gray-400">{((v ?? 0) * 100).toFixed(0)}%</div></div>
-                ))}
-              </div>
-            </MiniSection>
-            <MiniSection title="Stability & Coherence">
-              <div className="grid grid-cols-2 gap-1 text-[9px] font-mono">
-                <div className="bg-white/[0.03] rounded px-1 py-0.5"><span className="text-gray-600">Stability</span><div className={`font-bold ${(se?.stability ?? 1) > 0.6 ? "text-green-400" : "text-yellow-400"}`}>{((se?.stability ?? 1) * 100).toFixed(0)}%</div></div>
-                <div className="bg-white/[0.03] rounded px-1 py-0.5"><span className="text-gray-600">Changes</span><div className="text-white font-bold">{se?.recent_changes ?? 0}</div></div>
-                <div className="bg-white/[0.03] rounded px-1 py-0.5"><span className="text-gray-600">Coherence</span><div className={`font-bold ${(coe?.coherence ?? 1) > 0.6 ? "text-green-400" : "text-yellow-400"}`}>{((coe?.coherence ?? 1) * 100).toFixed(0)}%</div></div>
-                <div className="bg-white/[0.03] rounded px-1 py-0.5"><span className="text-gray-600">Contradict</span><div className="text-red-400 font-bold">{coe?.contradictions_unresolved ?? 0}</div></div>
-              </div>
-            </MiniSection>
-            <div className="flex gap-1.5">
-              <div className="flex-1 min-w-0">
-                <div className="max-h-[60px] overflow-y-auto scrollbar-thin">
-                  <TransparencyPanel />
-                </div>
-              </div>
-              <MiniSection title={`Event Bus · ${eventBus?.subscribers ?? 0} subs`} className="flex-1">
-                {eventBus?.sources ? (
-                  <div className="space-y-[1px] max-h-[84px] overflow-y-auto scrollbar-thin">
-                    {Object.entries(eventBus.sources).sort(([, a], [, b]) => b - a).slice(0, 7).map(([src, count]) => {
-                      const maxC = Math.max(...Object.values(eventBus.sources));
-                      const w = Math.max(2, (count / maxC) * 100);
-                      const c = COLORS[src] || "#6b7280";
-                      return (
-                        <div key={src} className="flex items-center gap-1.5 text-[9px] font-mono">
-                          <span className="w-12 truncate text-gray-500 shrink-0">{src}</span>
-                          <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
-                            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${w}%`, backgroundColor: c, boxShadow: `0 0 3px ${c}44` }} />
-                          </div>
-                          <span className="w-4 text-right text-gray-500 tabular-nums">{count}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : <div className="text-[9px] text-gray-600 font-mono text-center py-1">Bus offline</div>}
-              </MiniSection>
-            </div>
-            <MiniSection title={`Telemetry · ${events.length} evts`}>
-              <div className="grid grid-cols-4 gap-1 text-[9px] font-mono">
-                {[
-                  ["Events/s", evps, "#3b82f6"],
-                  ["N. Density", storeMetrics.neurons > 0 ? (storeMetrics.connections / storeMetrics.neurons).toFixed(1) : "—", "#a855f7"],
-                  ["Maturity", me ? ((me.maturity_score ?? 0) * 100).toFixed(0) + "%" : "—", "#f59e0b"],
-                  ["Knowledge", (synthKnowledge * 100).toFixed(0) + "%", "#22c55e"],
-                  ["Alignment", ral?.state ? ((ral.state.alignment_score ?? 0) * 100).toFixed(0) + "%" : "—", "#22d3ee"],
-                  ["Experiences", String(ee?.total_experiences ?? 0), "#ec4899"],
-                  ["Questions", String(ss?.total_questions ?? 0), "#eab308"],
-                  ["Contradictions", String(coe?.contradictions_unresolved ?? 0), "#ef4444"],
-                  ["Coherence", coe ? ((coe.coherence ?? 1) * 100).toFixed(0) + "%" : "—", "#a855f7"],
-                  ["Know. Nodes", String(kv?.total_nodes ?? 0), "#06b6d4"],
-                  ["Time Tracked", String(te?.total_tracked ?? 0), "#84cc16"],
-                  ["Active", String(te?.active_count ?? 0), "#22d3ee"],
-                  ["Answers", String(ss?.total_answers ?? 0), "#84cc16"],
-                  ["Avg Conf", ss?.average_confidence ? (ss.average_confidence * 100).toFixed(0) + "%" : "—", "#f59e0b"],
-                  ["Discoveries", String(ex?.discovered_topics_count ?? 0), "#14b8a6"],
-                  ["Truth Stmts", String(tr?.total_statements ?? 0), "#eab308"],
-                ].map(([l, v, c]) => (
-<div key={l} className="bg-white/[0.02] rounded px-1 py-0.5">
-                      <div className="text-[7px] text-gray-600 uppercase tracking-wider">{l}</div>
-                      <div className="text-[10px] font-bold tabular-nums" style={{ color: c as any }}>{v}</div>
-                    </div>
-                ))}
-              </div>
-            </MiniSection>
-            <MiniSection title="Recent Events">
-              <div className="space-y-[1px] max-h-[48px] overflow-y-auto scrollbar-thin">
-                {events.slice(-6).reverse().map((e, i) => (
-                  <div key={i} className="flex items-center gap-1.5 text-[9px] font-mono bg-white/[0.02] rounded px-1.5 py-0.5">
-                    <span className="w-1 h-1 rounded-full shrink-0" style={{ backgroundColor: COLORS[e.source] || "#6b7280" }} />
-                    <span className="text-gray-600 w-8 shrink-0 tabular-nums">{(Date.now() / 1000 - e.timestamp).toFixed(0)}s</span>
-                    <span className="text-gray-500 w-10 shrink-0 truncate">{e.source}</span>
-                    <span className="text-gray-400 truncate">{e.type}{e.target ? " → " + e.target : ""}</span>
-                  </div>
-                ))}
-              </div>
-            </MiniSection>
-            <MiniSection title={`Drives · ${mot?.dominant_drive ? mot.dominant_drive.replace(/_/g, " ") : "idle"}`} className="flex-1">
+            </Card>
+            <Card title="Motivazioni" right={mot?.dominant_drive ? mot.dominant_drive.replace(/_/g, " ") : undefined}>
               {mot?.drives && Object.keys(mot.drives).length > 0 ? (
-              <div className="space-y-[1px]">
-                {Object.entries(mot.drives).slice(0, 4).map(([drive, val]) => {
-                  const driveColor = drive === "knowledge_acquisition" ? "#3b82f6" : drive === "error_reduction" ? "#ef4444" : drive === "exploration" ? "#eab308" : drive === "coherence" ? "#a855f7" : "#6b7280";
+                <div className="space-y-1.5">
+                  {Object.entries(mot.drives).map(([drive, val]) => (
+                    <ProgressRow key={drive} label={drive.replace(/_/g, " ")} value={val}
+                      color={drive === "knowledge_acquisition" ? "#3b82f6" : drive === "error_reduction" ? "#ef4444" : drive === "exploration" ? "#eab308" : drive === "coherence" ? "#a855f7" : "#6b7280"} />
+                  ))}
+                </div>
+              ) : <Empty>Nessuna motivazione attiva</Empty>}
+            </Card>
+          </div>
+        </div>
+
+        {/* ── Events & telemetry ── */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-4">
+          <Card title="Event bus" right={`${eventBus?.subscribers ?? 0} sottoscrittori`}>
+            {eventBus?.sources && Object.keys(eventBus.sources).length > 0 ? (
+              <div className="space-y-1.5">
+                {Object.entries(eventBus.sources).sort(([, x], [, y]) => y - x).slice(0, 8).map(([src, count]) => {
+                  const maxC = Math.max(...Object.values(eventBus.sources));
+                  const c = COLORS[src] || "#6b7280";
                   return (
-                    <div key={drive} className="flex items-center gap-1.5 text-[9px] font-mono">
-                      <span className="w-14 truncate text-gray-500 shrink-0">{drive.replace(/_/g, " ")}</span>
-                      <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${val * 100}%`, backgroundColor: driveColor, boxShadow: `0 0 3px ${driveColor}44` }} />
-                      </div>
-                      <span className="w-6 text-right text-gray-500 tabular-nums">{(val * 100).toFixed(0)}%</span>
+                    <div key={src} className="flex items-center gap-2 text-2xs">
+                      <span className="w-24 shrink-0 truncate text-gray-400">{src}</span>
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full" style={{ width: `${Math.max(2, (count / maxC) * 100)}%`, backgroundColor: c }} /></div>
+                      <span className="w-8 text-right font-mono text-gray-500 tabular-nums">{count}</span>
                     </div>
                   );
                 })}
               </div>
-              ) : (
-              <div className="text-[9px] text-gray-600 font-mono">No drives active</div>
-              )}
-            </MiniSection>
-            <MiniSection title="System Resources">
-              {procInfo ? (
-                <div className="grid grid-cols-2 gap-1 text-[9px] font-mono">
-                  <ResourceTile label="CPU" value={procInfo.cpu_percent != null ? `${procInfo.cpu_percent.toFixed(1)}%` : "—"} pct={procInfo.cpu_percent ?? 0} color="#22c55e" />
-                  <ResourceTile label="RAM Sys" value={procInfo.system_used_ram_pct != null ? `${procInfo.system_used_ram_pct.toFixed(0)}%` : "—"} pct={procInfo.system_used_ram_pct ?? 0} color="#a855f7" />
-                  <ResourceTile label="RAM Proc" value={procInfo.rss_mb != null ? `${procInfo.rss_mb} MB` : "—"} pct={procInfo.rss_mb != null && procInfo.system_total_ram_mb ? (procInfo.rss_mb / procInfo.system_total_ram_mb) * 100 : 0} color="#3b82f6" />
-                  <ResourceTile label="Disk" value={procInfo.disk_percent != null ? `${procInfo.disk_percent}%` : "—"} pct={procInfo.disk_percent ?? 0} color="#14b8a6" />
-                </div>
-              ) : (
-                <div className="text-[9px] text-gray-600 font-mono text-center py-1">Loading...</div>
-              )}
-            </MiniSection>
-          </div>
-
-          {/* ── col 4: Neural Network ── */}
-          <div className="lg:col-span-3 flex flex-col gap-1.5 min-h-0">
-            <div className="bg-gray-800/40 rounded-lg p-1.5 border border-gray-700/50 relative overflow-hidden min-h-0 flex-1">
-              <div className="flex items-center justify-between px-2 py-1 border-b border-white/5">
-                <span className="text-[8px] font-semibold text-primary">Neural Network</span>
-                <span className="text-[7px] text-gray-600">D3-force · Live</span>
+            ) : <Empty>Bus non disponibile</Empty>}
+          </Card>
+          <Card title="Eventi recenti" right={`${events.length} eventi`}>
+            {events.length > 0 ? (
+              <div className="space-y-1">
+                {events.slice(-8).reverse().map((e, i) => (
+                  <div key={i} className="flex items-center gap-2 text-2xs">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: COLORS[e.source] || "#6b7280" }} />
+                    <span className="w-10 shrink-0 font-mono text-gray-500 tabular-nums">{(Date.now() / 1000 - e.timestamp).toFixed(0)}s</span>
+                    <span className="w-20 shrink-0 truncate text-gray-500">{e.source}</span>
+                    <span className="truncate text-gray-300">{e.type}{e.target ? " → " + e.target : ""}</span>
+                  </div>
+                ))}
               </div>
-              <div className="h-[calc(100%-26px)]">
-                <NetworkGraph />
-              </div>
+            ) : <Empty>Nessun evento</Empty>}
+          </Card>
+          <Card title="Telemetria" className="lg:col-span-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([
+                ["Maturità", me ? pct(me.maturity_score) : "—", "#f59e0b"],
+                ["Allineamento", ral?.state ? pct(ral.state.alignment_score) : "—", "#22d3ee"],
+                ["Esperienze", String(ee?.total_experiences ?? 0), "#ec4899"],
+                ["Nodi conoscenza", String(kv?.total_nodes ?? 0), "#06b6d4"],
+                ["Fiducia media", ss?.average_confidence ? pct(ss.average_confidence) : "—", "#f59e0b"],
+                ["Scoperte", String(ex?.discovered_topics_count ?? 0), "#14b8a6"],
+                ["Affermazioni vere", String(tr?.total_statements ?? 0), "#eab308"],
+                ["Tempo tracciato", `${te?.total_tracked ?? 0} · ${te?.active_count ?? 0} attivi`, "#84cc16"],
+              ] as const).map(([l, v, c]) => <Stat key={l} label={l} value={v} color={c} />)}
             </div>
-          </div>
-          </div>{/* end main content grid */}
+          </Card>
+        </div>
+
+        <Card title="Trasparenza">
+          <div className="max-h-[220px] overflow-y-auto scrollbar-thin"><TransparencyPanel /></div>
+        </Card>
 
         <Ticker events={events as Array<{ source: string; type: string; target: string | null }>} />
-        </div>{/* end body flex-col */}
       </div>
     </div>
   );

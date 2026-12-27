@@ -4,13 +4,13 @@ import hashlib
 import json
 import logging
 import os
-import time
 from threading import Lock
 from typing import Any, Dict, List, Optional
 
 from core.dcf.aeml.config import AEMLConfig
 from core.dcf.aeml.models import (
-    CertificateStatus, CognitiveParameters, EvolutionCertificate,
+    CertificateStatus,
+    EvolutionCertificate,
 )
 
 log = logging.getLogger("aeon.aeml.certificate")

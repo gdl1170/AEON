@@ -20,7 +20,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from core.candidate_knowledge import STATE_VALIDATED
 
@@ -253,8 +253,7 @@ def execute_pilot(
 def _extract(content: str, acquisition: Any, provenance_registry: Any) -> Dict:
     """Extract + submit candidates through the KAE public API."""
     try:
-        from core.knowledge_extraction import (
-            extract_knowledge, submit_extracted_knowledge)
+        from core.knowledge_extraction import extract_knowledge, submit_extracted_knowledge
         ext = extract_knowledge(content, source="file:pilot")
         sub = submit_extracted_knowledge(
             acquisition=acquisition, result=ext,

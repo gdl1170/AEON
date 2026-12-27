@@ -1,0 +1,14 @@
+{
+  "abilities": {
+    "concept_accuracy": {
+      "right": 38, "total": 50, "kind": "verified_sample",
+      "how": "50 concetti estratti a caso tra i 188 con una definizione controllata, letti a mano uno per uno",
+      "limits": "una sola persona ha letto il campione; conta la definizione, non il tipo assegnato"
+    },
+    "relation_accuracy": {
+      "right": 25, "total": 50, "kind": "verified_sample",
+      "how": "50 relazioni mai viste tra quelle che superano tutti i controlli, lette a mano: 25 giuste e complete, 23 incomplete, 2 sbagliate; senza i controlli era giusta circa una su cinque",
+      "limits": "una sola persona ha letto il campione"
+    }
+  }
+}

@@ -6,9 +6,8 @@ with appropriate confidence based on chain strength.
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from .evidence_graph import EvidenceGraph, EvidenceNode, _cosine_similarity, _text_similarity
 
@@ -63,6 +62,10 @@ class HypothesisEngine:
                     continue
                 source_node = graph.get_node(in_edge.source_id)
                 mid_node = graph.get_node(mid_id)
+                if source_node is None or mid_node is None:
+                    # A dangling edge references a node that is no longer in
+                    # the graph: no chain can be stated from it.
+                    continue
                 target_nodes = [graph.get_node(e.target_id) for e in out_edges]
                 target_nodes = [t for t in target_nodes if t and t.id != in_edge.source_id]
 

@@ -131,75 +131,31 @@ AEON è **un organismo computazionale cognitivo**: la cognizione emerge dall'int
 
 ---
 
-## Moduli cognitivi (87+)
+## Nuovi moduli cognitivi v1.1
 
-AEON dispone di 87+ moduli cognitivi distribuiti in 7 livelli architetturali:
+AEON v1.1 aggiunge 16 moduli cognitivi avanzati e l'AEON Evolution Observatory:
 
-### Livello 1 — Core Engine
 | Modulo | File | Funzione |
 |--------|------|----------|
-| CognitiveEngine | `core/cognitive_engine.py` | Rete neurale principale (SentenceTransformer 384-dim) |
-| EvolutionaryMemory | `core/evolutionary_memory.py` | Memoria 4 livelli (ephemeral/consolidated/hypothesis/knowledge_status) |
-| Persistence | `core/persistence.py` | Salvataggio incrementale JSON, dirty tracking |
-| StateManager | `core/state_manager.py` | Gestione stato globale (50+ moduli) |
+| Ontology Engine | `core/ontology_engine.py` | Entità/concetti/relazioni, path finding, inferenza transitiva |
+| Enhanced Knowledge Graph | `core/enhanced_knowledge_graph.py` | 7 categorie relazionali, query path/subgraph/hierarchy |
+| Procedural Memory | `core/procedural_memory.py` | Procedure parametrizzate, execution tracking, ricerca semantica |
+| Adaptation Tracker | `core/adaptation_memory.py` | Linee evolutive, fitness scoring, pruning automatico |
+| Reasoning Engine | `core/reasoning_engine.py` | 6 tipi di ragionamento con tracciamento inferenze |
+| Attention Mechanism | `core/attention_mechanism.py` | Focus con salienza, segnali bottom-up/top-down, novelty |
+| Simulation Engine | `core/simulation_engine.py` | 4 tipi: procedurale, predittiva, what-if, controfattuale |
+| Meta-Cognitive Monitor | `core/meta_cognitive_monitor.py` | Bias detection (7 tipi), health scoring, mitigazioni |
+| Value System | `core/value_system.py` | 10 dimensioni valoriali, vincoli etici, weight learning |
+| Goal Generator | `core/goal_generator.py` | Auto-generazione da curiosità, priorità/dipendenze |
+| Executive Decision Engine | `core/executive_decision_engine.py` | Valutazione opzioni con value system, confidence scoring |
+| Creative Synthesis | `core/creative_synthesis.py` | Idee combinatoriali/analogiche, novelty/coherence scoring |
+| Social Cognition | `core/social_cognition.py` | Theory of Mind, modelli mentali, belief inference |
+| Narrative Identity | `core/narrative_identity.py` | Capitoli autobiografici, tratti identitari |
+| Cognitive Economy | `core/cognitive_economy.py` | Allocazione risorse per modulo, priority rebalancing |
+| Global Workspace | `core/global_workspace.py` | Broadcasting, integrazione, capacità limitata con pruning |
+| AEON Evolution Observatory | `core/observatory.py` + `core/evolution_event_collector.py` | CEI, health dashboard, timeline eventi, heat map, trajectories |
 
-### Livello 2 — Moduli Cognitivi Specializzati
-| Modulo | File | Funzione |
-|--------|------|----------|
-| OntologyEngine | `core/ontology_engine.py` | Entità/concetti/relazioni, path finding, inferenza transitiva |
-| EnhancedKnowledgeGraph | `core/enhanced_knowledge_graph.py` | 7 categorie relazionali, query path/subgraph/hierarchy |
-| ReasoningEngine | `core/reasoning_engine.py` | 8 tipi: deduttivo, induttivo, abduttivo, analogico, causale, temporale, gerarchico, controfattuale |
-| SimulationEngine | `core/simulation_engine.py` | 6 tipi: procedurale, predittiva, what-if, controfattuale, counterfactual, system |
-| AttentionMechanism | `core/attention_mechanism.py` | Focus con salienza, segnali bottom-up/top-down, novelty |
-| MetaCognitiveMonitor | `core/meta_cognitive_monitor.py` | Bias detection (8 tipi), health scoring, mitigazioni |
-| CreativeSynthesis | `core/creative_synthesis.py` | Idee combinatoriali/analogiche, novelty/coherence scoring |
-| CuriosityDrive | `core/curiosity_drive.py` | Gap detection, domande auto-generate, esplorazione |
-
-### Livello 3 — Linguaggio e Concetti
-| Modulo | File | Funzione |
-|--------|------|----------|
-| SemanticLanguageEngine | `core/semantic_language_engine.py` | Apprendimento significato, comprensione, generazione, evoluzione semantica |
-| ConceptSpace | `core/concept_space.py` | Spazio concettuale K=(C,R), creazione concetti, relazioni |
-| InternalRepresentation | `core/internal_representation.py` | Simboli interni AEON per compressione cognitiva |
-| MultilingualMapper | `core/multilingual_mapper.py` | Multilinguismo concettuale |
-| LanguageEvolutionEngine | `core/language_evolution_engine.py` | Mapping simbolo→concetto, deriva semantica |
-| CognitiveLanguage | `core/cognitive_language.py` | Pipeline linguistica completa |
-
-### Livello 4 — Identità e Valori
-| Modulo | File | Funzione |
-|--------|------|----------|
-| ValueSystem | `core/value_system.py` | 10 dimensioni valoriali, vincoli etici, weight learning |
-| GoalGenerator | `core/goal_generator.py` | Auto-generazione da curiosità, priorità/dipendenze |
-| NarrativeIdentity | `core/narrative_identity.py` | Capitoli autobiografici, tratti identitari |
-| AutonomyModule | `core/autonomy_module.py` | Fasi: seed→seedling→sprout→plant→tree→forest |
-
-### Livello 5 — Evoluzione e Adattamento
-| Modulo | File | Funzione |
-|--------|------|----------|
-| CognitiveLineage | `core/cognitive_lineage.py` | Snapshot genealogy, birth snapshots |
-| CognitiveBootstrap | `core/cognitive_bootstrap.py` | Genome cognitivo, maturità |
-| CognitiveCapability | `core/cognitive_capability.py` | Capacità emergenti |
-| AdaptationTracker | `core/adaptation_memory.py` | Linee evolutive, fitness scoring |
-| ProceduralMemory | `core/procedural_memory.py` | Procedure parametrizzate, execution tracking |
-
-### Livello 6 — Decisione e Social
-| Modulo | File | Funzione |
-|--------|------|----------|
-| ExecutiveDecisionEngine | `core/executive_decision_engine.py` | Valutazione opzioni con value system |
-| SocialCognition | `core/social_cognitive.py` | Theory of Mind, modelli mentali, belief inference |
-| CognitiveEconomy | `core/cognitive_economy.py` | Allocazione risorse per modulo |
-
-### Livello 7 — Global Workspace e Runtime
-| Modulo | File | Funzione |
-|--------|------|----------|
-| GlobalWorkspace | `core/global_workspace.py` | Broadcasting, integrazione, pruning |
-| CognitiveRuntime | `core/cognitive_runtime.py` | Ciclo continuo (tick 2s, evolution 60s) |
-| CognitiveRouter | `core/cognitive_router.py` | Pipeline di risposta orchestrata |
-
-### Livello 8 — Sottosistemi Esterni (DCF/CCSF/AEML/KACF)
-Vedi [ARCHITECTURE.md](ARCHITECTURE.md) per i dettagli completi di DCF (Distributed Cognitive Fabric), CCSF (Cognitive Cybernetic Security), AEML (Evolution Management), e KACF (Knowledge Pipeline).
-
-### API Moduli
+### API Nuovi Moduli
 
 Ogni modulo espone endpoint REST dedicati. Vedi [API.md](API.md) per la documentazione completa.
 
@@ -541,12 +497,10 @@ REJECTED   → confidence ≤ 0.15
 
 ## Rete neurale
 
-- **Embedding**: 384-dim (SentenceTransformer all-MiniLM-L6-v2)
+- **Embedding**: 384-dim (SentenceTransformer all-MiniLM-L6-v2) o 64-dim (naive hash-based)
 - **Neuroni**: stato interno 384-dim, connessioni sinaptiche pesate, specializzazione emergente
 - **Plasticità**: rafforzamento Hebbiano, decadimento temporale, creazione per similarità, pruning per inutilità
-- **Parallellismo**: ThreadPoolExecutor (4 thread), aggiornamento batch neuroni, code di eventi asincrone
-- **VectorIndex**: ricerca batch ottimizzata con matrici numpy (soglia >50 item)
-- **EmbeddingCache**: cache LRU con hash per pre-filtraggio
+- **Parallellismo**: WorkerPool (4 thread), aggiornamento batch neuroni, code di eventi asincrone
 
 ## Linguaggio (Phase 4)
 

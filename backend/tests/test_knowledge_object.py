@@ -5,8 +5,6 @@ confronta→integra→versiona→ricalcola cycle (s.17) and the 7-level
 cognitive scale (s.1).
 """
 
-import numpy as np
-import pytest
 
 from core.knowledge_levels import (
     COGNITIVE_LEVEL_COMPETENCE,

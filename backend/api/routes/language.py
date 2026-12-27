@@ -1,20 +1,32 @@
 from __future__ import annotations
 
 import logging
-import time
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 
 from api.routes._shared import (
-    engine, memory, ontology, knowledge_graph,
-    semantic_graph, language_cognition, language_generator, language_learning,
-    internal_language, concept_formation, concept_space,
-    internal_representation, multilingual_mapper, semantic_language_engine,
-    language_acquisition, grammar_engine, language_state,
-    language_evolution_state, curiosity_engine, _sm,
+    _sm,
+    concept_formation,
+    concept_space,
+    curiosity_engine,
+    engine,
+    grammar_engine,
+    internal_language,
+    internal_representation,
+    language_acquisition,
+    language_cognition,
+    language_evolution_state,
+    language_generator,
+    language_learning,
+    language_state,
+    multilingual_mapper,
+    semantic_graph,
+    semantic_language_engine,
+    symbol_memory,
 )
+from core.auth import require_poweruser
 
 log = logging.getLogger("aeon")
 router = APIRouter()
@@ -89,7 +101,8 @@ class SemanticLearnRequest(BaseModel):
 
 
 @router.post("/language/understand")
-async def language_understand(request: UnderstandRequest):
+async def language_understand(request: UnderstandRequest,
+                              _user: dict = Depends(require_poweruser)):
     emb = engine.embed_text(request.text)
     result = language_cognition.understand(request.text, emb)
     return {
@@ -103,7 +116,8 @@ async def language_understand(request: UnderstandRequest):
 
 
 @router.post("/language/generate-v1")
-async def language_generate_v1(request: GenerateRequest):
+async def language_generate_v1(request: GenerateRequest,
+                               _user: dict = Depends(require_poweruser)):
     text = language_generator.generate(request.concept, request.context)
     return {"generated_text": text}
 
@@ -113,10 +127,10 @@ async def language_concepts():
     concepts = []
     rel_map: Dict[str, List[Dict]] = {}
     for r in semantic_graph.relations:
-        rel_map.setdefault(r.source, []).append({
-            "target": r.target,
+        rel_map.setdefault(r.source_id, []).append({
+            "target": r.target_id,
             "type": r.relation_type,
-            "strength": r.strength,
+            "strength": r.weight,
         })
     for cid, c in semantic_graph.concepts.items():
         concepts.append({
@@ -140,7 +154,7 @@ async def get_language_evolution():
 
 
 @router.post("/language/learn")
-async def language_learn(text: str = Query(...)):
+async def language_learn(text: str = Query(...), _user: dict = Depends(require_poweruser)):
     language_learning.learn_symbols(text)
     language_learning.learn_words(text)
     emb = engine.embed_text(text)
@@ -149,7 +163,8 @@ async def language_learn(text: str = Query(...)):
 
 
 @router.post("/language/analyze")
-async def language_analyze(request: AnalyzeRequest):
+async def language_analyze(request: AnalyzeRequest,
+                           _user: dict = Depends(require_poweruser)):
     emb = engine.embed_text(request.text)
     result = language_acquisition.parse_sentence(request.text, request.language)
     context_result = language_acquisition.learn_from_context(request.text, emb, request.language)
@@ -158,7 +173,8 @@ async def language_analyze(request: AnalyzeRequest):
 
 
 @router.post("/language/generate")
-async def language_generate_v2(request: GenerateRequest2):
+async def language_generate_v2(request: GenerateRequest2,
+                               _user: dict = Depends(require_poweruser)):
     result = language_acquisition.generate_language(
         request.concept, request.language, request.intention,
     )
@@ -166,7 +182,8 @@ async def language_generate_v2(request: GenerateRequest2):
 
 
 @router.post("/language/generate-structured")
-async def language_generate_structured(request: GrammarGenerateRequest):
+async def language_generate_structured(request: GrammarGenerateRequest,
+                                       _user: dict = Depends(require_poweruser)):
     result = grammar_engine.generate(
         concepts=request.concepts,
         intention=request.intention,
@@ -192,7 +209,8 @@ async def language_state_v2():
 
 
 @router.post("/language/vocabulary/upload")
-async def language_vocabulary_upload(file: UploadFile = File(...), language: str = "it"):
+async def language_vocabulary_upload(file: UploadFile = File(...), language: str = "it",
+                                     _user: dict = Depends(require_poweruser)):
     content = await file.read()
     filename = file.filename or ""
     words = []
@@ -202,7 +220,8 @@ async def language_vocabulary_upload(file: UploadFile = File(...), language: str
         data = json.loads(content)
         words = data if isinstance(data, list) else data.get("words", data.get("vocabulary", []))
     elif filename.endswith(".csv"):
-        import csv, io
+        import csv
+        import io
         text = content.decode("utf-8-sig")
         reader = csv.DictReader(io.StringIO(text))
         for row in reader:
@@ -248,21 +267,23 @@ async def language_acquisition_state():
 
 
 @router.post("/language/translate")
-async def language_translate(request: TranslateRequest):
+async def language_translate(request: TranslateRequest,
+                             _user: dict = Depends(require_poweruser)):
     return language_acquisition.translate_text(
         request.text, request.from_lang, request.to_lang,
     )
 
 
 @router.post("/language/learn-word")
-async def language_learn_word(text: str = Query(...), lang: str = "it"):
+async def language_learn_word(text: str = Query(...), lang: str = "it",
+                              _user: dict = Depends(require_poweruser)):
     emb = engine.embed_text(text)
     result = language_acquisition.learn_from_context(text, emb, lang)
     return result
 
 
 @router.post("/language/neural-map")
-async def language_neural_map(language: str = "it"):
+async def language_neural_map(language: str = "it", _user: dict = Depends(require_poweruser)):
     return language_acquisition.language_to_neural_mapping(language)
 
 
@@ -276,10 +297,10 @@ async def semantic_graph_route():
     links = []
     for r in semantic_graph.relations:
         links.append({
-            "source": r.source,
-            "target": r.target,
+            "source": r.source_id,
+            "target": r.target_id,
             "type": r.relation_type,
-            "strength": r.strength,
+            "strength": r.weight,
         })
     return {
         "nodes": [{"id": cid, "label": c.label} for cid, c in semantic_graph.concepts.items()],
@@ -294,7 +315,8 @@ async def semantic_neuron_mapping():
 
 
 @router.post("/concept/create")
-async def concept_create(request: ConceptCreateRequest):
+async def concept_create(request: ConceptCreateRequest,
+                         _user: dict = Depends(require_poweruser)):
     emb = engine.embed_text(request.label)
     cid = concept_formation.observe_experience(
         embedding=emb,
@@ -328,7 +350,8 @@ async def concept_history():
 
 
 @router.post("/concept/analyze")
-async def concept_analyze(request: ConceptAnalyzeRequest):
+async def concept_analyze(request: ConceptAnalyzeRequest,
+                          _user: dict = Depends(require_poweruser)):
     emb = engine.embed_text(request.text)
     gaps = curiosity_engine.identify_knowledge_gaps(emb, request.text)
     cid = concept_formation.observe_experience(
@@ -356,7 +379,8 @@ async def concept_emergent():
 
 @router.post("/concept/form-category")
 async def concept_form_category(concept_ids: List[str] = Query(...),
-                                 label: str = ""):
+                                label: str = "",
+                                _user: dict = Depends(require_poweruser)):
     cat_id = concept_formation.form_category(concept_ids, label)
     if cat_id:
         return {"category_id": cat_id, "status": "created"}
@@ -367,7 +391,8 @@ async def concept_form_category(concept_ids: List[str] = Query(...),
 async def concept_assign_language(concept_id: str = Query(...),
                                   name: str = Query(...),
                                   description: str = Query(""),
-                                  grammatical_category: str = Query("noun")):
+                                  grammatical_category: str = Query("noun"),
+                                  _user: dict = Depends(require_poweruser)):
     ok = concept_formation.assign_language_label(
         concept_id, name, description, grammatical_category,
     )
@@ -376,7 +401,8 @@ async def concept_assign_language(concept_id: str = Query(...),
 
 @router.post("/concept/induce")
 async def concept_induce(premise_ids: List[str] = Query(...),
-                          label: str = ""):
+                         label: str = "",
+                         _user: dict = Depends(require_poweruser)):
     cid = concept_formation.generate_by_induction(premise_ids, engine.embed_text, label)
     if cid:
         return {"concept_id": cid, "status": "induced"}
@@ -385,8 +411,9 @@ async def concept_induce(premise_ids: List[str] = Query(...),
 
 @router.post("/concept/analogize")
 async def concept_analogize(source_id: str = Query(...),
-                             target_id: str = Query(...),
-                             label: str = ""):
+                            target_id: str = Query(...),
+                            label: str = "",
+                            _user: dict = Depends(require_poweruser)):
     cid = concept_formation.generate_by_analogy(source_id, target_id, engine.embed_text, label)
     if cid:
         return {"concept_id": cid, "status": "analogy_created"}
@@ -395,8 +422,9 @@ async def concept_analogize(source_id: str = Query(...),
 
 @router.post("/concept/combine")
 async def concept_combine(concept_a: str = Query(...),
-                           concept_b: str = Query(...),
-                           label: str = ""):
+                          concept_b: str = Query(...),
+                          label: str = "",
+                          _user: dict = Depends(require_poweruser)):
     cid = concept_formation.generate_by_combination(concept_a, concept_b, engine.embed_text, label)
     if cid:
         return {"concept_id": cid, "status": "combined"}
@@ -404,14 +432,16 @@ async def concept_combine(concept_a: str = Query(...),
 
 
 @router.post("/semantic-language/understand")
-async def semantic_language_understand(request: SemanticUnderstandRequest):
+async def semantic_language_understand(request: SemanticUnderstandRequest,
+                                       _user: dict = Depends(require_poweruser)):
     emb = engine.embed_text(request.text)
     result = semantic_language_engine.understand_sentence(request.text, emb, request.language)
     return result
 
 
 @router.post("/semantic-language/generate")
-async def semantic_language_generate(request: SemanticGenerateRequest):
+async def semantic_language_generate(request: SemanticGenerateRequest,
+                                     _user: dict = Depends(require_poweruser)):
     result = semantic_language_engine.generate_sentence(
         request.concept, request.language, request.intention,
     )
@@ -419,7 +449,8 @@ async def semantic_language_generate(request: SemanticGenerateRequest):
 
 
 @router.post("/semantic-language/learn")
-async def semantic_language_learn(request: SemanticLearnRequest):
+async def semantic_language_learn(request: SemanticLearnRequest,
+                                  _user: dict = Depends(require_poweruser)):
     emb = engine.embed_text(request.context)
     result = semantic_language_engine.learn_semantic_meaning(
         request.word, request.context, emb, request.language,
@@ -449,13 +480,71 @@ async def semantic_language_evolution(limit: int = 20):
     return {"evolutions": evo, "total": len(evo)}
 
 
+class SubstrateFeedbackRequest(BaseModel):
+    word: str
+    concept_id: Optional[str] = None
+    positive: bool = True
+    language: str = "it"
+
+
+@router.get("/language/substrate")
+async def language_substrate_state():
+    """Observability surface of AEON's local Neural Language Substrate."""
+    state = semantic_language_engine.get_substrate_state()
+    state["metrics"] = semantic_language_engine.compute_metrics()
+    state["comprehension"] = round(semantic_language_engine.state.comprehension_score, 3)
+    state["semantic_confidence"] = round(semantic_language_engine.state.semantic_confidence, 3)
+    if getattr(symbol_memory, "_get", lambda: symbol_memory)() is not None:
+        state["symbols_count"] = len(symbol_memory.symbols)
+        state["concepts_count"] = len(symbol_memory.concept_symbols)
+        state["mappings"] = [
+            {"concept_id": cid, "symbols": syms[:20]}
+            for cid, syms in list(symbol_memory.concept_symbols.items())[:50]
+        ]
+        state["substrate_state"] = symbol_memory.get_state()
+    return state
+
+
+@router.post("/language/substrate/train")
+async def language_substrate_train(language: str = Query("it"),
+                                   _user: dict = Depends(require_poweruser)):
+    """Self-training step: applies a real learning signal (I-LANG-10)."""
+    if symbol_memory is None:
+        return {"error": "substrate unavailable"}
+    trace = semantic_language_engine.self_train_language(language)
+    trace["plasticity"] = round(symbol_memory.plasticity, 3)
+    trace["doubt"] = round(symbol_memory.doubt, 3)
+    return trace
+
+
+@router.post("/language/substrate/feedback")
+async def language_substrate_feedback(request: SubstrateFeedbackRequest,
+                                      _user: dict = Depends(require_poweruser)):
+    result = semantic_language_engine.apply_language_feedback(
+        request.word, request.language, request.concept_id, request.positive,
+    )
+    return result
+
+
+@router.post("/language/substrate/generate")
+async def language_substrate_generate(request: UnderstandRequest,
+                                      _user: dict = Depends(require_poweruser)):
+    """Generate from AEON's internal representation (no external generator)."""
+    emb = engine.embed_text(request.text)
+    result = semantic_language_engine.generate_from_internal(
+        request.text, "it", emb,
+    )
+    return result
+
+
 @router.get("/semantic-language/concept-space")
 async def semantic_concept_space():
     return concept_space.get_graph()
 
 
 @router.post("/semantic-language/create-internal-symbol")
-async def semantic_create_internal_symbol(concept_id: str = Query(...)):
+async def semantic_create_internal_symbol(concept_id: str = Query(...),
+                                          _user: dict = Depends(require_poweruser)):
     symbol = concept_space.create_internal_symbol(concept_id)
     if symbol:
         created = internal_representation.create_symbol(
@@ -472,7 +561,8 @@ async def semantic_internal_symbols():
 
 
 @router.post("/semantic-language/translate-concept")
-async def semantic_translate_concept(concept_id: str = Query(...), language: str = Query(...)):
+async def semantic_translate_concept(concept_id: str = Query(...), language: str = Query(...),
+                                     _user: dict = Depends(require_poweruser)):
     word = multilingual_mapper.get_word(concept_id, language)
     return {"concept_id": concept_id, "language": language, "word": word} if word else {"error": "No mapping found"}
 
@@ -488,17 +578,19 @@ async def semantic_language_metrics():
 
 
 @router.post("/semantic-language/neural-activate")
-async def semantic_neural_activate(word: str = Query(...), language: str = Query("it")):
+async def semantic_neural_activate(word: str = Query(...), language: str = Query("it"),
+                                   _user: dict = Depends(require_poweruser)):
     return semantic_language_engine.neural_activate(word, language)
 
 
 @router.post("/semantic-language/reason")
-async def semantic_language_reason(concept: str = Query(...), language: str = Query("it")):
+async def semantic_language_reason(concept: str = Query(...), language: str = Query("it"),
+                                   _user: dict = Depends(require_poweruser)):
     reasoner = _sm.reasoning if hasattr(_sm, 'reasoning') else None
     return semantic_language_engine.reason_about_concept(concept, language, reasoner=reasoner)
 
 
 @router.post("/semantic-language/reflect")
-async def semantic_language_reflect():
+async def semantic_language_reflect(_user: dict = Depends(require_poweruser)):
     refl = _sm.reflection if hasattr(_sm, 'reflection') else None
     return semantic_language_engine.reflect_on_language(reflection_module=refl)

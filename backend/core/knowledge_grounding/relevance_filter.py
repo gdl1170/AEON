@@ -5,6 +5,7 @@ import re
 from typing import Any, Dict, List, Optional
 
 from core.utils import safe_confidence
+
 from .answer_type_validator import AnswerTypeValidator
 from .models import (
     AnswerType,

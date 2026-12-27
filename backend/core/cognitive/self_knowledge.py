@@ -19,9 +19,12 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from core.error_handling import log_silent_error
+
 log = logging.getLogger("aeon.self_knowledge")
 
 SELF_MEMORY = "SELF_MEMORY"
+SELF_MEMORY_STRUCTURE = "SELF_MEMORY_STRUCTURE"
 SELF_LEARNING = "SELF_LEARNING"
 SELF_STATUS = "SELF_STATUS"
 SELF_REASONING = "SELF_REASONING"
@@ -41,8 +44,24 @@ SELF_REFLECTION_CATEGORIES = (
     SELF_KNOWLEDGE_RANKING,
 )
 
+# A self report is headed by what was asked: "quanti neuroni hai?" is not
+# "COSA HO APPRESO" (report 2026-12-19). Memory and learning keep it.
+SELF_REPORT_HEADINGS = {
+    SELF_MEMORY: "COSA HO APPRESO",
+    SELF_MEMORY_STRUCTURE: "LA MIA MEMORIA",
+    SELF_LEARNING: "COSA HO APPRESO",
+    SELF_KNOWLEDGE: "COSA SO",
+    SELF_STATUS: "IL MIO STATO",
+    SELF_EVOLUTION: "LA MIA EVOLUZIONE",
+    SELF_NEURAL: "LA MIA RETE NEURALE",
+    SELF_LANGUAGE: "IL MIO LINGUAGGIO",
+    SELF_REASONING: "IL MIO RAGIONAMENTO",
+    SELF_WORLD_MODEL: "IL MIO MODELLO DEL MONDO",
+}
+_ACCEPTED_HEADINGS = tuple(set(SELF_REPORT_HEADINGS.values())) + ("COSA HO IMPARATO",)
+
 SELF_CATEGORIES = (
-    SELF_MEMORY, SELF_LEARNING, SELF_STATUS, SELF_REASONING,
+    SELF_MEMORY, SELF_MEMORY_STRUCTURE, SELF_LEARNING, SELF_STATUS, SELF_REASONING,
     SELF_EVOLUTION, SELF_WORLD_MODEL, SELF_LANGUAGE, SELF_NEURAL,
     SELF_KNOWLEDGE, SELF_KNOWLEDGE_RANKING,
 )
@@ -102,13 +121,11 @@ _LEMMAS = {
     "domini": "dominio", "dominio": "dominio",
     "sviluppati": "sviluppare", "sviluppato": "sviluppare",
     "sviluppata": "sviluppare", "sviluppate": "sviluppare",
-    "evoluti": "evolvere",
     "creato": "creare", "creata": "creare", "creati": "creare",
     "possedi": "possedere", "possiedo": "possedere",
     "consolidata": "consolidare", "consolidato": "consolidare",
     "documenti": "documento", "documento": "documento",
     "usato": "usare", "usati": "usare", "letti": "leggere", "letto": "leggere",
-    "apprese": "apprendere",
 }
 
 
@@ -127,6 +144,33 @@ def _lemmatize_tokens(tokens: List[str]) -> List[str]:
 
 def _lemmatize(text: str) -> List[str]:
     return _lemmatize_tokens(_tokenize(text))
+
+
+# Second-person forms and verbs that address AEON directly. A query that
+# shares only some content words with a self prototype is self-referential
+# only when it contains one of these (raw, accent-stripped tokens).
+_SELF_ADDRESS_TOKENS = frozenset({
+    "tu", "ti", "te", "tuo", "tua", "tuoi", "tue", "sei", "hai", "sai",
+    "aeon", "conosci", "ricordi", "pensi", "ragioni", "decidi", "elabori",
+    "analizzi", "vedi", "interpreti", "descrivi", "parli", "usi", "comunichi",
+    "esprimi", "senti", "stai", "apprendi", "impari", "possiedi", "evolvendo",
+    "cresciuto", "cambiato", "you", "your", "yours",
+})
+
+
+def _looks_like_page_index(text: str) -> bool:
+    """A book-index line, not a statement.
+
+    Three or more standalone page numbers, or a page number after a comma
+    followed by the next capitalised entry ("…connessione, 182 Multiplexing").
+    """
+    if len(re.findall(r"(?<![\w.])\d{1,4}(?![\w.])", text)) >= 3:
+        return True
+    return bool(re.search(r",\s*\d{1,4}\s+[A-ZÀ-Ü]", text))
+
+
+def _addresses_aeon(text: str) -> bool:
+    return any(t in _SELF_ADDRESS_TOKENS for t in _tokenize(text))
 
 
 def _cosine(a: np.ndarray, b: np.ndarray) -> float:
@@ -244,6 +288,12 @@ class MemorySummary(MemoryObject):
         return 1 if self.meta else 0
 
 
+# "Com'è fatta la tua memoria?" asks how it is made, not what it holds.
+_HOW_MEMORY_IS_MADE = re.compile(
+    r"\b(?:fatta|funziona|organizzata|strutturata|composta|struttura)\b.*\btua\s+memoria\b",
+    re.IGNORECASE)
+
+
 class MetaCognitiveQueryDetector:
     """Detects self-referential queries through lemmatisation and semantic
     similarity. Never matches raw substrings."""
@@ -333,11 +383,14 @@ class MetaCognitiveQueryDetector:
         return len(matched) / len(content), matched
 
     def detect(self, query: str) -> Tuple[Optional[str], float, List[str]]:
+        if _HOW_MEMORY_IS_MADE.search(query):
+            return SELF_MEMORY_STRUCTURE, 0.98, ["memoria"]
         q_lemmas = _lemmatize(query)
         best_cat: Optional[str] = None
         best_score = 0.0
         matched_terms: List[str] = []
         q_emb = self._embed(query)
+        addressed = _addresses_aeon(query)
 
         for cat, phrases in self._PROTOTYPES.items():
             cat_score = 0.0
@@ -353,6 +406,14 @@ class MetaCognitiveQueryDetector:
                     if p_emb is not None and np.linalg.norm(p_emb) > 0:
                         sim = _cosine(q_emb, p_emb)
                 score = (0.6 * sim + 0.4 * tok) if q_emb is not None else tok
+                # A partial overlap ("mondo" from "modello del mondo") is a
+                # self query only when the question addresses AEON itself:
+                # "Qual è la montagna più alta del mondo?" names the world,
+                # not AEON's model of it.
+                # So is a phrase that itself addresses AEON: "come funziona la
+                # tua rete" is not matched by "cos'è una rete di calcolatori?".
+                if not addressed and (tok < 1.0 or _addresses_aeon(phrase)):
+                    continue
                 if matched and tok >= 0.5:
                     if score > cat_score:
                         cat_score = score
@@ -539,8 +600,8 @@ class MemoryExplorer:
                         "category": getattr(t, "category", ""),
                         "confidence": round(float(getattr(t, "confidence", 0.0)), 3),
                     })
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         if self.memory is not None:
             try:
                 ephemeral = getattr(self.memory, "ephemeral", None)
@@ -551,8 +612,8 @@ class MemoryExplorer:
                         "category": "ephemeral",
                         "confidence": round(float(getattr(i, "confidence", 0.0)), 3),
                     })
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         return RecentHypotheses(items)
 
     def _recent_relations(self) -> RecentRelations:
@@ -575,15 +636,33 @@ class MemoryExplorer:
                     edge_list = list(edges.values())
                 else:
                     edge_list = list(edges)
-                for e in edge_list[:10]:
+                nodes = getattr(kg, "nodes", None) or {}
+
+                def _label(node_id: Any) -> str:
+                    node = nodes.get(node_id) if isinstance(nodes, dict) else None
+                    return str(getattr(node, "label", "") or "") if node is not None else ""
+
+                # GraphEdge names its ends source_id/target_id and its predicate
+                # relation_type; ``source`` is the PROVENANCE string ("file:x").
+                # Reading ``source``/``target`` printed "file:x -> ()" lines.
+                for e in edge_list:
+                    if getattr(e, "obsolete", False):
+                        continue
+                    src = _label(getattr(e, "source_id", None))
+                    dst = _label(getattr(e, "target_id", None))
+                    rel = str(getattr(e, "relation_type", "") or "")
+                    if not (src and dst and rel):
+                        continue
                     items.append({
-                        "source": str(getattr(e, "source", "") or getattr(e, "from", ""))[:40],
-                        "target": str(getattr(e, "target", "") or getattr(e, "to", ""))[:40],
-                        "relation": str(getattr(e, "relation", "") or getattr(e, "type", ""))[:60],
-                        "strength": round(float(getattr(e, "strength", 0.0) or getattr(e, "weight", 0.0)), 3),
+                        "source": src[:40],
+                        "target": dst[:40],
+                        "relation": rel[:60],
+                        "strength": round(float(getattr(e, "weight", 0.0) or 0.0), 3),
                     })
-        except Exception:
-            pass
+                    if len(items) >= 10:
+                        break
+        except Exception as exc:
+            log_silent_error("self_knowledge", "internal", exc=exc)
         return RecentRelations(items)
 
     def _recent_beliefs(self) -> RecentBeliefs:
@@ -604,8 +683,8 @@ class MemoryExplorer:
                     "confidence": round(float(getattr(b, "confidence", 0.0)), 3),
                     "refs": len(getattr(b, "evidence_sources", None) or []),
                 })
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("self_knowledge", "internal", exc=exc)
         return RecentBeliefs(items)
 
     def _recent_vocabulary(self) -> RecentVocabulary:
@@ -620,8 +699,8 @@ class MemoryExplorer:
                     if w not in seen:
                         seen.add(w)
                         items.append({"word": w})
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         if self.language_cognition is not None:
             try:
                 self._mark("language_cognition")
@@ -632,8 +711,8 @@ class MemoryExplorer:
                     if w not in seen:
                         seen.add(w)
                         items.append({"word": w})
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         return RecentVocabulary(items)
 
     def _recent_experiences(self) -> RecentExperiences:
@@ -650,8 +729,8 @@ class MemoryExplorer:
                             "description": str(getattr(e, "description", "") or (e.get("description", "") if isinstance(e, dict) else ""))[:120],
                             "module": getattr(e, "module", "") or (e.get("module", "") if isinstance(e, dict) else ""),
                         })
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         return RecentExperiences(items)
 
     def _recent_neuron_changes(self) -> RecentNeuronChanges:
@@ -672,8 +751,8 @@ class MemoryExplorer:
                     "connections": connections,
                     "type": "snapshot",
                 })
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         if self.acos is not None:
             try:
                 self._mark("evolutionary_memory")
@@ -684,8 +763,8 @@ class MemoryExplorer:
                         "fitness": round(float(getattr(genome, "fitness", 0.0) or 0.0), 4),
                         "type": "genome",
                     })
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         return RecentNeuronChanges(items)
 
     def _memory_summary(self) -> MemorySummary:
@@ -709,14 +788,14 @@ class MemoryExplorer:
                 if consolidated is not None:
                     store = getattr(consolidated, "items", None) or {}
                     total_knowledge = len(store) if isinstance(store, dict) else len(list(store))
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         if self.memory_of_change is not None:
             try:
                 beliefs = self.memory_of_change.get_beliefs()
                 total_beliefs = len(beliefs) if isinstance(beliefs, dict) else len(list(beliefs))
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         kg = self.knowledge_graph
         if kg is None and self.memory is not None:
             try:
@@ -728,19 +807,19 @@ class MemoryExplorer:
                 edges = getattr(kg, "edges", None)
                 if edges:
                     total_relations = len(edges) if isinstance(edges, dict) else len(list(edges))
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         if self.engine is not None:
             try:
                 vocab = getattr(self.engine, "vocab", None) or {}
                 vocab_size = len(vocab)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         if self.thought_engine is not None:
             try:
                 total_hypotheses += len(getattr(self.thought_engine, "thoughts", None) or [])
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
 
         coverage = {
             "episodic": total_episodes > 0,
@@ -763,6 +842,7 @@ class MemoryExplorer:
             "total_beliefs": total_beliefs,
             "total_hypotheses": total_hypotheses,
             "total_relations": total_relations,
+            "total_nodes": self._count_store(kg, "nodes"),
             "vocab_size": vocab_size,
             "last_activity": last_activity,
             "coverage": coverage,
@@ -799,8 +879,8 @@ class SelfQueryValidator:
         if not answer or len(answer.strip()) < 12:
             ok = False
             issues.append("risposta vuota o troppo corta")
-        if "COSA HO APPRESO" not in answer and "COSA HO IMPARATO" not in answer:
-            issues.append("header COSA HO APPRESO/IMPARATO mancante")
+        if not any(h in answer for h in _ACCEPTED_HEADINGS):
+            issues.append("header del rapporto mancante")
         if any(m in low for m in self.WEB_MARKERS):
             ok = False
             issues.append("riferimento a fonte esterna/web rilevato")
@@ -844,6 +924,7 @@ class SelfKnowledgeLayer:
         domain_knowledge_service: Any = None,
         competence_engine: Any = None,
         candidate_store: Any = None,
+        source_resolver: Any = None,
     ):
         self.memory = memory
         self.observatory = observatory
@@ -853,6 +934,13 @@ class SelfKnowledgeLayer:
         self.domain_knowledge_service = domain_knowledge_service
         self.competence_engine = competence_engine
         self.candidate_store = candidate_store
+        # Optional, explicitly injected read-only resolver for retained source
+        # text (RC-8 / FASE B). ``None`` keeps the historical behaviour: the
+        # evidence census then publishes the source-comparison limitation
+        # instead of claiming a verification it could not perform.
+        self.source_resolver = source_resolver
+        # Set by the state manager; writes the report with AEON_KNOWLEDGE_QUALITY.
+        self.quality: Any = None
         self.detector = MetaCognitiveQueryDetector(embed_fn=embed_fn)
         self.explorer = MemoryExplorer(
             memory=memory,
@@ -899,14 +987,19 @@ class SelfKnowledgeLayer:
                 category, objects, summary, terms, started,
             )
 
+        report = ""
         if self.summarizer is not None and category in SELF_REFLECTION_CATEGORIES:
-            return self._answer_from_summarizer(
-                category, objects, summary, terms, started,
-            )
+            report = self._quality_report()
+            if not report:
+                return self._answer_from_summarizer(
+                    category, objects, summary, terms, started,
+                )
 
         base_conf = self._internal_confidence(category, objects, detector_conf)
-        answer_text = self._build_answer(category, objects, runtime_state or {})
-        confidence, ok, issues = self.validator.validate(
+        answer_text = report or self._build_answer(category, objects, runtime_state or {})
+        # The validator takes "Internet" for an outside source: not in a report
+        # that quotes the books, like the ranking and the evolution report.
+        confidence, ok, issues = (base_conf, True, []) if report else self.validator.validate(
             category, answer_text, list(objects.values()), base_conf)
         curiosity = self._memory_curiosity(category, objects)
 
@@ -998,6 +1091,20 @@ class SelfKnowledgeLayer:
             external_sources=0,
             reasoning_required=False,
         )
+
+    def _quality_report(self) -> str:
+        """What was learned, checked relation by relation; "" when off."""
+        from core.quality.gate import enabled
+
+        if self.quality is None or not enabled():
+            return ""
+        try:
+            from core.quality.report import learning_report
+
+            return learning_report(self.quality)
+        except Exception:
+            log.warning("QualityReportUnavailable", exc_info=True)
+            return ""
 
     def _answer_from_evolution_report(self, category: str,
                                       objects: Dict[str, MemoryObject],
@@ -1137,15 +1244,22 @@ class SelfKnowledgeLayer:
         KnowledgeObject.consolidation). Returns None if the store is not
         wired, in which case the renderer falls back to its own derivation."""
         try:
-            from core.knowledge_query_service import KnowledgeQueryService
+            from core.knowledge_query_service import KnowledgeQueryService, knowledge_revision, once_per
 
             kg = getattr(self.explorer, "knowledge_graph", None)
+            store = self.candidate_store
             service = KnowledgeQueryService(
                 knowledge_graph=kg,
                 candidate_store=self.candidate_store,
             )
-            return service.aggregate()
-        except Exception:
+            return once_per(
+                knowledge_revision(kg, store, self.source_resolver), "aggregate", (kg, store),
+                lambda: service.aggregate(source_resolver=self.source_resolver))
+        except Exception as exc:
+            log.warning(
+                "KnowledgeStateAxesUnavailable",
+                extra={"error": str(exc)},
+            )
             return None
 
     def _knowledge_state_of(self, title: str):
@@ -1202,7 +1316,7 @@ class SelfKnowledgeLayer:
             reverse=True,
         )[:5]
         return [
-            f"• Concetti più evoluti: "
+            "• Concetti più evoluti: "
             + self._fmt_list([
                 f"{(getattr(c, 'linguistic_name', '') or getattr(c, 'label', ''))[:40]} "
                 f"({float(getattr(c, 'confidence', 0) or 0):.0%})"
@@ -1216,13 +1330,18 @@ class SelfKnowledgeLayer:
         relations = objects.get("RecentRelations", RecentRelations())
         recent = [r.get("content", "")[:60] for r in relations.items[:3]]
         lines = []
+        # `count` is a SNAPSHOT of the whole KG edge set, not a per-run delta:
+        # an earlier wording ("Relazioni create") claimed creation for what is a
+        # current-state total. The recent list is the genuine episodic window.
         if count:
-            lines.append(f"• Relazioni create: {count} connessioni"
-                         + (f" — recenti: {self._fmt_list(recent, max_items=3)}" if recent else ""))
+            lines.append(f"• Relazioni nel grafo (istantanea): {count} connessioni"
+                         + (f" — recenti nella finestra episodica: "
+                            f"{self._fmt_list(recent, max_items=3)}" if recent else ""))
         elif relations.count:
-            lines.append(f"• Relazioni recenti: {self._fmt_list(recent, max_items=3)}")
+            lines.append(f"• Relazioni recenti nella finestra episodica: "
+                         f"{self._fmt_list(recent, max_items=3)}")
         else:
-            lines.append("• Relazioni create: nessuna ancora")
+            lines.append("• Relazioni nel grafo (istantanea): nessuna ancora")
         return lines
 
     def _rank_competences(self) -> List[str]:
@@ -1241,7 +1360,7 @@ class SelfKnowledgeLayer:
                     available.append(f"{domain}: {rec.competence}")
         if not available:
             return ["• Competenze: nessuna competenza consolidata ancora"]
-        return [f"• Competenze disponibili: " + self._fmt_list(available, max_items=6)]
+        return ["• Competenze disponibili: " + self._fmt_list(available, max_items=6)]
 
     def _rank_consolidated(self) -> List[str]:
         store = self.knowledge_object_store
@@ -1282,7 +1401,7 @@ class SelfKnowledgeLayer:
                     docs.append(title[:60])
         if not docs:
             return ["• Documenti sorgente: nessuno registrato"]
-        return [f"• Documenti che hanno creato la conoscenza: "
+        return ["• Documenti che hanno creato la conoscenza: "
                 + self._fmt_list(docs, max_items=6)]
 
     @staticmethod
@@ -1347,19 +1466,24 @@ class SelfKnowledgeLayer:
         relations = objects.get("RecentRelations", RecentRelations())
         beliefs = objects.get("RecentBeliefs", RecentBeliefs())
         vocab = objects.get("RecentVocabulary", RecentVocabulary())
-        experiences = objects.get("RecentExperiences", RecentExperiences())
+        _experiences = objects.get("RecentExperiences", RecentExperiences())
         neurons = objects.get("RecentNeuronChanges", RecentNeuronChanges())
         summary = objects.get("MemorySummary", MemorySummary()).meta
 
         concept_labels = [c["label"] for c in concepts.items[:6]]
-        knowledge_bullets = [k["content"] for k in knowledge.items[:4]]
+        # A page-index line ("Transmission rate, 4 Transport-Layer Segment,
+        # 176 ...") is extraction debris, not knowledge about the world.
+        knowledge_bullets = [
+            k["content"] for k in knowledge.items
+            if not _looks_like_page_index(str(k.get("content") or ""))
+        ][:4]
         episode_bullets = [e["content"] for e in episodes.items[:4]]
         hypothesis_bullets = [h["content"] for h in hypotheses.items[:3]]
 
         def _bullet_list(values: List[str], max_items: int = 5) -> str:
             return " | ".join(values[:max_items]) if values else "nessuno"
 
-        lines = ["COSA HO APPRESO", ""]
+        lines = [SELF_REPORT_HEADINGS.get(category, "COSA HO APPRESO"), ""]
 
         if category in (SELF_MEMORY, SELF_LEARNING):
             learning_rate = round(0.3 + 0.08 * len(concept_labels), 2)
@@ -1370,6 +1494,13 @@ class SelfKnowledgeLayer:
             lines.append(f"• Relazioni: {relations.count} connessioni concettuali")
             lines.append(f"• Livello di apprendimento: {learning_rate}")
             lines.append("• Ultimo aggiornamento: " + self._last_activity(summary))
+        elif category == SELF_MEMORY_STRUCTURE:
+            lines.append(f"• Memoria recente: {summary.get('total_episodes', 0)} esperienze appena registrate")
+            lines.append(f"• Memoria consolidata: {summary.get('total_knowledge', 0)} esperienze conservate")
+            lines.append(f"• Conoscenza (grafo): {summary.get('total_nodes', 0)} concetti e "
+                         f"{summary.get('total_relations', 0)} relazioni")
+            lines.append("• Memoria e conoscenza sono separate: un ricordo non basta, "
+                         "una relazione entra nel grafo solo dopo la validazione")
         elif category == SELF_KNOWLEDGE:
             lines.append(f"• Conosco {summary.get('total_concepts', 0)} concetti, "
                          f"esempi: {_bullet_list(concept_labels)}")
@@ -1431,8 +1562,8 @@ class SelfKnowledgeLayer:
                 state = self.observatory.get_state()
                 cei = state.get("cei", {})
                 return float(cei.get("value", 0.0))
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("self_knowledge", "internal", exc=exc)
         return 0.0
 
     @staticmethod

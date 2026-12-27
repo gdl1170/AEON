@@ -8,6 +8,8 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
+from core.stable_dict import StableDict
+
 # ──────────────────────────────────────────────
 # Ontology type hierarchies
 # ──────────────────────────────────────────────
@@ -162,8 +164,8 @@ class OntologyRelation:
 class OntologyEngine:
     def __init__(self, embed_fn=None):
         self.embed_fn = embed_fn or (lambda x: np.zeros(384))
-        self.nodes: Dict[str, OntologyNode] = {}
-        self.relations: Dict[str, OntologyRelation] = {}
+        self.nodes: Dict[str, OntologyNode] = StableDict()
+        self.relations: Dict[str, OntologyRelation] = StableDict()
         self._relation_index: Dict[str, List[str]] = {}  # node_id -> rel_ids
         self._type_index: Dict[str, List[str]] = {}  # type_kind -> node_ids
         self._label_index: Dict[str, str] = {}  # name -> node_id

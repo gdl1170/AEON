@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { authedFetch } from "../../lib/api";
+import { useLiveRefresh } from "../../lib/polling";
 
 interface KnowledgeNode {
   name: string;
@@ -20,14 +22,14 @@ const KnowledgeExplorer: React.FC<Props> = ({ baseUrl }) => {
   const fetchKnowledge = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${baseUrl}/observatory/v2/knowledge`);
+      const res = await authedFetch(`${baseUrl}/observatory/v2/knowledge`);
       const data = await res.json();
       if (data.objects) setItems(data.objects.slice(0, 50));
     } catch { /* ignore */ }
     setLoading(false);
   };
 
-  useEffect(() => { fetchKnowledge(); }, [baseUrl]);
+  useLiveRefresh(fetchKnowledge, 8000, [baseUrl]);
 
   return (
     <div className="space-y-4">

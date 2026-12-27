@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface ConceptState {
   total_concepts: number; total_formations: number; emergent_concepts: number;
@@ -39,8 +40,8 @@ interface EmergentConcept {
 
 function SectionCard({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-gray-800/40 rounded-lg p-4 border border-gray-700/50 ${className}`}>
-      <h3 className="text-sm font-semibold text-gray-300 mb-3">{title}</h3>
+    <div className={`glass rounded-xl p-4 border border-white/5 ${className}`}>
+      <h3 className="text-sm font-semibold text-white mb-3">{title}</h3>
       {children}
     </div>
   );
@@ -48,9 +49,9 @@ function SectionCard({ title, children, className = "" }: { title: string; child
 
 function MetricCard({ label, value, color = "text-primary" }: { label: string; value: string | number; color?: string }) {
   return (
-    <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50 text-center">
+    <div className="glass p-4 rounded-xl text-center">
       <div className={`text-2xl font-bold ${color}`}>{value}</div>
-      <div className="text-[10px] text-gray-500 mt-1">{label}</div>
+      <div className="text-2xs text-gray-500 mt-1">{label}</div>
     </div>
   );
 }
@@ -63,7 +64,7 @@ function Trend({ curr, prev }: { curr: number; prev: number | undefined }) {
 }
 
 function Badge({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <span className={`text-[9px] px-1.5 py-0.5 rounded ${className || "text-gray-400 bg-gray-400/10"}`}>{children}</span>;
+  return <span className={`text-2xs px-1.5 py-0.5 rounded ${className || "text-gray-400 bg-gray-400/10"}`}>{children}</span>;
 }
 
 export default function ConceptEvolutionDashboard() {
@@ -110,7 +111,7 @@ export default function ConceptEvolutionDashboard() {
 
   useEffect(() => {
     fetchAll();
-    const interval = setInterval(fetchAll, 5000);
+    const interval = visibleInterval(fetchAll, 5000);
     return () => clearInterval(interval);
   }, [fetchAll]);
 
@@ -154,24 +155,10 @@ export default function ConceptEvolutionDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6 space-y-6">
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-sm font-bold">K</div>
-          <div>
-            <h1 className="text-xl font-bold">Concept Evolution</h1>
-            <p className="text-xs text-gray-400">Concept Space — Hierarchies — Emergence</p>
-          </div>
-        </div>
-      </div>
+    <div className="p-4 sm:p-6 space-y-6">
+      <h2 className="text-lg font-semibold tracking-tight text-white">Concept Evolution</h2>
 
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${state ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-        <span className="text-gray-400">{state ? `Concepts: ${st?.total_concepts ?? 0}` : 'Disconnected'}</span>
-        <button onClick={fetchAll} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
-      </div>
-
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard label="Total Concepts" value={st?.total_concepts ?? "---"}
           color={st?.total_concepts ? "text-white" : "text-gray-500"} />
         <MetricCard label="Active" value={st?.active_concepts ?? "---"} color="text-green-400" />
@@ -195,7 +182,7 @@ export default function ConceptEvolutionDashboard() {
               Create
             </button>
           </div>
-          {createdId && <div className="text-[10px] text-green-400">Created: {createdId}</div>}
+          {createdId && <div className="text-2xs text-green-400">Created: {createdId}</div>}
         </SectionCard>
 
         <SectionCard title={`Emergent Concepts (${emergentCount})`}>
@@ -205,12 +192,12 @@ export default function ConceptEvolutionDashboard() {
               <div key={c.id} className="bg-yellow-500/5 rounded-lg p-2 border border-yellow-500/10">
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-yellow-300 font-semibold">{c.label}</span>
-                  <div className="flex gap-2 text-[9px]">
+                  <div className="flex gap-2 text-2xs">
                     <span className="text-green-400">c:{(c.confidence * 100).toFixed(0)}%</span>
                     <span className="text-blue-400">s:{(c.stability * 100).toFixed(0)}%</span>
                   </div>
                 </div>
-                <div className="flex gap-2 text-[9px] text-gray-500 mt-0.5">
+                <div className="flex gap-2 text-2xs text-gray-500 mt-0.5">
                   <span>age: {c.age.toFixed(0)}s</span>
                   <span>exp: {c.experience_count}</span>
                   <span>versions: {c.historical_versions_count}</span>
@@ -235,7 +222,7 @@ export default function ConceptEvolutionDashboard() {
           <input value={graphFilter} onChange={e => setGraphFilter(e.target.value)}
             placeholder="Filter concepts by label..."
             className="mb-2 w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white placeholder-gray-500" />
-          <div className="flex gap-2 text-[10px] text-gray-500 mb-2">
+          <div className="flex gap-2 text-2xs text-gray-500 mb-2">
             <span>{filteredNodes.length} / {graph?.nodes.length ?? 0} nodes</span>
             <span>{graph?.links.length ?? 0} links</span>
           </div>
@@ -244,14 +231,14 @@ export default function ConceptEvolutionDashboard() {
               {filteredNodes.map(n => (
                 <div key={n.id}
                   onClick={() => setSelectedNode(selectedNode?.id === n.id ? null : n)}
-                  className={`flex items-center justify-between text-[11px] px-2 py-1 rounded cursor-pointer ${
+                  className={`flex items-center justify-between text-2xs px-2 py-1 rounded cursor-pointer ${
                     selectedNode?.id === n.id ? "bg-primary/20" : "hover:bg-white/5"
                   }`}>
                   <div className="flex items-center gap-1.5 min-w-0">
                     <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${n.is_emergent ? "bg-yellow-400" : "bg-green-400"}`} />
                     <span className="text-gray-300 truncate max-w-[120px]">{n.label}</span>
                   </div>
-                  <div className="flex gap-2 text-[9px] shrink-0">
+                  <div className="flex gap-2 text-2xs shrink-0">
                     <span className="text-gray-500">e:{n.experience_count}</span>
                     <span className="text-gray-500">c:{n.confidence.toFixed(2)}</span>
                   </div>
@@ -259,7 +246,7 @@ export default function ConceptEvolutionDashboard() {
               ))}
             </div>
             {selectedNode && (
-              <div className="bg-white/5 rounded p-2 text-[10px] min-w-[140px]">
+              <div className="bg-white/5 rounded p-2 text-2xs min-w-[140px]">
                 <div className="text-white font-semibold mb-1">{selectedNode.label}</div>
                 <div className="text-gray-400 space-y-0.5">
                   <div>ID: {selectedNode.id}</div>
@@ -271,7 +258,7 @@ export default function ConceptEvolutionDashboard() {
                     <div className="pt-1 border-t border-white/10 mt-1">
                       <div className="text-gray-500 mb-0.5">Links ({nodeLinks.length}):</div>
                       {nodeLinks.slice(0, 6).map((l, i) => (
-                        <div key={i} className="text-[8px]">
+                        <div key={i} className="text-2xs">
                           <span className="text-blue-400">{l.type}</span>
                           <span className="text-gray-600"> {l.source.substring(0, 5)}→{l.target.substring(0, 5)}</span>
                         </div>
@@ -300,13 +287,13 @@ export default function ConceptEvolutionDashboard() {
               const time = h.time as number;
               const members = h.members as string[] | undefined;
               return (
-                <div key={i} className="bg-white/5 rounded-lg p-2 text-[10px]">
+                <div key={i} className="bg-white/5 rounded-lg p-2 text-2xs">
                   <div className="flex items-center gap-1.5">
                     <Badge className={histColors[event] || "text-gray-400"}>{event}</Badge>
                     <span className="text-gray-300 truncate flex-1">{label}</span>
                     {time && <span className="text-gray-600 shrink-0">{new Date(time * 1000).toLocaleTimeString()}</span>}
                   </div>
-                  {members && <div className="text-[9px] text-gray-500 mt-0.5">members: {members.join(", ")}</div>}
+                  {members && <div className="text-2xs text-gray-500 mt-0.5">members: {members.join(", ")}</div>}
                 </div>
               );
             })}
@@ -321,7 +308,7 @@ export default function ConceptEvolutionDashboard() {
               <div key={a.id} className="bg-white/5 rounded p-2" style={{ marginLeft: `${a.depth * 12}px` }}>
                 <div className="flex justify-between items-center">
                   <span className="text-purple-300 font-mono">{a.label}</span>
-                  <div className="flex gap-2 text-[9px]">
+                  <div className="flex gap-2 text-2xs">
                     <span className="text-gray-500">d:{a.depth}</span>
                     <span className="text-green-400">c:{(a.confidence * 100).toFixed(0)}%</span>
                     <span className="text-gray-500">members:{a.members.length}</span>
@@ -329,7 +316,7 @@ export default function ConceptEvolutionDashboard() {
                   </div>
                 </div>
                 {a.members.length > 0 && (
-                  <div className="text-[9px] text-gray-500 mt-0.5 truncate">{a.members.join(", ")}</div>
+                  <div className="text-2xs text-gray-500 mt-0.5 truncate">{a.members.join(", ")}</div>
                 )}
               </div>
             ))}
@@ -340,14 +327,14 @@ export default function ConceptEvolutionDashboard() {
       {st?.patterns && st.patterns.total_patterns > 0 && (
         <div className="grid grid-cols-2 gap-4">
           <SectionCard title={`Pattern Detection (${st.patterns.total_patterns} patterns, ${st.patterns.total_events_analyzed} events)`}>
-            <div className="flex gap-3 text-[10px] text-gray-500 mb-2">
+            <div className="flex gap-3 text-2xs text-gray-500 mb-2">
               <span>Recurring: {st.patterns.recurring_patterns}</span>
               <span>Threshold sim: {st.patterns.thresholds.similarity}</span>
               <span>Min occur: {st.patterns.thresholds.min_occurrences}</span>
             </div>
             <div className="max-h-48 overflow-auto space-y-1">
               {st.patterns.recent_patterns.slice(0, 10).map(p => (
-                <div key={p.id} className="bg-white/5 rounded p-2 text-[10px]">
+                <div key={p.id} className="bg-white/5 rounded p-2 text-2xs">
                   <div className="flex justify-between items-center">
                     <div className="flex gap-1 items-center min-w-0">
                       {p.features.slice(0, 3).map((f, i) => (
@@ -355,7 +342,7 @@ export default function ConceptEvolutionDashboard() {
                       ))}
                       {p.anomaly && <Badge className="text-red-400 bg-red-400/10">anomaly</Badge>}
                     </div>
-                    <div className="flex gap-2 text-[9px] shrink-0">
+                    <div className="flex gap-2 text-2xs shrink-0">
                       <span className="text-gray-500">freq:{p.frequency}</span>
                       <span className={p.stability > 0.5 ? "text-green-400" : "text-yellow-400"}>
                         s:{(p.stability * 100).toFixed(0)}%
@@ -363,7 +350,7 @@ export default function ConceptEvolutionDashboard() {
                       {p.anomaly && <span className="text-red-400">a:{(p.anomaly_score * 100).toFixed(0)}%</span>}
                     </div>
                   </div>
-                  <div className="text-[9px] text-gray-600 mt-0.5">
+                  <div className="text-2xs text-gray-600 mt-0.5">
                     sources:{p.source_count} | last:{new Date(p.last_seen * 1000).toLocaleTimeString()}
                   </div>
                 </div>
@@ -375,7 +362,7 @@ export default function ConceptEvolutionDashboard() {
             {emergent.length === 0 ? <div className="text-xs text-gray-500">No emergent concepts with relations</div>
             : <div className="max-h-48 overflow-auto space-y-1">
               {emergent.filter(c => c.relations.length > 0).slice(0, 8).map(c => (
-                <div key={c.id} className="bg-white/5 rounded p-2 text-[10px]">
+                <div key={c.id} className="bg-white/5 rounded p-2 text-2xs">
                   <div className="text-yellow-300 font-semibold mb-0.5">{c.label}</div>
                   <div className="flex flex-wrap gap-1">
                     {c.relations.map((r, i) => (

@@ -62,7 +62,7 @@ export default function ActivityHeatmap() {
 
   return (
     <div className="space-y-2">
-      <div className="text-[10px] text-gray-400 uppercase tracking-wider">
+      <div className="text-2xs text-gray-400 uppercase tracking-wider">
         Module activity · last {span < 3600 ? `${Math.max(1, Math.round(span / 60))} min` : `${(span / 3600).toFixed(1)} h`}
       </div>
       <div className="overflow-x-auto">
@@ -70,7 +70,7 @@ export default function ActivityHeatmap() {
           <div className="grid gap-0.5" style={{ gridTemplateColumns: `120px repeat(${COLS}, minmax(10px,1fr))` }}>
             {modules.map((m, row) => (
               <div key={m} className="contents">
-                <div className="text-[10px] text-gray-400 truncate pr-2 flex items-center">
+                <div className="text-2xs text-gray-400 truncate pr-2 flex items-center">
                   {m}
                 </div>
                 {Array.from({ length: COLS }).map((_, col) => {
@@ -91,7 +91,7 @@ export default function ActivityHeatmap() {
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-1 text-[10px] text-gray-400">
+      <div className="flex items-center gap-1 text-2xs text-gray-400">
         <span>less</span>
         {[0, 0.3, 0.55, 0.8, 1].map((a) => (
           <span key={a} className="w-3 h-3 rounded-sm" style={{ backgroundColor: intensityColor(a) }} />

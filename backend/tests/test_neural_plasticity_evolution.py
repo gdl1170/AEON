@@ -12,15 +12,12 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest
 
 from core.cognitive.network_evolution import (  # noqa: E402
-    KNOWLEDGE_ADDED_EVENT,
     NetworkEvolutionService,
     NetworkEvolutionState,
     infer_competence,
 )
-from core.cognitive.typing import CognitiveArtifactType  # noqa: E402
 
 
 class TestInferCompetence:
@@ -196,8 +193,8 @@ class TestObservatoryNeuralViews:
 
 class TestKaeKnowledgeHook:
     def test_hook_fired_on_consolidation(self):
+        from core.candidate_knowledge import CandidateKnowledge, CandidateKnowledgeStore
         from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
-        from core.candidate_knowledge import CandidateKnowledgeStore, CandidateKnowledge
 
         received = []
 
@@ -223,8 +220,8 @@ class TestKaeKnowledgeHook:
         assert p["confidence"] == 0.9
 
     def test_hook_failure_never_breaks_pipeline(self):
-        from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
         from core.candidate_knowledge import CandidateKnowledgeStore
+        from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
 
         def broken(payload):
             raise RuntimeError("hook boom")

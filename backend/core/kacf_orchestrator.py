@@ -8,10 +8,9 @@ from typing import Any, Callable, Dict, List, Optional
 from core.kacf_engine import KACFEngine
 from models.kacf_models import (
     KACFPipelineMetrics,
-    KACFReflectionReport,
+    KnowledgePhase,
     SourceType,
     ValidationStatus,
-    KnowledgePhase,
 )
 
 log = logging.getLogger("aeon.kacf")

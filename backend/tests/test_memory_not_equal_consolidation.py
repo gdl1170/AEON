@@ -16,8 +16,8 @@ import numpy as np
 
 from core.candidate_knowledge import CandidateKnowledgeStore
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
-from core.knowledge_state import KnowledgeStateBuilder
 from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
+from core.knowledge_state import KnowledgeStateBuilder
 
 
 def test_high_confidence_memory_does_not_consolidate_knowledge_state():

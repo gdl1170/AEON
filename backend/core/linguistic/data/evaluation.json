@@ -1,0 +1,842 @@
+{
+ "set": "blind",
+ "sentences": 90,
+ "date": "2026-12-25",
+ "version": "alie/1+lexicon/1+predicates/1+text/1+languages/1+morphology/1+tagging/1+grammar/1+context/1+parsing/1+references/1+linking/1+errors/1+control/1",
+ "results": {
+  "lingua": {
+   "dominio: computing": {
+    "right": 28,
+    "read": 28,
+    "expected": 28,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: general": {
+    "right": 4,
+    "read": 4,
+    "expected": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: generale": {
+    "right": 5,
+    "read": 5,
+    "expected": 5,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: geografia": {
+    "right": 3,
+    "read": 3,
+    "expected": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: geography": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: informatica": {
+    "right": 32,
+    "read": 33,
+    "expected": 33,
+    "precision": 0.97,
+    "recall": 0.97,
+    "f1": 0.97
+   },
+   "dominio: science": {
+    "right": 8,
+    "read": 8,
+    "expected": 8,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: scienze": {
+    "right": 7,
+    "read": 7,
+    "expected": 7,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: scuola": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: storia": {
+    "right": 1,
+    "read": 2,
+    "expected": 2,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "lingua: en": {
+    "right": 41,
+    "read": 41,
+    "expected": 41,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "lingua: it": {
+    "right": 49,
+    "read": 51,
+    "expected": 51,
+    "precision": 0.961,
+    "recall": 0.961,
+    "f1": 0.961
+   },
+   "tutto": {
+    "right": 90,
+    "read": 92,
+    "expected": 92,
+    "precision": 0.978,
+    "recall": 0.978,
+    "f1": 0.978
+   }
+  },
+  "categoria grammaticale": {
+   "dominio: computing": {
+    "right": 191,
+    "read": 196,
+    "expected": 196,
+    "precision": 0.974,
+    "recall": 0.974,
+    "f1": 0.974
+   },
+   "dominio: general": {
+    "right": 27,
+    "read": 28,
+    "expected": 28,
+    "precision": 0.964,
+    "recall": 0.964,
+    "f1": 0.964
+   },
+   "dominio: generale": {
+    "right": 37,
+    "read": 38,
+    "expected": 38,
+    "precision": 0.974,
+    "recall": 0.974,
+    "f1": 0.974
+   },
+   "dominio: geografia": {
+    "right": 20,
+    "read": 20,
+    "expected": 20,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: geography": {
+    "right": 6,
+    "read": 6,
+    "expected": 6,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: informatica": {
+    "right": 251,
+    "read": 262,
+    "expected": 262,
+    "precision": 0.958,
+    "recall": 0.958,
+    "f1": 0.958
+   },
+   "dominio: science": {
+    "right": 58,
+    "read": 61,
+    "expected": 61,
+    "precision": 0.951,
+    "recall": 0.951,
+    "f1": 0.951
+   },
+   "dominio: scienze": {
+    "right": 56,
+    "read": 57,
+    "expected": 57,
+    "precision": 0.982,
+    "recall": 0.982,
+    "f1": 0.982
+   },
+   "dominio: scuola": {
+    "right": 9,
+    "read": 9,
+    "expected": 9,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: storia": {
+    "right": 7,
+    "read": 14,
+    "expected": 14,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "lingua: en": {
+    "right": 282,
+    "read": 291,
+    "expected": 291,
+    "precision": 0.969,
+    "recall": 0.969,
+    "f1": 0.969
+   },
+   "lingua: it": {
+    "right": 380,
+    "read": 400,
+    "expected": 400,
+    "precision": 0.95,
+    "recall": 0.95,
+    "f1": 0.95
+   },
+   "tutto": {
+    "right": 662,
+    "read": 691,
+    "expected": 691,
+    "precision": 0.958,
+    "recall": 0.958,
+    "f1": 0.958
+   }
+  },
+  "forma base": {
+   "dominio: computing": {
+    "right": 195,
+    "read": 196,
+    "expected": 196,
+    "precision": 0.995,
+    "recall": 0.995,
+    "f1": 0.995
+   },
+   "dominio: general": {
+    "right": 28,
+    "read": 28,
+    "expected": 28,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: generale": {
+    "right": 37,
+    "read": 38,
+    "expected": 38,
+    "precision": 0.974,
+    "recall": 0.974,
+    "f1": 0.974
+   },
+   "dominio: geografia": {
+    "right": 20,
+    "read": 20,
+    "expected": 20,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: geography": {
+    "right": 6,
+    "read": 6,
+    "expected": 6,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: informatica": {
+    "right": 256,
+    "read": 262,
+    "expected": 262,
+    "precision": 0.977,
+    "recall": 0.977,
+    "f1": 0.977
+   },
+   "dominio: science": {
+    "right": 58,
+    "read": 61,
+    "expected": 61,
+    "precision": 0.951,
+    "recall": 0.951,
+    "f1": 0.951
+   },
+   "dominio: scienze": {
+    "right": 57,
+    "read": 57,
+    "expected": 57,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: scuola": {
+    "right": 9,
+    "read": 9,
+    "expected": 9,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: storia": {
+    "right": 11,
+    "read": 14,
+    "expected": 14,
+    "precision": 0.786,
+    "recall": 0.786,
+    "f1": 0.786
+   },
+   "lingua: en": {
+    "right": 287,
+    "read": 291,
+    "expected": 291,
+    "precision": 0.986,
+    "recall": 0.986,
+    "f1": 0.986
+   },
+   "lingua: it": {
+    "right": 390,
+    "read": 400,
+    "expected": 400,
+    "precision": 0.975,
+    "recall": 0.975,
+    "f1": 0.975
+   },
+   "tutto": {
+    "right": 677,
+    "read": 691,
+    "expected": 691,
+    "precision": 0.98,
+    "recall": 0.98,
+    "f1": 0.98
+   }
+  },
+  "proposizioni": {
+   "dominio: computing": {
+    "right": 27,
+    "read": 33,
+    "expected": 32,
+    "precision": 0.818,
+    "recall": 0.844,
+    "f1": 0.831
+   },
+   "dominio: general": {
+    "right": 4,
+    "read": 4,
+    "expected": 5,
+    "precision": 1.0,
+    "recall": 0.8,
+    "f1": 0.889
+   },
+   "dominio: generale": {
+    "right": 3,
+    "read": 6,
+    "expected": 6,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "dominio: geografia": {
+    "right": 3,
+    "read": 3,
+    "expected": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: geography": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: informatica": {
+    "right": 32,
+    "read": 41,
+    "expected": 41,
+    "precision": 0.78,
+    "recall": 0.78,
+    "f1": 0.78
+   },
+   "dominio: science": {
+    "right": 9,
+    "read": 11,
+    "expected": 10,
+    "precision": 0.818,
+    "recall": 0.9,
+    "f1": 0.857
+   },
+   "dominio: scienze": {
+    "right": 8,
+    "read": 9,
+    "expected": 8,
+    "precision": 0.889,
+    "recall": 1.0,
+    "f1": 0.941
+   },
+   "dominio: scuola": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: storia": {
+    "right": 0,
+    "read": 0,
+    "expected": 3,
+    "precision": null,
+    "recall": 0.0,
+    "f1": null
+   },
+   "lingua: en": {
+    "right": 41,
+    "read": 49,
+    "expected": 48,
+    "precision": 0.837,
+    "recall": 0.854,
+    "f1": 0.845
+   },
+   "lingua: it": {
+    "right": 47,
+    "read": 60,
+    "expected": 62,
+    "precision": 0.783,
+    "recall": 0.758,
+    "f1": 0.77
+   },
+   "tutto": {
+    "right": 88,
+    "read": 109,
+    "expected": 110,
+    "precision": 0.807,
+    "recall": 0.8,
+    "f1": 0.804
+   }
+  },
+  "relazioni": {
+   "dominio: computing": {
+    "right": 13,
+    "read": 15,
+    "expected": 16,
+    "precision": 0.867,
+    "recall": 0.812,
+    "f1": 0.839
+   },
+   "dominio: general": {
+    "right": 0,
+    "read": 1,
+    "expected": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": null
+   },
+   "dominio: generale": {
+    "right": 0,
+    "read": 0,
+    "expected": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+   },
+   "dominio: geografia": {
+    "right": 3,
+    "read": 3,
+    "expected": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: geography": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: informatica": {
+    "right": 18,
+    "read": 21,
+    "expected": 19,
+    "precision": 0.857,
+    "recall": 0.947,
+    "f1": 0.9
+   },
+   "dominio: science": {
+    "right": 2,
+    "read": 5,
+    "expected": 5,
+    "precision": 0.4,
+    "recall": 0.4,
+    "f1": 0.4
+   },
+   "dominio: scienze": {
+    "right": 5,
+    "read": 5,
+    "expected": 5,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: scuola": {
+    "right": 0,
+    "read": 0,
+    "expected": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+   },
+   "dominio: storia": {
+    "right": 0,
+    "read": 0,
+    "expected": 2,
+    "precision": null,
+    "recall": 0.0,
+    "f1": null
+   },
+   "lingua: en": {
+    "right": 16,
+    "read": 22,
+    "expected": 23,
+    "precision": 0.727,
+    "recall": 0.696,
+    "f1": 0.711
+   },
+   "lingua: it": {
+    "right": 26,
+    "read": 29,
+    "expected": 29,
+    "precision": 0.897,
+    "recall": 0.897,
+    "f1": 0.897
+   },
+   "tutto": {
+    "right": 42,
+    "read": 51,
+    "expected": 52,
+    "precision": 0.824,
+    "recall": 0.808,
+    "f1": 0.816
+   }
+  },
+  "predicato normalizzato": {
+   "dominio: computing": {
+    "right": 14,
+    "read": 15,
+    "expected": 15,
+    "precision": 0.933,
+    "recall": 0.933,
+    "f1": 0.933
+   },
+   "dominio: general": {
+    "right": 0,
+    "read": 1,
+    "expected": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": null
+   },
+   "dominio: generale": {
+    "right": 0,
+    "read": 0,
+    "expected": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+   },
+   "dominio: geografia": {
+    "right": 3,
+    "read": 3,
+    "expected": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: geography": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: informatica": {
+    "right": 18,
+    "read": 19,
+    "expected": 18,
+    "precision": 0.947,
+    "recall": 1.0,
+    "f1": 0.973
+   },
+   "dominio: science": {
+    "right": 2,
+    "read": 5,
+    "expected": 5,
+    "precision": 0.4,
+    "recall": 0.4,
+    "f1": 0.4
+   },
+   "dominio: scienze": {
+    "right": 5,
+    "read": 5,
+    "expected": 5,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: scuola": {
+    "right": 0,
+    "read": 0,
+    "expected": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+   },
+   "lingua: en": {
+    "right": 17,
+    "read": 22,
+    "expected": 22,
+    "precision": 0.773,
+    "recall": 0.773,
+    "f1": 0.773
+   },
+   "lingua: it": {
+    "right": 26,
+    "read": 27,
+    "expected": 26,
+    "precision": 0.963,
+    "recall": 1.0,
+    "f1": 0.981
+   },
+   "tutto": {
+    "right": 43,
+    "read": 49,
+    "expected": 48,
+    "precision": 0.878,
+    "recall": 0.896,
+    "f1": 0.887
+   }
+  },
+  "riferimenti": {
+   "dominio: computing": {
+    "right": 1,
+    "read": 1,
+    "expected": 2,
+    "precision": 1.0,
+    "recall": 0.5,
+    "f1": 0.667
+   },
+   "dominio: general": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: generale": {
+    "right": 0,
+    "read": 0,
+    "expected": 1,
+    "precision": null,
+    "recall": 0.0,
+    "f1": null
+   },
+   "dominio: geografia": {
+    "right": 0,
+    "read": 0,
+    "expected": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+   },
+   "dominio: geography": {
+    "right": 0,
+    "read": 0,
+    "expected": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+   },
+   "dominio: informatica": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: science": {
+    "right": 0,
+    "read": 1,
+    "expected": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": null
+   },
+   "dominio: scienze": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: scuola": {
+    "right": 0,
+    "read": 0,
+    "expected": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+   },
+   "dominio: storia": {
+    "right": 0,
+    "read": 0,
+    "expected": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+   },
+   "lingua: en": {
+    "right": 2,
+    "read": 3,
+    "expected": 4,
+    "precision": 0.667,
+    "recall": 0.5,
+    "f1": 0.571
+   },
+   "lingua: it": {
+    "right": 2,
+    "read": 2,
+    "expected": 3,
+    "precision": 1.0,
+    "recall": 0.667,
+    "f1": 0.8
+   },
+   "tutto": {
+    "right": 4,
+    "read": 5,
+    "expected": 7,
+    "precision": 0.8,
+    "recall": 0.571,
+    "f1": 0.667
+   }
+  },
+  "significato": {
+   "dominio: computing": {
+    "right": 4,
+    "read": 4,
+    "expected": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: general": {
+    "right": 0,
+    "read": 0,
+    "expected": 1,
+    "precision": null,
+    "recall": 0.0,
+    "f1": null
+   },
+   "dominio: generale": {
+    "right": 3,
+    "read": 3,
+    "expected": 4,
+    "precision": 1.0,
+    "recall": 0.75,
+    "f1": 0.857
+   },
+   "dominio: informatica": {
+    "right": 8,
+    "read": 8,
+    "expected": 9,
+    "precision": 1.0,
+    "recall": 0.889,
+    "f1": 0.941
+   },
+   "dominio: science": {
+    "right": 3,
+    "read": 3,
+    "expected": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: scienze": {
+    "right": 2,
+    "read": 2,
+    "expected": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "dominio: storia": {
+    "right": 1,
+    "read": 1,
+    "expected": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "lingua: en": {
+    "right": 7,
+    "read": 7,
+    "expected": 8,
+    "precision": 1.0,
+    "recall": 0.875,
+    "f1": 0.933
+   },
+   "lingua: it": {
+    "right": 14,
+    "read": 14,
+    "expected": 16,
+    "precision": 1.0,
+    "recall": 0.875,
+    "f1": 0.933
+   },
+   "tutto": {
+    "right": 21,
+    "read": 21,
+    "expected": 24,
+    "precision": 1.0,
+    "recall": 0.875,
+    "f1": 0.933
+   }
+  }
+ },
+ "books": {
+  "date": "2026-12-26",
+  "sentences": 17900,
+  "what": "le relazioni che entrerebbero nel grafo da 17.900 frasi dei documenti mai usate prima, giudicate una per una da un solo lettore, Claude, che ha scritto anche il motore",
+  "note": "Quattro campioni, letti uno dopo l'altro mentre il motore veniva corretto. Nell'ultimo, 2.600 frasi lette quasi con il codice definitivo: 89 relazioni con il motore (58 giuste, 22 incomplete, 9 sbagliate), 34 senza (19, 8 e 7)",
+  "with_engine": {
+   "relations": 575,
+   "right": 384,
+   "incomplete": 139,
+   "wrong": 52
+  },
+  "without_engine": {
+   "relations": 187,
+   "right": 112,
+   "incomplete": 55,
+   "wrong": 20
+  }
+ }
+}

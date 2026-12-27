@@ -2,62 +2,79 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
-import functools
-import threading
-import hashlib
 import logging
+import os
+import re
 import time
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 from fastapi import APIRouter, BackgroundTasks
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from api.routes._shared import (
-    _sm, engine, memory, learning, ontology, knowledge_graph,
-    reasoning_engine, attention, simulation_engine,
-    meta_cognition, value_system, goal_generator, decision_engine,
-    creative_synthesis, social_cognition, narrative_identity,
-    cognitive_economy, global_workspace, observatory,
-    cre, orchestrator_v2,
-    meta, evaluator, budget, identity, identity_evolution, state,
-    reasoning, simulation, autonomy, exploration, progression,
-    self_model, goal_manager, world_model, curiosity_engine, motivation,
-    reflection, knowledge_validation, time_engine, experience_engine,
-    stability_engine, maturity_engine, truth_engine, coherence_engine,
-    runtime, scheduler, message_bus, thought_engine,
-    semantic_graph, language_cognition, language_generator, language_learning,
-    internal_language, concept_formation, concept_space,
-    internal_representation, multilingual_mapper, semantic_language_engine,
-    language_acquisition, grammar_engine, language_state,
-    language_evolution_state, reality_alignment, concept_emergence,
-    dynamic_concept_space, meta_learning, evolution_controller,
-    knowledge_generation, user_model, user_interface, explanation_engine,
-    neural_specialization, neural_plasticity, neural_population,
-    concept_space_engine, language_evolution, self_organization,
-    collective_intelligence, cognitive_state, validation,
-    kacf_engine, kacf_orchestrator, acef_engine, cmc, fabric,
-    fabric_runtime, orchestrator, cognitive_router, trace,
-    interaction_orchestrator, interaction_controller,
-    cognitive_transparency, cognitive_cycle,
+    _sm,
+    autonomy,
+    budget,
+    cognitive_cycle,
+    cognitive_router,
+    cre,
+    curiosity_engine,
+    engine,
+    evaluator,
+    exploration,
+    goal_manager,
+    identity,
+    identity_evolution,
+    interaction_controller,
+    interaction_orchestrator,
+    knowledge_graph,
+    language_cognition,
+    learning,
+    memory,
+    meta,
+    meta_cognition,
+    motivation,
+    observatory,
+    ontology,
+    orchestrator,
+    progression,
+    reasoning,
+    self_model,
+    simulation,
+    state,
+    value_system,
+    world_model,
 )
-from core.cognitive_response_engine import CognitiveResponseEngine
+from core.application.ask_service import AskApplicationService
+from core.cognitive_router import _lossless_output_blob
+from core.pipeline.request_context import current_request_context, with_request_scope
+from core.argumentation import ArgumentationPlanner, ArgumentationValidator
 from core.cognitive.response_composer import compose as compose_response
+from core.cognitive.question_type import detect_question_type as _detect_question_type
 from core.cognitive_query_router import CognitiveQueryRouter, QueryCategory
-from core.experience_object import SourceType
 from models.state import (
-    CognitiveResponse,
     EvaluatorOutput,
     EvidenceItem,
-    OutputQualityMetric,
     ProgressionVectorAdvanced,
-    QuestionAnalysis,
-    ReflectionOutput,
-    SleepMode,
     StructuredResponse,
 )
 
+# Argumentation planner/validator — organises existing reasoning output into a
+# verifiable argumentation trace.  Reuses data already produced by the
+# ReasoningEngine / CognitiveRouter.  No new reasoning is performed.
+_argumentation_planner = ArgumentationPlanner()
+_argumentation_validator = ArgumentationValidator()
+
 log = logging.getLogger("aeon")
+
+
+_VALUE_EVALUATION_FLAG = "AEON_VALUE_EVALUATION"
+
+
+def _value_evaluation_enabled() -> bool:
+    """AEON_VALUE_EVALUATION (default OFF), read at call time."""
+    return os.environ.get(_VALUE_EVALUATION_FLAG, "").strip().lower() in ("1", "true", "yes", "on")
 
 router = APIRouter()
 
@@ -71,6 +88,16 @@ def _publish_event(event_type: str, data: dict, source: str = "api") -> None:
             pass
 
 
+# Answers about AEON's own live state (neurons, connections, what it learned,
+# source evolution) change without the knowledge fingerprint moving, so a
+# cached copy would replay stale counts. They are never cached.
+_UNCACHEABLE_RESPONSE_MODES = frozenset({
+    "self_reflection",
+    "self_evolution",
+    "source_evolution",
+})
+
+
 class ResponseCache:
     def __init__(self, max_size: int = 50, sim_threshold: float = 0.92):
         self.max_size = max_size
@@ -78,7 +105,7 @@ class ResponseCache:
         self._entries: List[Dict] = []
         self._access_order: List[int] = []
 
-    def get(self, embedding: np.ndarray) -> Optional[Dict]:
+    def get(self, embedding: np.ndarray, fingerprint: Optional[str] = None) -> Optional[Dict]:
         emb_norm = np.linalg.norm(embedding)
         if emb_norm < 1e-8:
             return None
@@ -86,22 +113,32 @@ class ResponseCache:
         emb_hash = self._approximate_hash(embedding)
 
         for i, entry in enumerate(self._entries):
-            if entry.get("hash") == emb_hash:
-                sim = float(np.dot(embedding, entry["embedding"]) / (
-                    emb_norm * np.linalg.norm(entry["embedding"]) + 1e-8
-                ))
-                if sim > self.sim_threshold:
-                    if i in self._access_order:
-                        self._access_order.remove(i)
-                    self._access_order.append(i)
-                    return entry["result"]
+            if entry.get("hash") != emb_hash:
+                continue
+            # Knowledge fingerprint: a cached answer is only valid while the
+            # underlying knowledge state it was computed against is unchanged.
+            # Entries without a fingerprint (legacy) never match -> recompute.
+            if entry.get("fp") != fingerprint:
+                continue
+            sim = float(
+                np.dot(embedding, entry["embedding"]) / (emb_norm * np.linalg.norm(entry["embedding"]) + 1e-8)
+            )
+            if sim > self.sim_threshold:
+                if i in self._access_order:
+                    self._access_order.remove(i)
+                self._access_order.append(i)
+                return entry["result"]
         return None
 
-    def put(self, embedding: np.ndarray, result: dict) -> None:
+    def put(self, embedding: np.ndarray, result: dict,
+            fingerprint: Optional[str] = None) -> None:
+        if (result or {}).get("response_mode") in _UNCACHEABLE_RESPONSE_MODES:
+            return
         entry = {
             "embedding": embedding.copy(),
             "result": result,
             "hash": self._approximate_hash(embedding),
+            "fp": fingerprint,
         }
         self._entries.append(entry)
         self._access_order.append(len(self._entries) - 1)
@@ -157,18 +194,17 @@ def _build_computational_result(route) -> dict:
     prog_vector = progression.current if progression else None
     if prog_vector is None:
         prog_vector = ProgressionVectorAdvanced(
-            knowledge_growth=0.0, problem_solving=0.0, adaptation_rate=0.0,
-            efficiency=0.0, strategy_creation=0.0,
+            knowledge_growth=0.0,
+            problem_solving=0.0,
+            adaptation_rate=0.0,
+            efficiency=0.0,
+            strategy_creation=0.0,
         )
 
     state.total_answers += 1
     state.total_errors += 0.0
-    state.average_confidence = (
-        (state.average_confidence * (state.total_answers - 1) + 1.0) / state.total_answers
-    )
-    state.average_doubt = (
-        (state.average_doubt * (state.total_answers - 1) + 0.0) / state.total_answers
-    )
+    state.average_confidence = (state.average_confidence * (state.total_answers - 1) + 1.0) / state.total_answers
+    state.average_doubt = (state.average_doubt * (state.total_answers - 1) + 0.0) / state.total_answers
 
     route_dict = route.to_dict()
     return {
@@ -206,7 +242,12 @@ def _build_computational_result(route) -> dict:
         "fused_knowledge": None,
         "explanation": None,
         "confidence_breakdown": {
-            "overall": 1.0, "source": 1.0, "reason": "calcolo deterministico",
+            "overall": 1.0,
+            "source": 1.0,
+            "evidence": 1.0,
+            "coherence": 1.0,
+            "reasoning": 1.0,
+            "reason": "calcolo deterministico",
         },
         "cognitive_synthesis": None,
         "transparency": None,
@@ -225,52 +266,469 @@ def _build_computational_result(route) -> dict:
     }
 
 
+def _build_source_command_result(answer: str, confidence: float, doubt: float, processing_path: str) -> dict:
+    """Deterministic response for /sources and /reprocess commands."""
+    verdict = evaluator.get_verdict(confidence, doubt) if evaluator else "certain"
+    evaluator_output = EvaluatorOutput(
+        confidence=round(confidence, 4),
+        doubt=round(doubt, 4),
+        consistency=round(confidence, 4),
+        verdict=verdict,
+        confidence_label=("alta" if confidence > 0.45 else "media"),
+        doubt_explanation="",
+        improvement_suggestion="",
+    )
+    structured = StructuredResponse(
+        answer=answer,
+        evidence=[
+            EvidenceItem(
+                source_type="source_evolution",
+                content=answer,
+                confidence=round(confidence, 4),
+                reason="Comando source evolution eseguito sul Source Continuum.",
+                source_name="source_evolution",
+            )
+        ],
+        confidence_score=round(confidence, 4),
+        doubt_reasons=[],
+        knowledge_gaps=[],
+        processing_path=processing_path,
+    )
+    prog_vector = progression.current if progression else None
+    if prog_vector is None:
+        prog_vector = ProgressionVectorAdvanced(
+            knowledge_growth=0.0,
+            problem_solving=0.0,
+            adaptation_rate=0.0,
+            efficiency=0.0,
+            strategy_creation=0.0,
+        )
+    return {
+        "answer": answer,
+        "confidence": round(confidence, 4),
+        "doubt": round(doubt, 4),
+        "learning_event": False,
+        "verdict": verdict,
+        "num_activated": 0,
+        "structured": structured,
+        "evaluator": evaluator_output,
+        "autonomy": autonomy,
+        "progression": prog_vector,
+        "exploration_level": 0.0,
+        "question_type": "source_evolution",
+        "reasoning_conclusion": None,
+        "simulation_outcome": None,
+        "curiosity_questions": [],
+        "interaction_controller": None,
+        "language_analysis": None,
+        "cre_response_id": "",
+        "intent": "SOURCE_EVOLUTION",
+        "knowledge_status": "source_command",
+        "entities": [],
+        "related_concepts": [],
+        "reasoning_status": "NOT_REQUIRED",
+        "response_mode": "source_evolution",
+        "response_mode_explanation": processing_path,
+        "self_model_confidence": 0.0,
+        "knowledge_confidence": round(confidence, 4),
+        "external_sources": 0,
+        "reasoning_required": False,
+        "self_reflection": None,
+        "consensus": None,
+        "fused_knowledge": None,
+        "explanation": None,
+        "confidence_breakdown": {
+            "overall": round(confidence, 4),
+            "source": round(confidence, 4),
+            "reason": "source evolution command",
+        },
+        "cognitive_synthesis": None,
+        "transparency": None,
+        "domain_knowledge": None,
+        "knowledge_artifact": None,
+        "domain_validation": None,
+        "domain_evolution": None,
+        "knowledge_level": "source_evolution",
+        "resolved_concepts": [],
+        "unresolved_terms": [],
+        "registered_knowledge_gaps": [],
+        "cognitive_reasoning": None,
+        "composition": None,
+        "query_router": None,
+        "query_router_diagnostic": None,
+    }
+
+
+def _emit_knowledge_reuse(
+    q: str,
+    query_id: str,
+    confidence: float,
+    error: float,
+    doubt: float,
+    consistency: float,
+    router_result: dict,
+    kg_nodes: list,
+) -> None:
+    """Record real knowledge-reuse observations for every consolidated
+    Knowledge Graph concept resolved by the query, and the query outcome
+    baseline for concepts that were resolved but NOT yet available.
+
+    ``uses`` is derived from events whose stage is engaged; a plain retrieval
+    never counts. Before/after effectiveness values come from real answer
+    outcomes previously recorded on the same concept.
+
+    GAP #1 fix: labels are canonicalized to the Knowledge Graph node label so
+    the baseline, the usage event and the after-outcome share the SAME key
+    (previously the FASE-A baseline was stored under the lowercase resolved
+    label while usage looked up the canonical KG label → the baseline was
+    never found and confidence_before was always None). For already-known
+    knowledge the before-baseline is the previous REAL answer outcome for the
+    concept (longitudinal), and for its FIRST natural reuse the persisted
+    pre-use baseline snapshot derived from the concept's own stored KG state.
+    """
+    from core.behavioral_adaptation import (
+        _derive_reasoning_strategy,
+        declared_strategy_for_outcome,
+    )
+
+    store = getattr(_sm, "knowledge_reuse", None)
+    if store is None:
+        return
+    resolved = list(router_result.get("resolved_concepts") or [])
+    knowledge_status = str(router_result.get("knowledge_status", "unknown"))
+    reasoning_path = list(router_result.get("reasoning_path") or [])
+    path_text = " ".join(str(p) for p in reasoning_path).lower()
+    # The PRODUCER declares the strategy when the outcome signal is
+    # authoritative. reasoning_path is a trail of every module that touched the
+    # request, not the one that produced the answer: a domain answer composed
+    # from the Knowledge Graph can still carry a "reasoning_engine:" entry when
+    # the engine appended a low-value inference to the trace. Empty when not
+    # authoritative, so the conservative attribution is unchanged.
+    attributed_strategy = declared_strategy_for_outcome(knowledge_status)
+    answer = str(router_result.get("answer", ""))
+    fallback = any(
+        f in answer.lower()
+        for f in (
+            "don't have information",
+            "non ho informazioni",
+            "upload files or scan web",
+            "carica file o esegui una scansione web",
+        )
+    )
+
+    # canonical label map: resolved_concepts arrive lowercase (intent.domain);
+    # the Knowledge Graph node label is the canonical key every store uses.
+    canonical_by_lower: Dict[str, str] = {}
+    for node in kg_nodes or []:
+        lbl = str(node.get("label", "") or "").strip()
+        if lbl:
+            canonical_by_lower.setdefault(lbl.lower(), lbl)
+
+    # FASE-A baseline: ONLY for concepts resolved but genuinely NOT available
+    # (fallback answer). Already-known knowledge has no "without-knowledge"
+    # state, so no fabricated baseline is recorded for it.
+    if fallback:
+        for label in resolved[:6]:
+            store.record_outcome(
+                canonical_by_lower.get(label.lower(), label),
+                error=error,
+                doubt=doubt,
+                confidence=confidence,
+                reasoning_quality=consistency,
+                knowledge_available=False,
+                query=q,
+                query_id=query_id,
+            )
+
+    engaged = False
+    primary_label = None
+    if resolved:
+        primary_label = canonical_by_lower.get(resolved[0].lower(), resolved[0])
+    for node in (kg_nodes or [])[:8]:
+        label = str(node.get("label", "") or "").strip()
+        if not label:
+            continue
+        concept_id = str(node.get("concept_id", "") or "")
+        source_id = str((node.get("sources") or [""])[0] or "")
+        # adapted retrieval signal (real evidence) when available; otherwise
+        # the raw KG confidence — never a fabricated value
+        retrieval_score = float(node.get("effective_retrieval_score") or node.get("confidence") or 0.0)
+        confidence_after = confidence
+        # M1: when a reasoning strategy genuinely produced semantic output for
+        # this ask, its own real produced confidence (breakdown["reasoning"]) is
+        # the honest after-value for the PRIMARY concept it reasoned about. The
+        # router aggregate would otherwise flatten every outcome to the same
+        # decayed confidence and no real engaged success could ever be measured.
+        reasoning_conf = float((router_result.get("confidence_breakdown") or {}).get("reasoning") or 0.0)
+        if reasoning_conf > 0.0 and label == primary_label:
+            strategy = attributed_strategy or _derive_reasoning_strategy(router_result)
+            if strategy in ("REASONING_ENGINE", "MEMORY_DEDUCTION"):
+                confidence_after = reasoning_conf
+
+        # before-baseline: the FASE-A "without knowledge" outcome when one
+        # exists, otherwise the previous REAL outcome for this concept
+        # (longitudinal loop for already-known knowledge). When neither exists
+        # (FIRST natural reuse of an already-known concept) the persisted
+        # pre-use baseline snapshot is used — a REAL before-state derived from
+        # the concept's own stored KG data, never fabricated.
+        before = store.last_outcome_without_knowledge(label) or store.last_outcome(label)
+        if before is None:
+            before = store.baseline(label)
+        if before is None and retrieval_score > 0:
+            before = store.record_baseline(
+                label,
+                confidence=retrieval_score,
+                retrieval_score=retrieval_score,
+                  strategy=attributed_strategy or _derive_reasoning_strategy(router_result),
+                  context={
+                      "knowledge_status": knowledge_status,
+                      "reasoning_path": reasoning_path[:6],
+                      "attributed_strategy": attributed_strategy,
+                  },
+                knowledge_ids=[concept_id] if concept_id else None,
+                source_id=source_id,
+                query=q,
+                query_id=query_id,
+            )
+        confidence_before = before.get("confidence") if before else None
+        error_before = before.get("error") if before else None
+        doubt_before = before.get("doubt") if before else None
+        rq_before = before.get("reasoning_quality") if before else None
+
+        stage = "retrieved"
+        # PRIMARY-ONLY CREDITING: the ask-level produced outcome (the reasoning
+        # strategy that actually built the answer) is a property of the concept
+        # the strategy reasoned ABOUT — the primary matched concept. A
+        # non-primary matched node (e.g. a predicate/object value such as
+        # "basato su Linux" pulled in as a deduction premise) is a plain
+        # retrieval observation and must NOT be credited with the produced
+        # strategy. Without this guard the produced strategy is applied to every
+        # matched node (attribution waterfall) and leaks into the 'general'
+        # aggregate, where a single real deduction can cross the reorder gate
+        # under contexts that never actually reasoned about them.
+        is_primary = primary_label is not None and label == primary_label
+        if is_primary:
+            if (
+                knowledge_status in ("known", "confirmed", "knowledge", "partial", "sufficient", "validated", "hypothesis")
+                and confidence > 0.4
+            ):
+                stage = "activated"
+            if path_text and label.lower() in path_text:
+                stage = "used_in_reasoning"
+            if (
+                knowledge_status
+                in (
+                    "known",
+                    "confirmed",
+                    "knowledge",
+                    "domain_knowledge",
+                    "knowledge_composition",
+                    "validated",
+                    "hypothesis",
+                )
+                and not fallback
+            ):
+                stage = "used_in_response"
+        if stage in ("activated", "used_in_reasoning", "used_in_response"):
+            engaged = True
+
+        store.record_usage(
+            concept_label=label,
+            concept_id=concept_id,
+            source_id=source_id,
+            query=q,
+            query_id=query_id,
+            reason="answer",
+            retrieval_score=retrieval_score,
+            stage=stage,
+            confidence_before=confidence_before,
+            confidence_after=confidence_after,
+            error_before=error_before,
+            error_after=error,
+            doubt_before=doubt_before,
+            doubt_after=doubt,
+            reasoning_quality_before=rq_before,
+            reasoning_quality_after=consistency,
+              context={
+                  "knowledge_status": knowledge_status,
+                  "reasoning_path": reasoning_path[:6],
+                  "attributed_strategy": attributed_strategy,
+                  "confidence_breakdown": router_result.get("confidence_breakdown"),
+                  "entities": list(router_result.get("entities") or [])[:6],
+              },
+        )
+
+    if engaged and resolved:
+        # after-outcome recorded under the CANONICAL label so the next reuse
+        # of the same concept finds it as its before-baseline.
+        store.record_outcome(
+            canonical_by_lower.get(resolved[0].lower(), resolved[0]),
+            error=error,
+            doubt=doubt,
+            confidence=confidence,
+            reasoning_quality=consistency,
+            knowledge_available=True,
+            query=q,
+            query_id=query_id,
+        )
+
+
+def _maybe_question_driven_reprocess(q: str, confidence: float, knowledge_status: str) -> Optional[dict]:
+    """Question-driven reprocessing (spec: question → knowledge gap → source revisit).
+
+    When the router produced a weak answer (low confidence or knowledge gap),
+    scan the Source Continuum for sources whose units may answer the question,
+    mark them REPROCESS_REQUIRED and run a bounded reprocessing pass over the
+    highest-EIG segments. Never raises; no-op when the continuum is not wired
+    or the answer is already confident.
+    """
+    try:
+        if confidence is None or float(confidence) >= 0.45:
+            return None
+        if knowledge_status not in ("unknown", "knowledge_gap", "insufficient"):
+            return None
+        sc = getattr(_sm, "source_continuum", None)
+        if sc is None:
+            return None
+        sources = sc.list_sources()
+        if not sources:
+            return None
+        topics = [t.strip() for t in re.split(r"[\s\?,\.;:!]+", q) if len(t.strip()) >= 4][:6]
+        if not topics:
+            topics = [q.strip()[:60]]
+        plan = sc.evaluate_triggers(
+            demand_topics=topics,
+            demand=float(np.clip(1.0 - float(confidence), 0.3, 1.0)),
+            budget_units=4,
+        )
+        executed = []
+        for target in plan.get("plan", [])[:2]:
+            out = sc.reprocess(
+                target["source_id"],
+                unit_index=target.get("unit_index"),
+                max_units=2,
+                reason="question_driven",
+                trigger="demand",
+            )
+            executed.append(
+                {
+                    "source_id": target["source_id"],
+                    "segment_id": target.get("segment_id"),
+                    "eig": round(float(target.get("eig", 0.0)), 4),
+                    "reprocessed": out.get("units_processed", 0),
+                    "validated": out.get("validated", 0),
+                    "knowledge_delta": out.get("knowledge_delta", 0),
+                }
+            )
+        if executed:
+            try:
+                _sm.persist()
+            except Exception:
+                log.debug("question-driven reprocess: persist skipped", exc_info=True)
+        return {"topics": topics, "triggers_fired": len(plan.get("plan", [])), "executed": executed}
+    except Exception:
+        log.debug("question-driven reprocess failed: %s", exc_info=True)
+        return None
+
+
+def _handle_source_command(q: str) -> Optional[dict]:
+    """Handle the /sources and /reprocess slash commands (spec §23).
+
+    Everything is read/executed on the real Source Continuum — no fake data.
+    """
+    q = (q or "").strip()
+    sc = getattr(_sm, "source_continuum", None)
+    if sc is None:
+        return None
+    lower = q.lower()
+    if lower.startswith("/reprocess"):
+        tokens = q.split()
+        if len(tokens) < 2:
+            return _build_source_command_result(
+                "Uso: /reprocess <source_id> [seg_N]\nEsempio: /reprocess src_abc seg_3",
+                0.5,
+                0.5,
+                "source_evolution.reprocess",
+            )
+        source_id = tokens[1][:200]
+        rec = sc.get_source(source_id)
+        if rec is None:
+            return _build_source_command_result(
+                "Fonte non trovata: %s. Usa /sources per elencare le fonti." % source_id,
+                0.2,
+                0.8,
+                "source_evolution.reprocess",
+            )
+        unit_index = None
+        if len(tokens) >= 3:
+            m = re.fullmatch(r"seg_(\d{1,5})", tokens[2])
+            if m is None:
+                return _build_source_command_result(
+                    "Segmento non valido: %s. Uso: /reprocess <source_id> seg_N (N tra 0 e %d)."
+                    % (tokens[2][:64], max(0, len(rec.units) - 1)),
+                    0.3,
+                    0.7,
+                    "source_evolution.reprocess",
+                )
+            unit_index = int(m.group(1))
+            if unit_index >= len(rec.units):
+                return _build_source_command_result(
+                    "Segmento %d fuori range per %s (0..%d)."
+                    % (unit_index, source_id, max(0, len(rec.units) - 1)),
+                    0.3,
+                    0.7,
+                    "source_evolution.reprocess",
+                )
+        out = sc.reprocess(source_id, unit_index=unit_index, reason="manual_command", trigger="manual")
+        _sm.persist()
+        lines = [
+            "Riprocessamento di %s (%s):" % (source_id, rec.origin),
+            " - esito: %s" % out.get("reason", "ok"),
+            " - segmenti: %s" % out.get("result", {}).get("units_processed", 0),
+            " - knowledge delta: %s" % out.get("result", {}).get("knowledge_delta", 0),
+            " - lifecycle: %s" % out.get("lifecycle", rec.lifecycle),
+        ]
+        return _build_source_command_result("\n".join(lines), 0.9, 0.1, "source_evolution.reprocess")
+    if lower.startswith("/sources"):
+        report = sc.coverage_report()
+        m = sc.metrics()
+        sources = sc.list_sources()
+        if not sources:
+            return _build_source_command_result(
+                "Nessuna fonte acquisita. Registra una fonte con l'endpoint source-continuum/register.",
+                0.7,
+                0.3,
+                "source_evolution.sources",
+            )
+        lines = [
+            "STATE DELLE FONTI (%d fonti, %d segmenti totali):" % (m["sources_count"], report.total_segments),
+            " - copertura media: %.0f%% | knowledge coverage: %.0f%%"
+            % (report.coverage_ratio * 100, report.knowledge_coverage * 100),
+            " - knowledge yield: %.0f /100 | recovery rate: %.0f%%"
+            % (report.knowledge_yield, report.recovery_rate * 100),
+            " - backlog non elaborato: %d | reprocessing: %.0f%%"
+            % (report.unprocessed_backlog, report.reprocessing_rate * 100),
+        ]
+        for s in sources[:10]:
+            lines.append(
+                "  • %s [%s] %d/%d segmenti — %s"
+                % (s["source_id"], s["origin"], s["processed_units"], s["total_units"], s["lifecycle"])
+            )
+        return _build_source_command_result("\n".join(lines), 0.9, 0.1, "source_evolution.sources")
+    return None
+
+
 def _is_binary(content: str) -> bool:
-    return bool(content and sum(1 for c in content if ord(c) > 127 or c == '\x00') > len(content) * 0.3)
-
-
-def _detect_question_type(question: str) -> str:
-    q = question.lower().strip()
-    scores: Dict[str, float] = {}
-    for qtype, patterns in _QUESTION_TYPES.items():
-        score = sum(2.0 if p in q else 0.0 for p in patterns)
-        if score > 0:
-            scores[qtype] = score
-    if not scores:
-        return "knowledge"
-    return max(scores, key=scores.get)
-
-
-_QUESTION_TYPES = {
-    "knowledge": ["what is", "what are", "who is", "where is", "when did", "explain",
-                   "define", "describe", "tell me about", "what does", "meaning of",
-                   "definition", "capitale", "significa", "cos'è", "che cos'è"],
-    "reasoning": ["why", "how does", "how can", "if", "then", "therefore",
-                  "explain why", "what if", "logical", "reason", "prove",
-                  "perché", "quindi", "se", "allora", "dimostra"],
-    "language": ["translate", "meaning", "word", "language", "say in", "grammar",
-                 "sentence", "traduci", "lingua", "parola", "francese", "italiano",
-                 "inglese", "haiku", "poem", "poesia", "etimologia"],
-    "creativity": ["create", "imagine", "invent", "write a story", "design",
-                   "what if", "futuristic", "dream", "inventa", "immagina",
-                   "racconto", "crea", "colore", "futuristica"],
-    "identity": ["who are you", "your name", "describe yourself", "your purpose",
-                 "what are you", "your identity", "chi sei", "esistenza",
-                 "valori", "ti definisci", "yourself", "your values"],
-    "autonomy": ["what should i", "plan", "goal", "next step", "improve",
-                 "what to do", "suggerisci", "piano", "obiettivo", "migliorare"],
-    "stability": ["consistent", "change your mind", "same as before", "yesterday",
-                  "coerente", "cambiare idea", "cambiato", "stesso"],
-}
+    return bool(content and sum(1 for c in content if ord(c) > 127 or c == "\x00") > len(content) * 0.3)
 
 
 class ConversationTurn(BaseModel):
     role: str
-    content: str
+    content: str = Field(..., max_length=8192)
 
 
 class AskRequest(BaseModel):
-    question: str
+    question: str = Field(..., max_length=8192)
     neural_lm: bool = True
     conversation_context: Optional[List[ConversationTurn]] = None
 
@@ -288,6 +746,10 @@ class StructuredAnswerOut(BaseModel):
     evidence: List[EvidenceItemOut]
     confidence_score: float
     doubt_reasons: List[str]
+    # Same reasons as ``doubt_reasons``, each with a machine-usable ``kind``
+    # (``core.synthesis_orchestrator.DOUBT_REASON_KINDS``). Additive: existing
+    # consumers keep reading the string list unchanged.
+    doubt_reasons_detailed: List[Dict[str, str]] = []
     knowledge_gaps: List[str]
     processing_path: str
 
@@ -392,6 +854,9 @@ class AskResponse(BaseModel):
     intent: str = "GENERAL"
     complexity: float = 0.0
     knowledge_status: str = "unknown"
+    # Machine-usable abstention taxonomy (see StructuredAnswerOut): the same
+    # reasons as ``structured_answer.doubt_reasons`` with a ``kind``.
+    doubt_reasons_detailed: List[Dict[str, str]] = []
     entities: List[str] = []
     related_concepts: List[str] = []
     resolved_concepts: List[str] = []
@@ -419,35 +884,97 @@ class AskResponse(BaseModel):
     domain_evolution: Optional[Dict[str, Any]] = None
     knowledge_level: str = ""
     query_router: Optional[Dict[str, Any]] = None
+    provenance: Optional[Dict[str, Any]] = None
+    cache_hit: bool = False
+    cache_created_at: Optional[float] = None
+    argumentation: Optional[Dict[str, Any]] = None
+    argumentation_validation: Optional[Dict[str, Any]] = None
+    # R12 — Answer Intelligence Engine (deterministico, zero-LLM). Popolato
+    # SOLO se AEON_ANSWER_INTELLIGENCE=1: blocco di osservabilita, non
+    # sostituisce il percorso certificato (backward-compatible, default None).
+    answer_intelligence: Optional[Dict[str, Any]] = None
+    # Per-richiesta: quali operazioni sono state eseguite davvero, quante sono
+    # state riusate dalla cache di richiesta, quanto è durato ognuna e quali
+    # componenti sono fallite. Solo contatori, nessun contenuto utente.
+    # Additivo e opzionale: i consumatori esistenti non cambiano.
+    request_metrics: Optional[Dict[str, Any]] = None
+    # Degrado esplicito: quali fasi probatorie non hanno dato il loro output e
+    # il tetto di confidenza che ne deriva (1.0 = nessun degrado).
+    degraded: bool = False
+    degraded_phases: Optional[List[str]] = None
+    degradation_cap: Optional[float] = None
+    degradation_reason: Optional[str] = None
 
 
 # Serialized ask execution would make every /ask wait behind the slowest
 # concurrent ask (the only inference path). 2 workers give meaningful
 # throughput headroom while keeping engine-state contention low (the runtime
-# tick already mutates the engine concurrently with asks). _ask_sync mutates
-# shared engine state (memory, engine, curiosity, KG), so executions are
-# serialized through a reentrant lock even though the pool has 2 workers.
+# tick already mutates the engine concurrently with asks).
 _ask_executor = concurrent.futures.ThreadPoolExecutor(max_workers=2)
-_ask_lock = threading.RLock()
 
 
 def _store_web_knowledge(content: str, embedding: np.ndarray, confidence: float, source: str):
     if _is_binary(content):
         return
     from core.web_ingestion import store_web_knowledge
+
     store_web_knowledge(content, embedding, confidence, source)
 
 
-scanner = _sm.scanner
-scanner.set_store_callback(_store_web_knowledge)
+def _reasoning_conclusion_text(reasoning_output: Any) -> str:
+    if reasoning_output is None:
+        return ""
+    conclusion = getattr(reasoning_output, "conclusion", None)
+    if isinstance(conclusion, str) and len(conclusion.strip()) > 10:
+        return conclusion.strip()
+    if isinstance(reasoning_output, str) and len(reasoning_output.strip()) > 10:
+        return reasoning_output.strip()
+    return ""
+
+
+def _publish_request_metrics(result: dict) -> dict:
+    """Attach this request's counters to whatever path produced the answer.
+
+    Every return path reports, including the cheap ones (cache hit, slash
+    command, computation): a request that did nothing must say "nothing",
+    not stay silent.
+    """
+    ctx = current_request_context()
+    if ctx is None:
+        return result
+    result["request_metrics"] = ctx.metrics()
+    if isinstance(result.get("pipeline_trace"), dict):
+        result["pipeline_trace"] = dict(result["pipeline_trace"])
+        result["pipeline_trace"]["request_metrics"] = result["request_metrics"]
+    return result
 
 
 def bg_persist():
     _sm.persist()
 
 
-def _persist():
-    _sm.persist()
+def _note_optional_failure(component: str, exc: BaseException,
+                           *, phase: str = "composizione",
+                           degraded: bool = False) -> None:
+    """Report an enrichment that failed without costing the user the answer.
+
+    These steps decorate the response (curiosity gaps, observatory metrics,
+    language analysis). The answer does not depend on them, so the claim is
+    not reduced — but the failure is no longer invisible: it lands in the
+    request ledger with its component name and exception type.
+    """
+    ctx = current_request_context()
+    if ctx is not None:
+        ctx.record_degradation(
+            phase=phase,
+            component=component,
+            exception_type=type(exc).__name__,
+            failure_policy="warn_only" if not degraded else "fail_open_advisory",
+            fallback_used=True,
+            recovered=True,
+            degraded=degraded,
+        )
+    log.debug("optional step failed: %s", component, exc_info=exc)
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -486,6 +1013,9 @@ async def ask(request: AskRequest, background_tasks: BackgroundTasks):
             ],
             confidence_score=round(float(struct.confidence_score), 4),
             doubt_reasons=struct.doubt_reasons,
+            doubt_reasons_detailed=list(
+                getattr(struct, "doubt_reasons_detailed", []) or []
+            ),
             knowledge_gaps=struct.knowledge_gaps,
             processing_path=struct.processing_path,
         ),
@@ -525,6 +1055,7 @@ async def ask(request: AskRequest, background_tasks: BackgroundTasks):
         intent=result.get("intent", "GENERAL"),
         complexity=result.get("complexity", 0.0),
         knowledge_status=result.get("knowledge_status", "unknown"),
+        doubt_reasons_detailed=result.get("doubt_reasons_detailed", []),
         entities=result.get("entities", []),
         related_concepts=result.get("related_concepts", []),
         resolved_concepts=result.get("resolved_concepts", []),
@@ -552,28 +1083,137 @@ async def ask(request: AskRequest, background_tasks: BackgroundTasks):
         knowledge_level=result.get("knowledge_level", ""),
         composition=result.get("composition"),
         query_router=result.get("query_router"),
+        provenance=result.get("provenance"),
+        cache_hit=bool(result.get("cache_hit", False)),
+        cache_created_at=result.get("cache_created_at"),
+        argumentation=result.get("argumentation"),
+        argumentation_validation=result.get("argumentation_validation"),
+        answer_intelligence=result.get("answer_intelligence"),
+        request_metrics=result.get("request_metrics"),
+        degraded=bool(result.get("degraded", False)),
+        degraded_phases=result.get("degraded_phases"),
+        degradation_cap=result.get("degradation_cap"),
+        degradation_reason=result.get("degradation_reason"),
         timestamp=time.time(),
     )
 
 
-def _with_ask_lock(func):
-    @functools.wraps(func)
-    def _ask_locked(q: str, ctx_raw, use_neural_lm: bool) -> dict:
-        with _ask_lock:
-            return func(q, ctx_raw, use_neural_lm)
-    return _ask_locked
+def _knowledge_fingerprint() -> str:
+    """Live snapshot of the knowledge state a response is computed against.
+
+    The response cache must never replay an answer computed on an OLDER
+    knowledge state (e.g. a pre-acquisition "Segnale semantico" diagnostic
+    served again after the KG gained the domain). KG nodes/edges + real
+    candidates + knowledge gaps evolution invalidate the entry.
+    """
+    try:
+        kg = _sm.knowledge_graph
+        candidates = _sm.candidate_store
+        n_candidates = 0
+        if candidates is not None:
+            n_candidates = len(getattr(candidates, "_candidates", {}) or {})
+        n_gaps = 0
+        gaps = _sm.gap_store
+        if gaps is not None:
+            n_gaps = len(getattr(gaps, "_gaps", {}) or {})
+        return f"{len(kg.nodes)}:{len(kg.edges)}:{n_candidates}:{n_gaps}"
+    except Exception:
+        return "?"
 
 
-@_with_ask_lock
+_ask_service = AskApplicationService()
+
+
+def _ask_deps() -> Dict[str, Any]:
+    """Explicit dependency injection for the pipeline service.
+
+    The service never imports the API layer: the adapter hands over the shared
+    singletons and the handlers' helper callables by name.
+    """
+    return {
+        "autonomy": autonomy,
+        "budget": budget,
+        "cognitive_cycle": cognitive_cycle,
+        "cognitive_router": cognitive_router,
+        "cre": cre,
+        "curiosity_engine": curiosity_engine,
+        "engine": engine,
+        "evaluator": evaluator,
+        "exploration": exploration,
+        "goal_manager": goal_manager,
+        "identity": identity,
+        "identity_evolution": identity_evolution,
+        "interaction_controller": interaction_controller,
+        "interaction_orchestrator": interaction_orchestrator,
+        "knowledge_graph": knowledge_graph,
+        "language_cognition": language_cognition,
+        "learning": learning,
+        "memory": memory,
+        "meta": meta,
+        "meta_cognition": meta_cognition,
+        "motivation": motivation,
+        "observatory": observatory,
+        "ontology": ontology,
+        "orchestrator": orchestrator,
+        "progression": progression,
+        "reasoning": reasoning,
+        "self_model": self_model,
+        "simulation": simulation,
+        "state": state,
+        "value_system": value_system,
+        "world_model": world_model,
+        # Helper callables owned by this module.
+        "emit_knowledge_reuse": _emit_knowledge_reuse,
+        "maybe_reprocess": _maybe_question_driven_reprocess,
+        "note_failure": _note_optional_failure,
+        "publish_event": _publish_event,
+        "publish_request_metrics": _publish_request_metrics,
+        "value_evaluation_enabled": _value_evaluation_enabled,
+        "argumentation_planner": _argumentation_planner,
+        "argumentation_validator": _argumentation_validator,
+        "compose": compose_response,
+        "detect_question_type": _detect_question_type,
+        "lossless_blob": _lossless_output_blob,
+        "query_router": _query_router,
+        "reasoning_conclusion_text": _reasoning_conclusion_text,
+        "response_cache": _response_cache,
+        "sm": _sm,
+    }
+
+
+@with_request_scope
 def _ask_sync(q: str, ctx_raw, use_neural_lm: bool) -> dict:
     start_time = time.time()
     state.total_questions += 1
+    if hasattr(state, "last_user_input"):
+        state.last_user_input = q
 
     embedding = engine.embed_text(q)
 
-    cached = _response_cache.get(embedding)
+    fp = _knowledge_fingerprint()
+    cached = _response_cache.get(embedding, fp)
     if cached is not None:
-        return cached
+        # This request performs no cognitive work: it serves a stored answer.
+        # The payload must say so with *this* request's identity, not the
+        # identity of the request that paid for the computation (which used to
+        # be copied verbatim, request_id included).
+        result = dict(cached)
+        result["cache_hit"] = True
+        result["cache_created_at"] = result.get("_cache_created_at")
+        _hit_ctx = current_request_context()
+        if _hit_ctx is not None:
+            _hit_ctx.count("response_cache_hit")
+            result["cached_request_metrics"] = result.get("request_metrics")
+        return _publish_request_metrics(result)
+
+    # ── Source evolution slash commands (/sources, /reprocess) ──
+    # Deterministic, reads/executes on the real Source Continuum. Runs
+    # before the query router so the full cognitive pipeline is untouched.
+    source_cmd = _handle_source_command(q)
+    if source_cmd is not None:
+        state.total_answers += 1
+        _response_cache.put(embedding, source_cmd, fp)
+        return _publish_request_metrics(source_cmd)
 
     # ── Cognitive Query Router: classificazione preliminare ──
     # Le Computational Query (calcoli, conversioni) vengono eseguite
@@ -582,621 +1222,25 @@ def _ask_sync(q: str, ctx_raw, use_neural_lm: bool) -> dict:
     route = _query_router.route(q)
     if route.category == QueryCategory.COMPUTATIONAL:
         result = _build_computational_result(route)
-        _response_cache.put(embedding, result)
-        return result
+        _response_cache.put(embedding, result, fp)
+        return _publish_request_metrics(result)
     log.info(
         "Cognitive Query Router: %s (%s)",
-        route.category.value, route.matched_pattern,
+        route.category.value,
+        route.matched_pattern,
     )
 
-    # ── Interaction Orchestrator: create ExperienceObject ──
-    exp = None
-    transparency_report = None
-    orchestrator_result = None
-    if interaction_orchestrator:
-        try:
-            exp = interaction_orchestrator.create_experience(
-                raw_input=q,
-                source_type=SourceType.USER_MESSAGE,
-                context={"conversation_context": str(ctx_raw[:6] if ctx_raw else [])},
-            )
-            orchestrator_result, transparency_report = interaction_orchestrator.process(
-                exp=exp,
-                engine=engine, memory=memory, ontology=ontology,
-                reasoning=reasoning, simulation=simulation,
-                meta_cognition=meta_cognition,
-                curiosity_engine=curiosity_engine,
-                goal_manager=goal_manager, motivation=motivation,
-                self_model=self_model, world_model=world_model,
-                exploration=exploration, autonomy=autonomy,
-                identity=identity, progression=progression,
-                evaluator=evaluator, budget=budget,
-                user_model=_sm.user_model,
-            )
-        except Exception as e:
-            log.warning(f"InteractionOrchestrator failed: {e}")
-
-    memory_items = memory.retrieve(embedding, top_k=5)
-    _publish_event("cognitive.thought", {
-        "question": q[:120], "memory_items": len(memory_items),
-        "neurons": len(engine.neurons),
-    })
-    max_sim = max(
-        (float(np.dot(embedding, m.embedding) / (
-            np.linalg.norm(embedding) * np.linalg.norm(m.embedding) + 1e-8
-        )) for m in memory_items),
-        default=0.0,
+    # ── Pipeline: single owner is core.application.AskApplicationService ──
+    # Everything below the entry checks — interaction, retrieval, cognitive
+    # router, observability, support modules, response assembly, finalization —
+    # is sequenced by the service. This handler stays an adapter: cache,
+    # slash commands, computational short-circuit, HTTP mapping.
+    return _ask_service.run(
+        q=q,
+        ctx_raw=ctx_raw,
+        embedding=embedding,
+        route=route,
+        fingerprint=fp,
+        start_time=start_time,
+        deps=_ask_deps(),
     )
-    novelty = float(np.clip(1.0 - max_sim, 0.1, 0.95))
-    analysis = QuestionAnalysis.from_text(q, embedding, novelty=novelty)
-
-    ctx: Optional[List[Dict[str, Any]]] = None
-    if ctx_raw:
-        ctx = [{'role': t.role, 'content': t.content} for t in ctx_raw[-6:]]
-
-    engine.process_question(embedding)
-    question_type = _detect_question_type(q)
-    engine.update_neuron_specializations(question_type, embedding)
-
-    language_analysis = None
-    curiosity_questions = []
-    try:
-        if orchestrator_result and orchestrator_result.get("curiosity_questions"):
-            curiosity_questions = [str(q)[:120] for q in orchestrator_result["curiosity_questions"]]
-        if not curiosity_questions and exp is not None and getattr(exp, "knowledge_gaps", None):
-            curiosity_questions = [str(g)[:120] for g in exp.knowledge_gaps[:2]]
-        if not curiosity_questions and curiosity_engine:
-            curiosity_engine.identify_knowledge_gaps(embedding, q)
-            curiosity_questions = curiosity_engine.generate_internal_questions(embedding, q, max_questions=2)
-    except Exception:
-        pass
-
-    # ── Cognitive Router: unified pipeline ──
-    srv_rejected_all = False
-    srv_gap_info = None
-    router_result = {}
-    try:
-        router_result = cognitive_router.process(
-            query=q,
-            embedding=embedding,
-            question_type=question_type,
-            memory_items=memory_items,
-            conversation_context=str(ctx) if ctx else None,
-        )
-        srv_report = router_result.get("semantic_relevance_validation")
-        srv_gap_info = router_result.get("knowledge_gap")
-        if srv_report and srv_report.get("accepted_count", 0) == 0 and srv_report.get("rejected_count", 0) > 0:
-            srv_rejected_all = True
-        answer = router_result["answer"]
-        confidence = router_result.get("confidence",
-                    router_result["confidence_breakdown"].get("overall",
-                    router_result["confidence_breakdown"].get("source", 0.5)))
-        doubt = router_result.get("doubt", 1.0 - confidence)
-        knowledge_status = router_result["knowledge_status"]
-        source_trace = router_result["source_trace"]
-        reasoning_path = router_result["reasoning_path"]
-        related_concepts = router_result["related_concepts"]
-        uncertainties = router_result["uncertainties"]
-        pipeline_trace = router_result["pipeline_trace"]
-        response_id = router_result["response_id"]
-        intent = router_result.get("intent", "GENERAL")
-        entities = router_result.get("entities", [])
-        reasoning_status = router_result.get("reasoning_status", "NOT_REQUIRED")
-        num_activated = len(getattr(engine, '_last_activated_ids', []))
-    except Exception as e:
-        log.warning(f"CognitiveRouter failed, falling back: {e}")
-        answer = "I'm unable to process this question at the moment."
-        confidence = 0.1
-        doubt = 0.9
-        knowledge_status = "unknown"
-        source_trace = []
-        reasoning_path = []
-        related_concepts = []
-        uncertainties = []
-        pipeline_trace = None
-        response_id = ""
-        intent = "GENERAL"
-        entities = []
-        reasoning_status = "NOT_REQUIRED"
-        num_activated = 0
-
-    # ── Self-referential responses must surface memory-based curiosity only ──
-    if router_result.get("response_mode") in (
-        "self_reflection", "self_evolution", "self_knowledge",
-        "domain_knowledge", "knowledge_composition",
-    ):
-        curiosity_questions = [
-            str(q)[:120] for q in router_result.get("curiosity_questions", [])
-        ]
-
-    # ── SRV: all documents rejected → structured KnowledgeGap response ──
-    if srv_rejected_all and srv_gap_info:
-        expected_domain = srv_gap_info.get("expected_domain", "unknown")
-        retrieved_domains = srv_gap_info.get("retrieved_domains", ["unknown"])
-        gap_reason = srv_gap_info.get("reason", "Documenti non pertinenti alla domanda.")
-        answer = (
-            f"{gap_reason}\n\n"
-            f"Per evitare allucinazioni il ragionamento è stato interrotto.\n"
-            f"Si consiglia di ripetere il retrieval vincolando il dominio a '{expected_domain}'."
-        )
-        confidence = 0.05
-        doubt = 0.95
-        knowledge_status = "knowledge_gap"
-        uncertainties = [gap_reason]
-
-    # ── Knowledge Explanation: stato cognitivo esplicito ──
-    # Rileva se la conoscenza su questa domanda è assente, preliminare,
-    # consolidata o in conflitto (candidati, fatti KG, memoria) e sostituisce
-    # i messaggi ambigui del tipo "Non possiedo ancora conoscenza consolidata"
-    # con una spiegazione del perché AEON non risponde e di come consolidare.
-    # Attivo SOLO per le Knowledge Query (conoscenza del mondo), come da
-    # policy del Cognitive Query Router.
-    if route.category == QueryCategory.KNOWLEDGE:
-        try:
-            from core.knowledge_explanation import (
-                detect_knowledge_state,
-                build_refusal_answer,
-            )
-            acquisition = getattr(_sm, "acquisition", None)
-            status_concepts = (
-                router_result.get("resolved_concepts")
-                or router_result.get("related_concepts")
-                or entities
-            )
-            knowledge_state = detect_knowledge_state(
-                router_result=router_result,
-                acquisition=acquisition,
-                kg=knowledge_graph,
-                memory_items=memory_items,
-                concepts=[str(c) for c in status_concepts] if status_concepts else None,
-                policy=getattr(_sm, "mcrl", None).thresholds()
-                if getattr(_sm, "mcrl", None) else None,
-                document_provenance=getattr(_sm, "document_provenance", None),
-            )
-            router_result["knowledge_status_info"] = knowledge_state.to_dict()
-            if router_result.get("response_mode") == "no_knowledge":
-                topic = (knowledge_state.concepts or entities or ["questo argomento"])[0]
-                answer = build_refusal_answer(knowledge_state, topic=str(topic))
-                router_result["answer"] = answer
-                if knowledge_state.block_reason_text:
-                    uncertainties = [knowledge_state.block_reason_text]
-        except Exception:
-            log.warning("Knowledge explanation build failed", exc_info=True)
-
-    # ── Record SRV metrics to Observatory ──
-    try:
-        if srv_report:
-            domain_matched = True
-            if srv_gap_info:
-                retrieved = srv_gap_info.get("retrieved_domains", [])
-                expected = srv_gap_info.get("expected_domain", "")
-                domain_matched = expected in retrieved if retrieved and expected else True
-            accepted = srv_report.get("accepted_count", 0)
-            rejected = srv_report.get("rejected_count", 0)
-            avg_score = srv_report.get("average_score", 0.0)
-            event_type = ("validated" if accepted > 0
-                          else ("rejected" if rejected > 0 else "validation"))
-            observatory.record_event(
-                component="semantic_relevance",
-                event_type=event_type,
-                impact_score=avg_score,
-                metadata={
-                    "score": avg_score,
-                    "accepted_count": accepted,
-                    "rejected_count": rejected,
-                    "domain_matched": bool(domain_matched),
-                    "was_retry": False,
-                },
-            )
-    except Exception:
-        pass
-
-    # ── Cognitive cycle: observe every user input (prediction -> error ->
-    #    memory -> belief -> revision) so the main flow feeds the loop ──
-    try:
-        if cognitive_cycle is not None:
-            cycle_context = str(ctx) if ctx else ""
-            cognitive_cycle.step(
-                text=q, source="user", confidence=confidence,
-                language="it", context=cycle_context, external=True,
-            )
-    except Exception:
-        pass
-
-    # Compute reasoning/simulation outputs in parallel with other modules
-    from concurrent.futures import ThreadPoolExecutor
-    _module_executor = ThreadPoolExecutor(max_workers=4)
-
-    futures = {}
-
-    def _run_reasoning():
-        try:
-            if reasoning:
-                premises = [m.content for m in memory_items[:3] if len(m.content) > 10]
-                if question_type in ("reasoning", "knowledge"):
-                    return reasoning.deduce(premises or [q], q)
-                elif question_type == "creativity":
-                    return reasoning.analogize(q, "creative scenario")
-                else:
-                    return reasoning.induce([q])
-        except Exception:
-            pass
-        return None
-
-    def _run_simulation():
-        try:
-            if simulation and question_type in ("reasoning", "creativity"):
-                return simulation.simulate(q)
-        except Exception:
-            pass
-        return None
-
-    def _run_evaluator():
-        return evaluator.evaluate_full(embedding, answer, confidence)
-
-    def _run_language_analysis():
-        try:
-            if language_cognition:
-                return language_cognition.understand(q, embedding)
-        except Exception:
-            pass
-        return None
-
-    futures["reasoning"] = _module_executor.submit(_run_reasoning)
-    futures["simulation"] = _module_executor.submit(_run_simulation)
-    futures["evaluator"] = _module_executor.submit(_run_evaluator)
-    futures["language"] = _module_executor.submit(_run_language_analysis)
-
-    try:
-        reasoning_output = futures["reasoning"].result()
-        simulation_result = futures["simulation"].result()
-        evaluator_output = futures["evaluator"].result()
-        lang_result = futures["language"].result()
-    finally:
-        _module_executor.shutdown(wait=False, cancel_futures=True)
-
-    if lang_result is not None:
-        language_analysis = lang_result
-
-    error = 1.0 - evaluator_output.consistency
-    doubt = evaluator_output.doubt
-
-    verdict = evaluator.get_verdict(confidence, doubt)
-
-    # ── Separation of learning and response: the response path is strictly
-    #    read-only for the knowledge memories. Conversation events go to
-    #    EpisodicMemory and any learning candidates go to the
-    #    CandidateKnowledgeStore through the Knowledge Acquisition Engine;
-    #    the assistant answer never becomes knowledge directly (no
-    #    self-reinforcement). ──
-    acquisition = getattr(_sm, "acquisition", None)
-    if acquisition is not None:
-        try:
-            acquisition.record_episodic(
-                event_type="user_question",
-                content=q,
-                actor="user",
-                confidence=confidence,
-                context={
-                    "question_type": question_type,
-                    "knowledge_status": knowledge_status,
-                    "intent": intent,
-                },
-            )
-            acquisition.record_episodic(
-                event_type="system_answer",
-                content=answer,
-                actor="system",
-                confidence=confidence,
-                context={
-                    "response_id": response_id,
-                    "knowledge_status": knowledge_status,
-                },
-            )
-        except Exception:
-            log.warning("KAE episodic recording failed", exc_info=True)
-
-    _publish_event("memory.stored", {
-        "confidence": confidence, "error": error, "memory_size": len(memory.consolidated.items),
-    })
-    _publish_event("cognitive.learned", {
-        "confidence": confidence, "error": error, "question_type": question_type,
-    })
-
-    # ── Record interaction through orchestrator ──
-    try:
-        if interaction_orchestrator and exp is not None:
-            interaction_orchestrator.record_interaction(
-                exp=exp,
-                answer=answer,
-                confidence=confidence,
-                user_model=_sm.user_model,
-            )
-    except Exception:
-        pass
-
-    error_trend = evaluator.error_history
-    stress = meta.compute_stress(error_trend, question_rate=0.1)
-    performance = 1.0 - np.mean(error_trend[-5:]) if len(error_trend) >= 5 else 0.5
-
-    change_decision = meta.decide_change(
-        error=error, doubt=doubt, stress=stress,
-        performance=performance, budget=budget.available,
-    )
-
-    if change_decision["should_change"]:
-        budget.allocate(change_decision["budget_allocation"])
-        expected_benefit = budget.estimate_benefit(error, doubt, performance)
-        estimated_cost = budget.estimate_cost(change_decision["magnitude"], len(engine.neurons))
-        if budget.benefit_cost_ratio(expected_benefit, estimated_cost):
-            engine.learn_from_experience(embedding, error, doubt)
-            state.last_evolution = time.time()
-            state.change_rate = change_decision["magnitude"]
-        engine.prune_weak_neurons(threshold=0.008)
-        engine.adapt_connections(error)
-    budget.recover()
-
-    identity.update(embedding, error, change_decision["magnitude"])
-
-    identity_evolution.update_from_system_state(
-        engine, memory, identity, self_model, state, progression, learning,
-    )
-
-    exploration_level = exploration.compute_exploration(
-        novelty, error, doubt, state.average_confidence, autonomy.autonomy_level,
-    )
-
-    prog_vector = progression.compute_from_metrics(
-        neuron_count=len(engine.neurons),
-        connection_count=sum(len(n.connections) for n in engine.neurons.values()),
-        avg_confidence=state.average_confidence, avg_doubt=state.average_doubt,
-        total_questions=state.total_questions, vocab_size=len(engine.vocab),
-        total_errors=state.total_errors,
-    )
-
-    autonomy.update(progression=prog_vector, avg_confidence=state.average_confidence,
-                    avg_doubt=state.average_doubt, total_questions=state.total_questions,
-                    avg_error=np.mean(error_trend[-10:]) if error_trend else 0.0)
-
-    self_model.update(
-        engine_state={"connection_count": len(engine.neurons)},
-        autonomy_phase=autonomy.phase, autonomy_level=autonomy.autonomy_level,
-        progression_composite=prog_vector.composite(),
-        neuron_count=len(engine.neurons), vocab_size=len(engine.vocab),
-    )
-
-    curiosity_score = curiosity_engine.compute_curiosity(
-        novelty=novelty,
-        knowledge_gaps=[g["gap"] for g in curiosity_engine.knowledge_gaps[-5:]],
-        importance=1.0 - error,
-        goal_priority=goal_manager.get_highest_priority_goal().priority if goal_manager.get_highest_priority_goal() else 0.3,
-        error=error, doubt=doubt,
-    )
-
-    # ── Interaction Controller: governa postura e follow-up ──
-    interaction_decision = None
-    try:
-        interaction_decision = interaction_controller.decide(
-            intent=intent,
-            interaction_mode=getattr(exp, "mode", None).value if exp and getattr(exp, "mode", None) else None,
-            knowledge_status=knowledge_status,
-            confidence=confidence,
-            doubt=doubt,
-            curiosity_score=curiosity_score,
-            gaps=[g["gap"] for g in curiosity_engine.knowledge_gaps[-3:]],
-            candidate_questions=curiosity_questions,
-        )
-    except Exception:
-        pass
-
-    goal_manager.derive_goals_from_experience(
-        error=error, doubt=doubt, avg_confidence=state.average_confidence,
-        progression_composite=prog_vector.composite(), vocab_size=len(engine.vocab),
-    )
-    _publish_event("goal.updated", {
-        "active_goals": len(goal_manager.goals),
-        "completed_goals": len(goal_manager.completed_goals),
-    })
-
-    motivation.update_drives(
-        error=error, doubt=doubt, avg_confidence=state.average_confidence,
-        progression_composite=prog_vector.composite(), curiosity=curiosity_score,
-        goal_priority=goal_manager.get_highest_priority_goal().priority if goal_manager.get_highest_priority_goal() else 0.3,
-        autonomy_level=autonomy.autonomy_level,
-    )
-
-    world_model.incorporate(q, embedding, "question", confidence)
-
-    # ── World-model feedback: query the entity just touched so its
-    #    reliability/confirmation state becomes part of the decision output
-    #    (real loop: incorporate → query → decision signal) ──
-    wm_feedback = None
-    try:
-        if hasattr(world_model, "query"):
-            wm_feedback = world_model.query(q[:40].strip())
-    except Exception:
-        wm_feedback = None
-
-    state.self_state.capabilities = dict(self_model.capabilities)
-    state.self_state.identity_coherence = identity.stability
-    state.curiosity_state.curiosity_score = curiosity_score
-    state.motivation_state.dominant_drive = motivation.get_dominant_drive()[0]
-    state.motivation_state.drives = dict(motivation.drives)
-
-    if exploration.should_explore(embedding):
-        exploration_questions = exploration.get_exploration_questions(q, embedding, max_questions=2)
-        for eq in exploration_questions:
-            eq_emb = engine.embed_text(eq)
-            exploration.discover_topic(eq, eq_emb)
-
-    state.exploration_level = float(exploration_level)
-    state.autonomy_level = autonomy.autonomy_level
-    state.autonomy_phase = autonomy.phase
-    state.total_reasoning_ops = reasoning.total_operations
-    state.total_simulations = simulation.total_simulations
-
-    engine._record_snapshot("after_ask")
-
-    state.total_answers += 1
-    state.total_errors += error
-    state.average_confidence = (state.average_confidence * (state.total_answers - 1) + confidence) / state.total_answers
-    state.average_doubt = (state.average_doubt * (state.total_answers - 1) + doubt) / state.total_answers
-    state.neuron_count = len(engine.neurons)
-    state.connection_count = sum(len(n.connections) for n in engine.neurons.values())
-    state.identity_stability = identity.stability
-
-    structured = orchestrator.synthesize(analysis, answer, confidence, doubt)
-    response_time_ms = (time.time() - start_time) * 1000
-
-    question_hash = hashlib.md5(q.encode()).hexdigest()[:12]
-    num_sources = len(structured.evidence)
-    metric = OutputQualityMetric(
-        timestamp=time.time(), question_hash=question_hash,
-        response_length=len(answer), confidence_score=confidence, doubt_score=doubt,
-        num_neurons_activated=num_activated, num_sources_used=num_sources,
-        response_time_ms=response_time_ms,
-    )
-    state.output_quality_history.append(metric)
-    if len(state.output_quality_history) > 500:
-        state.output_quality_history = state.output_quality_history[-300:]
-
-    # ── Build Cognitive Response Object ──
-    try:
-        cre_response = cre.build(
-            question=q,
-            answer=structured.answer,
-            confidence=confidence,
-            doubt=doubt,
-            structured=structured,
-            evaluator_output=evaluator_output,
-            engine_state={"neuron_count": len(engine.neurons), "connection_count": sum(len(n.connections) for n in engine.neurons.values()), "total_questions": state.total_questions},
-            memory_state={"item_count": len(memory.consolidated.items) + len(memory.ephemeral.items) if hasattr(memory, "consolidated") else 0},
-            ontology_state={"version": len(ontology.entities) if hasattr(ontology, "entities") else 0},
-            identity_state={"stability": identity.stability},
-            progression=prog_vector,
-            autonomy=autonomy,
-            reasoning_output=reasoning_output,
-            simulation_result=simulation_result,
-            curiosity_questions=curiosity_questions or [],
-            neuron_count=len(engine.neurons),
-            connection_count=sum(len(n.connections) for n in engine.neurons.values()),
-            concept_count=len(ontology.entities) if hasattr(ontology, "entities") else 0,
-            relation_count=len(ontology.relations) if hasattr(ontology, "relations") else 0,
-        )
-        response_id = cre_response.response_id
-    except Exception as e:
-        log.warning(f"CRE build failed: {e}")
-        response_id = ""
-
-    if confidence is None or (isinstance(confidence, float) and (np.isnan(confidence) or np.isinf(confidence))):
-        confidence = 0.05
-    if doubt is None or (isinstance(doubt, float) and (np.isnan(doubt) or np.isinf(doubt))):
-        doubt = 0.95
-
-    result = {
-        "answer": answer,
-        "confidence": confidence,
-        "doubt": doubt,
-        "learning_event": bool(change_decision["should_change"]),
-        "verdict": verdict,
-        "num_activated": num_activated,
-        "structured": structured,
-        "evaluator": evaluator_output,
-        "autonomy": autonomy,
-        "progression": prog_vector,
-        "exploration_level": exploration_level,
-        "question_type": question_type,
-        "reasoning_conclusion": (
-            reasoning_output.conclusion[:300] if reasoning_output and hasattr(reasoning_output, 'conclusion') else None
-        ),        "simulation_outcome": (
-            simulation_result.predicted_outcome[:300] if simulation_result and hasattr(simulation_result, 'predicted_outcome') else None
-        ),
-        "curiosity_questions": [q[:120] for q in (curiosity_questions or [])],
-        "interaction_controller": interaction_decision.to_dict() if interaction_decision else None,
-        "language_analysis": language_analysis,
-        "cre_response_id": response_id,
-        "intent": intent,
-        "knowledge_status": knowledge_status,
-        "entities": entities,
-        "related_concepts": related_concepts,
-        "reasoning_status": reasoning_status,
-        # ── Pass through new cognitive framework fields ──
-        "response_mode": router_result.get("response_mode", ""),
-        "response_mode_explanation": router_result.get("response_mode_explanation", ""),
-        "self_model_confidence": router_result.get("self_model_confidence", 0.0),
-        "knowledge_confidence": router_result.get("knowledge_confidence", 0.0),
-        "external_sources": router_result.get("external_sources", 0),
-        "reasoning_required": router_result.get("reasoning_required", False),
-        "self_reflection": router_result.get("self_reflection"),
-        "consensus": router_result.get("consensus"),
-        "fused_knowledge": router_result.get("fused_knowledge"),
-        "explanation": router_result.get("explanation"),
-        "confidence_breakdown": router_result.get("confidence_breakdown"),
-        "cognitive_synthesis": router_result.get("cognitive_synthesis"),
-        "transparency": transparency_report.to_dict() if transparency_report else None,
-        "world_model_feedback": wm_feedback,
-        "domain_knowledge": router_result.get("domain_knowledge"),
-        "knowledge_artifact": router_result.get("knowledge_artifact"),
-        "domain_validation": router_result.get("domain_validation"),
-        "domain_evolution": router_result.get("domain_evolution"),
-        "knowledge_level": router_result.get("knowledge_level", ""),
-        "resolved_concepts": router_result.get("resolved_concepts", []),
-        "unresolved_terms": router_result.get("unresolved_terms", []),
-        "registered_knowledge_gaps": router_result.get("registered_knowledge_gaps"),
-        "cognitive_reasoning": router_result.get("cognitive_reasoning"),
-    }
-
-    # ── Cognitive Query Router: diagnostica di classificazione ──
-    result["query_router"] = route.to_dict()
-    result["query_router_diagnostic"] = _query_router.diagnostic(route)
-
-    # ── Cognitive Response Composer: structured, transparent response ──
-    try:
-        composition = compose_response(
-            router_result=router_result,
-            structured=structured,
-            query=q,
-            question_type=question_type,
-            reasoning_conclusion=(
-                reasoning_output.conclusion[:300]
-                if reasoning_output and hasattr(reasoning_output, 'conclusion') else None
-            ),
-            curiosity_questions=curiosity_questions or [],
-            embed_fn=engine.embed_text,
-            policy=getattr(_sm, "mcrl", None).thresholds()
-            if getattr(_sm, "mcrl", None) else None,
-        )
-        result["composition"] = composition.to_dict()
-    except Exception as e:
-        log.warning(f"ResponseComposer failed: {e}")
-        result["composition"] = None
-
-    # ── MCRL: osservazione dello stato reale vs rappresentazione ──
-    # L'MCRL registra (stato deterministico, stato comunicato, verdetto
-    # evaluator, blocco) per calibrare le proprie soglie di rappresentazione.
-    try:
-        mcrl = getattr(_sm, "mcrl", None)
-        if mcrl is not None:
-            status_info = router_result.get("knowledge_status_info") or {}
-            comp = result.get("composition") or {}
-            mcrl.observe(
-                confidence=float(router_result.get("confidence", 0.0) or 0.0),
-                real_state=str(status_info.get("state", "absent")),
-                claim_state=str(router_result.get("response_mode", "") or "unknown"),
-                evaluator_consistency=(
-                    float(evaluator_output.consistency)
-                    if evaluator_output is not None else None
-                ),
-                evaluator_doubt=(
-                    float(evaluator_output.doubt)
-                    if evaluator_output is not None else None
-                ),
-                blocked=bool(comp.get("validation", {}).get("valid") is False),
-                sources=int(status_info.get("sources", 0) or 0),
-            )
-            _sm.observatory.update_trajectory("mcrl", mcrl.policy_summary())
-    except Exception:
-        log.warning("MCRL observation failed", exc_info=True)
-
-    _response_cache.put(embedding, result)
-    return result

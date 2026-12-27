@@ -17,9 +17,9 @@ interface AlgebraStateGraphProps {
 
 const NodeCard: React.FC<{ label: string; value: string | number; sublabel?: string; accent: string }> = ({ label, value, sublabel, accent }) => (
   <div className={`glass rounded-xl p-4 border ${accent}`}>
-    <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">{label}</div>
+    <div className="text-2xs text-gray-500 uppercase tracking-wider mb-1">{label}</div>
     <div className="text-lg font-bold text-white">{typeof value === 'number' ? `${(value * 100).toFixed(0)}%` : value}</div>
-    {sublabel && <div className="text-[10px] text-gray-400 mt-1">{sublabel}</div>}
+    {sublabel && <div className="text-2xs text-gray-400 mt-1">{sublabel}</div>}
   </div>
 );
 
@@ -31,12 +31,12 @@ const AlgebraStateGraph: React.FC<AlgebraStateGraphProps> = ({ algebraState }) =
   const kCoherence = (k?.coherence_score as number) ?? 0;
   const kItems = (k?.total_items as number) ?? 0;
   const kConcepts = (k?.total_concepts as number) ?? 0;
-  const selfAwareness = (m?.self_awareness as number) ?? 0;
+  const selfAwareness = (m?.self_awareness as number) ?? "—";
   const knownUnknowns = (m?.known_unknowns as number) ?? 0;
   const uncertainties = (m?.uncertainties as number) ?? 0;
   const beliefCount = Object.keys(b).length;
   const identityCoherence = (id?.coherence as number) ?? 0.5;
-  const wmConfidence = (wm?.confidence as number) ?? 0.5;
+  const wmConfidence = (wm?.confidence as number) ?? "—";
 
   return (
     <div className="space-y-6">
@@ -83,7 +83,7 @@ const AlgebraStateGraph: React.FC<AlgebraStateGraphProps> = ({ algebraState }) =
       </svg>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <NodeCard label="Knowledge" value={kCoherence} sublabel={`${kItems} items, ${kConcepts} concepts`} accent="border-purple-500/30" />
+        <NodeCard label="Knowledge" value={kCoherence} sublabel={`${kItems} items, ${kConcepts} formed concepts`} accent="border-purple-500/30" />
         <NodeCard label="Beliefs" value={beliefCount > 0 ? Math.min(1, beliefCount / 20) : 0} sublabel={`${beliefCount} beliefs`} accent="border-blue-500/30" />
         <NodeCard label="Understanding" value={understandingLevel} sublabel={`${u?.gaps_reduced ?? 0} gaps reduced`} accent="border-emerald-500/30" />
         <NodeCard label="Identity" value={identityCoherence} accent="border-amber-500/30" />

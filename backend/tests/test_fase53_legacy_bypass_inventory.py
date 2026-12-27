@@ -48,7 +48,7 @@ def test_web_files_bypass_migrated_in_fase511():
     # gone and the upload path now routes through the flag-protected router.
     assert "memory.consolidated.add(item)" not in src
     assert "verified=True" not in src
-    assert "confidence=0.8" not in src
+    assert "chunk_storage()" in src
     assert "FileKnowledgeRouter" in src
 
 

@@ -3,11 +3,12 @@ from __future__ import annotations
 import logging
 import time
 from threading import Lock
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from core.dcf.ccsf.config import CCSFConfig
 from core.dcf.ccsf.models import (
-    SandboxStatus, SandboxEntry, ThreatSeverity, AuditEntry, AuditEventType,
+    SandboxEntry,
+    SandboxStatus,
 )
 
 log = logging.getLogger("aeon.ccsf.sandbox")

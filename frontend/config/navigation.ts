@@ -35,7 +35,11 @@ export type Tab =
   | "lab"
   | "selfmemory"
   | "identity"
-  | "bootstrap";
+  | "bootstrap"
+  | "sources"
+  | "quality"
+  | "linguistic"
+  | "integrity";
 
 export interface NavGroupItem {
   key: Tab;
@@ -75,6 +79,10 @@ export function buildPoweruserNav(t: Translations): NavDef[] {
     ] },
     { type: "group", label: t.nav.knowledgeGroup, items: [
       { key: "learning", label: t.nav.learning },
+      { key: "quality", label: t.nav.quality },
+      { key: "linguistic", label: t.nav.linguistic },
+      { key: "integrity", label: t.nav.integrity },
+      { key: "sources", label: t.nav.sourceEvolution },
       { key: "selfmemory", label: t.nav.selfmemory },
       { key: "transparency", label: t.nav.transparency },
       { key: "memory", label: t.nav.memory },

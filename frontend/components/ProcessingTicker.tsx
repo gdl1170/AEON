@@ -58,7 +58,7 @@ function ProcessingTicker() {
       }}
     >
       <div
-        className="flex items-center gap-2 px-4 py-1 rounded-full text-[10px] font-mono tracking-wide max-w-lg"
+        className="flex items-center gap-2 px-4 py-1 rounded-full text-2xs font-mono tracking-wide max-w-lg"
         style={{
           background: `linear-gradient(90deg, ${color}08, ${color}18, ${color}08)`,
           border: `1px solid ${color}25`,

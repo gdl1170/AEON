@@ -1,0 +1,269 @@
+# English words, written one by one by Claude on 2026-12-25 and 26 from those met in AEON's documents: no external dictionary was used.
+[NOUN]
+abbreviation ability absence abstraction abuse accept acceptance access accessibility accordance account accountability accuracy acknowledgment
+acquaintance acquisition acronym act action activation activists activity actor adaptation adapters addition address addressing adherence adjustment
+administration administrator adoption advance advantage advertisement advertisers advertising advice advisor advocate adware affiliate age agency
+agenda agent aggregate agility agreement aid aim air airplane airport alert algorithm alias allocation alpha alphabet alphanumeric alternative
+ambiguity ambulance amount ampersand analogy analysis analyst analytics analyze anchor android angle animal animation ankle anonymity answer ant
+antivirus apartment app appearance apple appliance application appointment approach architect architecture archive archiving area argument arm army
+arrangement array arrival arrow art article artist artwork aspect assembler assembly assessment asset assignment association assumption assurance
+asterisk async atom attach attachment attack attacker attempt attention attestation attorney attribute attribution audio aunt authentication
+authenticity author authority authorization authorship automation autumn availability average awareness baby backbone backdoor backend background
+backlog backslash backup badge bag baker ball banana band bandwidth bank banking banner bar barn barrier base baseline bash basics basis basket bat
+bathroom battery beach bean bear beard bed bee beef beer beginner beginning behavior behaviour belief bell belt benefit berry bias bicycle billion bin
+binary binding bird birthday bit bitmap blade blanket blend blob block blockchain blocker blog blood blue blueprint board boat body bone bonus book
+bookmark boot bootloader bootstrap border bot botnet bottle bottleneck bottom bound boundary bounty bowl box boy brace bracket brain branch brand
+breach bread break breakfast breaking brick bride bridge broadband broadcast brother browser bucket buffer bug building bulb bull bullet bunch burden
+bus business butcher butter butterfly button byte bytecode cabbage cable cache cage cake calculation calculator calendar call callback camel camera
+campus candidate candle candy cap capability capacity capital capture car card care carpet carrot cart case castle cat catalog category cathedral
+cattle cause caution cave ceiling cell censorship center centesimi centimeter centre century certificate certification chain chair challenge chance
+change changelog channel chaos chapter char character characteristic charge charger charset chart chassis chat check checkbox checksum cheek cheese
+chemical chest chicken chief child chimney chin chip chocolate choice chunk church cinema ciphers ciphertext circle circuit circumstance citizen city
+claim clarity class classification classroom clause clay click client cliff climate clinician clock clone cloth cloud club clue cluster coal coast
+coat code codebase coffee coin coincidence collaboration collar colleague collection collective college collision colon colony color colour column
+combination comet comma command comment commerce commercialization commission commit committer communicate communication community company comparison
+compatibility compensation competitor compilation compiler complement completion complexity compliance component composition compound compress
+compression compromise computation computer computing concept conclusion concurrency condition conduct conduit cone conference confidentiality
+configuration confirmation conflict conformance confusion congestion conjunction connection connectivity connector consent consequence consideration
+consistency console constant constraint construction consultant consulting consumer consumption contact container content context continent continuity
+contour contract contrast contribution contributor control controller controlling convenience convention conversation conversion convert cook cookie
+cooperation coordination copper copy copyleft copyright coral core corn corner cornerstone corporation correction corruption cost cotton count
+counterpart country couple course cousin cover coverage cow crab craft crash cream creation creative creativity creator credential credit crew
+criteria criterion critic crop crow crowd crowdfunding crown crypt cryptocurrency cryptography cube cue culture cup cursor curtain custom customer
+customization cut cyberattack cybercriminal cybersecurity cycle cylinder dad daemon damage dance danger dark darknet dash data database datagram
+dataset date daughter dawn day deadline death debug debugger decade decision declaration decoration decryption deer defacement default defense defer
+definition degree delay delete deletion delimiter delivery demand dentist department dependency deployment depth derivative descendant description
+descriptor desert design designation designer desire desk desktop destination detail detection detector dev developer development device diagnostic
+diagram dialog diamond dictation dictionary diet difference difficulty digest digit dimension dinner dinosaur direction directive directory disable
+disadvantage disagreement disaster disc disclaimer disclosure discovery discretion discuss discussion disease disguise dish disk display disputes
+disruption distance distinction distribution distro div diversity division doc doctor document documentation dog doll dollar dolphin domain donation
+donkey door dot doubt download downside downtime dragon drawback drawer drawing dream dress drink drive driver drop drum duck duplicate duration dust
+duty eagle ear earth earthquake east eavesdropper eavesdropping ecosystem edge edit edition editor education effect effectiveness efficiency effort
+egg elbow electricity electron electronics element elephant em email emperor emphasis empire employee employer employment emulator encoder encryption
+end endpoint enemy energy enforcement engine engineer engineering enhancements enter enterprise entertainment entity entry environment epoch equality
+equipment equity equivalent erasure error escalation escape espionage essence estate ethics evaluation evening event evidence evolution exam example
+exception excerpt exchange exclamation exclusion executable execute execution exercise exfiltration existence exit expansion expectation experience
+experiment expert expertise expiration explanation exploitation export exposure express expression extension extent extract eye eyebrow face facility
+fact factor factory failure faith fallback familiarity family farm farmer fashion father fault fear feather feature fee feedback feeling fence fever
+fiber field fight figure file filename filesystem film filter filtering find finding finger fingerprint fire firewall firm firmware fish fisherman fix
+flag flame flash flaw flesh flexbox flexibility flight float flood flooding floor flour flow flower fly focus fog folder follow font food foot footer
+force foreground forensics forest fork form format formula forum foundation fox fraction fragment frame framework fraud freedom freemium freeze
+frequency friend frog front frontend fruit frustration function functionality functioning fungus fur furniture future gain gallery game gaming gap
+garden garlic gas gate gateway gear gender generation generator geography ghost giant gigabyte giraffe girl girlfriend glacier glance glass glitch
+globbing glove goal goat god gold goodbye goods goose government grace grade grain grammar grandfather grandmother grant grape graph graphic grass
+grave gravity greeting ground group grouping growth grub guarantee guest guidance guide guidelines guitar gun habits hackathon hacker hackers hacking
+hair hall hammer hand handle handler handling handshake harassment harbor harbour hardlink hardware harm hash hat hawk hay head headache header
+heading health healthcare heart heat heel height helmet help helpdesk hen hierarchy highlight hill hint hip history hobby hobbyist holder hole holiday
+home homepage honey hoof hook hop hope horn horse hospital host hosting hostname hotel hour house hub human hundred hunter hurricane husband hydrogen
+hyperlink hypertext hypervisor hyphen ice icon idea ideal idealist identification identifier identity iframe illustration image impact impersonation
+implementation implications import importance impression improvement inbox incentive inch incident inclusion income incompatibility inconsistencies
+incorporation increase increment indentation independence index indicator individual industry infancy infection influence information infrastructure
+infringement inheritance initialization initiative injection innovation inode input insect insert insertion insider insight inspection inspector
+instability install installation instance institute institution instruction instrument insurance integer integration integrity intelligence intent
+intention interact interaction interception interest interface intermediary intermediate internet interoperability interpreter interruption interval
+intervention introduction intruder intrusion invention inventory investigation investment invitation invocation involvement iron island issuance issue
+issuer item iteration ivory jacket jar jaw jewel job journal journalists journey judge juice jump jumper jungle junior jurisdiction kangaroo kernel
+kettle key keyboard keylogger keyring keystroke keyword kiddies kill kilobyte kind king kingdom kiss kit kitchen kite knee knife knight knowledge lab
+label ladder lady lake lamb lamp land landlord landscape language laptop latency launch law lawsuit lawyer layer layout leader leadership leaf leap
+learning leather ledger leg legacy legend legitimacy lemon length leopard lesson letter lettuce level li liability library licence license licensee
+licensing licensor life lifecycle lifetime light lightning likelihood limit limitation line linguist linguistics link linker linking lion lip liquid
+list listing literacy literature liver lizard load loader loading loan lobster locate location log logger logic login logistics logo look lookup loop
+loophole loss lot love lunch lung machine macro magazine magic magma magnitude mail mailman mainframe maintainability maintainer maintenance majority
+malware man management manager manipulation manner manual manufacturer manuscript map margin mark market marketing marketplace markup mask masquerade
+master match matching material mathematician mathematics matter maximum meal mean meaning measure measurement meat mechanism media medicine medium
+meeting megabyte melon member memory mention mentor menu merchant mercury merger message messaging messenger metadata metal method methodology metric
+microphone microservice middle middleware migration milestone milk million mind mine minimum mining minority minute mirror misinformation mission
+mistake misunderstanding misuse mitigation mix mixture mod modality mode model modeling modem modification module molecule moment monetization money
+monitor monitoring monk monkey month moon morning mosquito moth mother motherboard motion motivation motive mount mountain mouse mouth move movement
+movie moving mud multimedia multiplexer multiplication multitude muscle museum mushroom music musician myriad nail name nation nature navigation
+necessity neck necklace need needle neighbor nephew nerve nest net network networking neutron newbie newline newspaper niceness niche night node noise
+noon north nose notation note notice notification novel nuance number numerals nurse nut nutshell nylon oak object objective obligation occasion
+occurrence ocean off offender offer offering office officer offline offset oil omissions one onion online opacity open opening openness operand
+operating operation operator opinion opportunity opposite optic optimization option orange orbit orchestra orchestration order organ organism
+organization origin originality ostrich outage outcome outlet output outset outsider oven overflow overhead overlay overview owl owner ownership ox
+oxygen package packaging packet padding padlock page pager pagination pain paint painter painting pair pan pane panel panic paper paradigm paragraph
+parallel param parameter parent parentheses parenthesis park parrot parse parser parsing part participant participation partition partitioning partner
+party passive passwd password past paste patch patent path pathname patient pattern payload payment peace peach peak peanut pear pearl peasant
+peculiarity peer pen penalty pencil penetration penguin people pepper percent percentage perception performance period peripheral permission
+persistent person personnel perspective phase philosophy phone photo photograph photography phrase piano picture piece pig pigeon pillow pilot pin
+pine pipe pipeline pirate pixel place placeholder placement plagiarism plain plaintext plan plane planet planning plant plastic plate platform play
+playback player pleasure plenty plugin pocket poem poet poetry point pointer poison poisoning police policy polling pond pony pool pope popularity
+pork port portion position positioning possession possibility post posting posture pot potato powder power practice preamble precedence preference
+prefix preparation presence present presentation preservation preset president press pressure price priest primary prime prince princess principle
+print printer printing priority prison privacy privilege problem procedure process processing processor procurement producer product production
+productivity professional professor profile profiling profit program programmer programming progress prohibition project prompt proof propagation
+property propriety protection protein protocol proton prototyping provider provision proximity proxy pseudo psychology public publication publisher
+publishing pump pumpkin punctuation punishment purge purple purpose quality quantifier quantity quantum queen query question queue quiet quota
+quotation rabbit radian radio radius raffle rain rainbow range ransom ransomware rat rate rating ratio raven ray razor reach reachability reaction
+read readability reader reading reality realm reason reboot receipt receiver recipe recipient reciprocal recognition recommendation record recording
+recovery rectangle recursion red redirect redirection redistribution redundancy reference refresh regard regime region register registrar registration
+regression regulation relation relationship relative relay release relevance reliability reliance religion remainder remedy remote remount removal
+rename rendering renewal repair repeat repetition replacement reply repo report reporting repository representation reputation request requirement
+rescue research researcher reset resident resilience resolution resolver resource respect response responsibility responsiveness rest restart
+restoration restriction result retention retrieval retrospective return revenue reverse review revision revocation revolution rice right rigor ring
+risk river road roadmap robin robot robustness rock role roller roof room root rope rose rotation route router routine routing row rule run runlevel
+runtime safety sail sailor sake salad salt sample sand sauce saving scalability scale scam scammer scan scanner scarf scenario schedule scheduler
+scheme school science scientist scissors scope scratch screen screenshot script scripting scroll scrollbar scrum scrutiny sculptor sea search season
+seat second secret section sector security seed segment segmentation select selection selector self semicolon sender sense sensitivity sensor sentence
+separation separator sequence series server service session set setting setup severity sex shade shadow shape share shark shebang sheep sheet shelf
+shell shepherd shield shift ship shirt shock shoe shop shopping shore shortage shortcut shorthand shoulder show shower shutdown sibling side sidebar
+sign signal signatory signature significance silk silver similarity simplicity singer sister site situation size skeleton skill skin skirt sky slash
+slave sleep slice slope slot smartphone smell smile smoke snail snake snapshot snippet snow soap societal society sock socket softlink software soil
+soldier solution son song sonnet sophistication sort sound soup source south space spacing spam span speaker species specification specify speech
+speed spelling sphere spice spider spirit split spoofing spoon sport spreadsheet spring sprint square squirrel stability stack stadium staff stage
+stairs stakeholders stamp stand standard standpoint star start startup state statement station statistics statue status statute steam steel stem step
+steward stick stomach stone storage store storm story stove stranger strategy strawberry stream street strength string structure student study stuff
+style stylesheet subdirectory subject sublicense submission submit subnet subprocess subroutine subscription subsections subset substitution substring
+subsystem subtraction success successor suffix sugar suggestion suit sum summary summer sun superuser supplement supply support surface surprise
+surveillance survey sustainability swan swap sweater swimming switch sword symbol symptom synchronization syntax synthesizer system tab table tablet
+tactics tag tail tailor tale talent tampering tandem tape target task tax tea teacher team technician technique technology temperature template temple
+tendency tension tent terabyte term terminal termination terminology terrain territory test tester testing text textarea theft theory thermostat
+thickness thief thigh thing thought thousand thousands thread threat threshold throat throne thumb thunder ticket tier tiger tilde tile time timeframe
+timeline timeout timer timestamp tin tip title toad tobacco toe token tomato tongue tool toolbar toolkit tooth top topic total touch tourist tower
+town toy trace track tracker tracking trade trademark traffic train training transaction transfer transformation transit transition translation
+transmission transparency transport transportation travel treatment tree trend triad trial triangle tribe trick trigger trip triumph trouble
+troubleshooting trousers truck trunk trust trustworthiness truth tunnel turkey turn turtle tutorial type ubiquity umbrella uncertainty uncle underline
+understanding unit universe university update upgrade upload uppercase uptime usability usage use usefulness user username utility utilization
+validation validity valley value van variable variant variation variety vary vault vector vegetable vehicle vein vendor verification verify
+versatility version versioning vessel veteran victim video view viewer viewport vigilance village vine violation violin virtualization virus
+visibility vision visit visitor visualization vocabulary voice volcano volume volunteer vulnerability waist waiter walk wall wallet war warning
+warranty waste watch water waterfall wave waves way weakness weather web webmail webpage website wedding weed week weight west whale wheat wheel
+whistleblower whitespace widget width wife wiki wildcard wind window wine wing winter wire wired wisdom wish witch wolf woman wood wool word work
+worker workflow workplace workshop workstation world worm wound wrist write writer writing year youruser zebra zero zombie zone zoo
+plus
+minus
+[VERB]
+abbreviate accept access accommodate accompany accomplish account achieve acknowledge acquire act activate adapt add address adhere adjust administer
+admire admit adopt advance advertise advise advocate affect afford agree aim alert align allocate allow alter alternate amuse analyze anchor announce
+annoy answer anticipate apologise apologize appear append apply appoint appreciate approach approve archive argue arise arrange arrest arrive ask
+assemble assess assign assist associate assume assure attach attack attempt attend attract attribute audit authenticate authorize automate avoid await
+award back bake balance ban bark base bathe bear become beg begin behave believe belong bend benefit bet bind bite blame bleed bless blink block blur
+boil bomb boot borrow bother bounce bow brake branch breach break breathe bridge bring broadcast browse brush buffer build bundle burn bury buy bypass
+cache calc calculate call camp can cancel capture carry carve catch categorize cause cease celebrate centralize challenge change characterize charge
+chase cheat check cheer chew choose chop circulate circumvent cite claim clap clarify classify clean clear click climb cling clone close code coin
+collaborate collapse collect comb combine command comment commit communicate compare compete compile complain complete comply compose compress
+compromise compute concatenate conceal conceive concentrate concern conclude condense conduct configure confirm conflict conform confuse connect
+conquer consider consist constitute construct consult consume contact contain continue contract contradict contribute control converge convert convey
+convince cook cooperate coordinate cope copy correct correlate correspond corrupt cost cough count counterfeit cover crack crash crawl create
+criticise criticize cross crush cry cultivate cure curse curve customize cut damage dance dare deactivate deal debate debug decay deceive decentralize
+decide declare decline decode decompress decorate decrease decrypt dedicate deface default defeat define defragment degrade delay delegate delete
+delight delimit deliver delve demand demonstrate denote deny depend deploy deprecate derive descend describe deserve design designate desire destroy
+detach detail detect determine develop devise devote dictate die differ differentiate dig digest digitize dine dip direct disable disappear discard
+disclaim disclose disconnect discover discuss disguise dislike dismiss dispense display dispute disrupt dissolve distinguish distort distribute
+disturb dive divide divorce document dominate donate double doubt download draft drag draw drink drip drive drop drown dry dump duplicate earn ease
+eat eavesdrop echo edit educate eject elect eliminate email embed emerge emit emphasize employ empty emulate enable enact encapsulate enclose encode
+encompass encounter encourage encrypt end endorse enforce engage enhance enjoy enlarge ensure entail enter entertain entitle enumerate equal equip
+erase erupt escalate escape establish estimate estrange evaluate evaporate evolve examine exceed exchange excite exclude excuse execute exercise exist
+exit expand expect experience expire explain explode exploit explore export expose express extend extinguish extort extract face facilitate fade fail
+fall fasten favor fear feature fee feed feel fence fetch field fight figure file fill filter finance find finish fire fish fit fix flag flash flip
+float flood flow flush fly focus fold follow fool force forecast forego forget forgive fork form format formulate forward foster found frame free
+freeze frighten fry fulfill function fund gain gather gaze generate get give glance glow go govern grab graduate grant grasp greet grill grin grip
+groan group grow guarantee guard guess guide hand handle hang happen harm harvest hash hatch hate haunt head heal hear heat help hesitate hibernate
+hide highlight hijack hinder hire hit hold hop hope host hover hug hum hunt hurry hurt identify ignite ignore illustrate imagine imitate impact impair
+impersonate implement imply import impose impress improve include incorporate increase increment incur indent indicate induce indulge infect infer
+inflate influence inform inhabit inherit inhibit initialize initiate inject injure innovate input insert insist inspect inspire install instruct
+insure integrate intend interact intercept interconnect interface interfere interpret interrupt introduce invade invent invest investigate invite
+invoke involve irritate isolate issue italicise italicize itch iterate jail jog join joke judge juggle jump justify keep kick kill kiss kneel knit
+knock knot know label lack land last laugh launch lay lead leak lean learn leave let level leverage license lick lie lift light lighten like limit
+link list listen live load locate lock log long look loop lose love lower mail maintain make manage mandate manipulate manufacture map march mark
+marry mask masquerade match matter maximize mean measure meet melt memorize mention merge migrate milk mimic mine minimize mirror miss misspell
+misunderstand misuse mitigate mix moan model modify module monitor mount mourn move mow multiply murder nail name navigate need negotiate nest network
+nod normalize note notice notify number obey object obscure observe obtain occupy occur offend offer omit open operate oppose opt optimize orbit order
+organize originate outline outperform output overcome overflow overlap overload override overtake overwhelm overwrite owe own pack package packet
+paddle paginate paint park parse part participate partition pass paste patch pause pay peel perceive perform permit perpetrate persist persuade phone
+photograph photosynthesise pick pilot pinch pipe place plan plant play plead please plough plow plug point poison poke polish poll pollinate pop
+populate port pose position possess post pour power practice pray preach precede predict prefer prefix prepare present preserve press presume pretend
+prevent prick print prioritize proceed process produce program progress prohibit project promise promote prompt propagate propose prosecute protect
+protest prove provide provision publish pull pump punch puncture punish purchase push put qualify query question queue quit quote race rain raise
+randomize range rank rate reach react read realise realize reboot rebuild recall receive recognise recognize recommend reconstruct record recover
+recruit recur recycle redirect redistribute reduce refer reference reflect refresh refuse regard register regret regulate reinforce reject relate
+relax release relinquish reload rely remain remember remind remount remove rename render renew rent reopen reorganize repair repeat replace replicate
+reply report represent reproduce request require rescue research resemble reserve reset reside resist resize resolve resort respect respond rest
+restart restore restrict result resume retain retire retrieve retry return reuse reveal reverse revert review revise revoke revolve reward rewrite
+rhyme ride rinse risk roast rob rock roll rotate route rub ruin rule run rush safeguard sail sample sanitize satisfy save say scale scan scare scatter
+schedule scold scorch score scrape scratch scream screw scroll scrub sculpt seal search secure see seek seem segregate select sell send sense separate
+serialize serve set settle sew shadow shape share shave shelter shift shine ship shock shop shorten shout show shrink shrug shut sigh sign signal
+simplify simulate sing sink sit size sketch ski skip slap sleep slice slip slow smash smell smile smoke snatch sneeze sniff snore snow soak software
+solve soothe sort sound source sow span spare spark sparkle spawn speak specialize specify speed spell spend spill spin spit split spoil spoof spot
+spray spread spring squash squeak squeal squeeze stack stain stalk stamp stand standardize stare start state stay steal steer step stick stimulate
+sting stipulate stir stitch stop store strap stream streamline strengthen stress stretch strike strip stroke structure struggle study stuff subdivide
+submit subscribe substitute subtract succeed suffer suffix suggest suit summarize supersede supervise supply support suppose suppress surprise
+surround survive suspect suspend sustain swallow swap sweep swim switch synchronize tackle tag tailor take talk tame tamper tap target taste teach
+tear tease telephone tell tempt tend terminate terrify test thank think threaten throw tick tickle tie time tip tire tokenize touch tour tow trace
+track trade train transfer transform translate transmit transport trap travel traverse treat tremble trick trigger trip trot trouble troubleshoot
+trust try tug tumble tune turn twist type uncover undergo undermine understand undo unify uninstall unite unload unlock unmount unpack update upgrade
+upload urge use utilize validate value vanish vary verify vet view violate visit visualize vote wail wait waive wake walk wander want warn wash waste
+watch water wave weaken wear weave weep weigh welcome whine whip whirl whisper whistle widen win wink wipe wish withdraw wobble wonder work worry
+worsen worship wrap wrestle write yawn yield zip zoom
+[ADJ]
+abbreviated able abnormal abrupt absolute academic acceptable accessible accidental accountable accurate active actual additional adequate adjacent
+adjustable administrative advanced affordable aforementioned afraid african agile alive alone alternate alternative amazing american analytical
+ancient angry annual anonymous applicable appropriate approximate arbitrary architectural archival arithmetic artificial artistic asian asleep
+asymmetric asynchronous attentive attractive audio authentic automate automatic automotive autonomous auxiliary available average awake aware backward
+bad bald basic beautiful benevolent beta big binary bitter black blank blind blue blurry bold bootable boring brave brief bright broad broken brown
+brute built-in bulk busy calm capable careful cautious cellular central certain chargeable cheap chinese classic clean clear clever clickable close
+cloudy cold collaborative comfortable commercial common commonplace comparable compatible competitive complementary complete complex compliant
+complicated composite comprehensive computational compute conceptual concrete concurrent conditional confident confidential configurable configure
+conflicting conscious considerable considerate consistent constant constructive contiguous continuous contrary convenient conventional convincing cool
+copylefted copyrightable corporate correct corrupt costly countless crazy criminal critical cross crucial cruel cryptographic cultural curious curly
+current customizable cyber daily dangerous dark dead deaf dear deceptive decimal declarative dedicated deep default defective definite descendant
+descriptive desirable destructive diagnostic different differential difficult digital direct dirty disruptive distant distinct divisible dormant
+double downloadable dramatic dry dual due dull dusty dynamic early eastern easy echo ecological economic educational effective efficient elaborate
+electric electrical electronic elegant eligible elliptic emotional empty enable english enough entire environmental ephemeral equal equipped essential
+ethernet ethical european eventual everyday evident evil exact excellent excessive exclusive executive exhaustive existent existing exotic expensive
+explanatory explicit exponential extensive external extra fair fake false familiar famous fast fat favorite fierce fifth final financial fine finite
+fixed flat flexible floppy foreign foremost formal formatting former forward foundational fourth fragile framed frank fraudulent free french frequent
+fresh friendly frozen full functional fundamental funny future general generative generic gentle geographic german global golden good grammatical
+granular graphical grateful gray great greedy greek green grey guessable guilty handsome handy happy hard hardworking harmful healthy heavy helpful
+hexadecimal hidden hierarchical high historical holistic hollow honest horizontal hot hotplug huge human humble hungry hybrid hypothetical ideal
+identical idle ignorant ill illegal illegitimate illicit immediate implicit important impossible improper inaccessible inadequate inappropriate
+inbound incoming incompatible incomplete inconsistent incorporate incorrect incredible incremental independent indian indispensable individual
+industrial ineffective infected infinite initial inject injured inline inner innocent innovative innumerable insecure insensitive instant insufficient
+intact integral intellectual intensive intentional interactive interchangeable interested interesting internal international intricate intrinsic
+introductory intuitive invalid invaluable invisible irregular irrelevant italian iterative japanese jealous joint key kind knowledgeable large late
+latin latter lawful layered lazy left legal legitimate liable light likely limited linear linguistic liquid literal literary little live local logical
+lonely long loose lossless lossy loud lovely low lowercase lucky lucrative mad magnetic main maintainable major malicious mandatory manual marginal
+massive mathematical mature max maximum meaningful mechanical medical medieval medium mental mere meticulous middle military mindful minimal minimum
+minor missing mobile modern modular monetary monolithic monthly moral mortal multi multi-user multiple musical naked narrow nasty national native
+natural neat necessary negative neural new nice ninth noble noisy noncommercial nonexistent nonfree nonprofit normal northern notable noticeable null
+numeric numerical numerous oblique obscure obvious occasional octal odd official offsite old ongoing opaque open open-source operational opposite
+oppressive optical optional orange orderly ordinary organizational original otterrete outdated outer outgoing overall own pale parallel parameterized
+paravirtualized partial particular past peculiar penal perfect peripheral permanent permissive persistent personal physical pink pivotal plain
+pleasant plentiful poisonous polite political poor popular portable positional positive possible postal potential powerful practical pragmatic pre
+precise precompiled predefined preemptive preferable preferred present pretty previous primary primitive printable prior private privileged proactive
+probable problematic procedural productive prominent prone proper proprietary protectable protective proud pseudonymous public pure purple quick quiet
+raccoglierli raccolto random rapid rare raw readable ready real realistic reasonable recent recognizable recursive red redundant regional regular
+regulatory related relational relative relevant reliable remote removable repetitive reputable reputational resilient resistant respective responsible
+responsive restrictive retail reusable rewarding rich right rigid rigorous ripe risky robust roman rough round royal rude russian sad safe salty
+satisfied savvy scalable scientific seamless secondary secret secure semantic senior sensitive separate sequential serial serious seventh several
+severe sh shared sharp short shy sick significant silent silly similar simple simplified simultaneous single sixth skilled sleepy slight slim slow
+small smart smooth socalled social societal soft solar solid sophisticated sore sorry sour southern spanish special specific speedy spicy square
+stable staging standalone standard static statistical steady stealth steep sticky straightforward strange strict stringent strong stupid stylized
+subsequent substantial subtle successful succinct sudden sufficient suitable sunny superior supplementary sure surprising susceptible suspicious
+sustainable sweet symbolic symmetric synchronous syntactic systematic tall tame tangible tasty technical technological tedious temporary tenth
+terrible textual theoretical thick thin thirsty thorough tight timely tiny tired tiresome top total traditional transparent tricky true trustworthy
+typical ubiquitous ugly unable unallocated unambiguous unary unauthorized unavailable unchanged unclear uncommon uncompressed undefined underlined
+underlying understandable underway unencrypted unexpected unintended unique universal unknown unlikely unlimited unnecessary unnoticed unordered
+unprivileged unprotected unreachable unreadable unrelated unrestricted unsecured unset unsolicited unstable unsupported untrusted unusable unused
+unusual unwanted upcoming upper urgent usable useful useless usual vague valid valuable variable variant varied various vast vegetarian verbal verbose
+versatile vertical vigilant virtual virtualized visible visual vital void volatile voluminous vulnerable warm weak wealthy weekly western wet white
+whole wide widespread wild willing wireless wise wooden worldwide worth worthwhile writable wrong yearly yellow young
+[ADV]
+abruptly absolutely accidentally accordingly accurately actively actually additionally alone alongside alphabetically alternatively anonymously anyway
+anywhere apart apparently appropriately approximately arbitrarily aside asymmetrically asynchronously automatically backward backwards basically
+beforehand besides better briefly carefully categorically certainly clearly closely closer collectively commercially commonly completely
+computationally concurrently constantly continually continuously conveniently conversely correctly covertly currently deep deeply definitely
+deliberately differently digitally directly dramatically dynamically earlier easily effectively efficiently elsewhere entirely equally especially
+essentially eventually exactly exclusively explicitly exponentially expressly extremely falsely faster fewer finally firmly flagrantly forcefully
+forever formally forth fortunately forward freely frequently fully functionally fundamentally further generally geographically globally gradually
+greatly half hardly heavily hence highly historically hopefully horizontally ideally immediately implicitly importantly improperly inadvertently
+incorrectly increasingly incredibly indeed indefinitely independently indirectly individually inherently initially instantly intentionally
+interactively internally internationally largely larger lastly legally likewise literally locally logically mainly manually merely meticulously
+mutually namely nearly necessarily nevertheless newly nonetheless normally notably obviously occasionally officially optionally originally partially
+particularly perfectly periodically permanently persistently physically poorly possibly potentially practically precisely pretty previously primarily
+probably progressively promptly properly publicly purely quicker quickly randomly rarely readily really recently recursively regardless regularly
+relatively reliably remotely repeatedly respectively responsibly retrospectively roughly safely seamlessly secretly securely seemingly semantically
+separately sequentially seriously shorter shortly significantly similarly simply simultaneously slightly slower slowly smoothly solely somewhat
+specially specifically statically straight strictly substantially successfully succinctly surely systematically technically temporarily thereby
+thereof thoroughly tightly totally traditionally truly twice typically ultimately unambiguously unfortunately uniquely universally unknowingly
+vertically virtually visually whatsoever whilst widely wirelessly worldwide worse

@@ -31,7 +31,7 @@ Analisi esaustiva verificata sul codice (`backend/core`, `backend/models`). Ogni
 | Struttura | Campi |
 |---|---|
 | `GraphNode` / `GraphEdge` (enhanced_knowledge_graph.py) | node: id, label, node_type, embedding, description, confidence, source, properties, **examples, sources, consolidation_score, conversation_uses, verified, updated_at** / edge: source/target, relation_type, category, weight, confidence, **evidence: List[str]** |
-| `RELATION_TAXONOMY` + `RelationCategory` | 19 relazioni tipizzate (is_a, part_of, causes, precedes, same_as, opposes, has_property, evidence_for…) con inversa/transitività/simmetria + 7 categorie (HIERARCHICAL/CAUSAL/TEMPORAL/MERONYMIC/ASSOCIATIVE/LOGICAL/EVIDENTIAL) |
+| `RELATION_TAXONOMY` + `RelationCategory` | **41 relazioni tipizzate** (is_a, part_of, causes, precedes, same_as, opposes, supports, evidence_for, proposes, refutes, likes, and 41 total) con **16 transitive** (is_a, specializes, part_of, contains, causes, caused_by, depends_on, precedes, follows, same_as, based_on, basis_for, derived_from, derives, superset_of, subset_of) + inversa/simmetria + 7 categorie (HIERARCHICAL/CAUSAL/TEMPORAL/MERONYMIC/ASSOCIATIVE/LOGICAL/EVIDENTIAL). Verificato su `core/enhanced_knowledge_graph.py` |
 | `OntologyNode` / `OntologyRelation` (ontology_engine.py) | nodo versionato (version, history, aliases) + relazione con evidence |
 | `ConceptNode` / `Relation` (semantic_graph.py) | nodo con meaning, context, historical_trace + relazione pesata |
 | `EntityType` / `ConceptType` / `RelationType` | enumerazioni ontologiche (PERSON/COMPANY/PRODUCT/…, RISK/STRATEGY/CAUSE/EFFECT/…, IS_A/PART_OF/…, 21 valori) |
@@ -142,7 +142,7 @@ Analisi esaustiva verificata sul codice (`backend/core`, `backend/models`). Ogni
 
 ## 16. API (`AskResponse` — modello completo)
 
-answer, confidence, doubt, learning_event, verdict, num_neurons_activated, structured_answer, evaluator_output, autonomy, progression, exploration_level, question_type, reasoning_conclusion, simulation_outcome, curiosity_questions, language_analysis, cre_response_id, intent, complexity, knowledge_status, entities, related_concepts, reasoning_status, response_mode (+spiegazione), self_model_confidence, knowledge_confidence, external_sources, reasoning_required, self_reflection, consensus, fused_knowledge, explanation, confidence_breakdown, cognitive_synthesis, transparency, composition, **domain_knowledge, knowledge_artifact, domain_validation, domain_evolution, knowledge_level** (modulo conoscenza)
+answer, confidence, doubt, learning_event, verdict, num_neurons_activated, structured_answer, evaluator_output, autonomy, progression, exploration_level, question_type, reasoning_conclusion, simulation_outcome, curiosity_questions, language_analysis, cre_response_id, intent, complexity, knowledge_status, entities, related_concepts, reasoning_status, response_mode (+spiegazione), self_model_confidence, knowledge_confidence, external_sources, reasoning_required, self_reflection, consensus, fused_knowledge, explanation, confidence_breakdown, cognitive_synthesis, transparency, composition, **domain_knowledge, knowledge_artifact, domain_validation, domain_evolution, knowledge_level** (modulo conoscenza), **answer_intelligence** (R12: dict opzionale dell'Answer Intelligence Engine, `None` finché `AEON_ANSWER_INTELLIGENCE` è OFF; quando attivo: status/intent/confidence/abstention/provenance/answer composita deterministica)
 
 ## 17. Esperienze (tre livelli)
 
@@ -205,6 +205,104 @@ Endpoint: `GET /api/v1/knowledge/concepts[?q=]`, `GET /api/v1/knowledge/concepts
 
 Flusso: upload file → `FileParser.save_and_parse` → hook `_run_semantic_learning` → `learn()` → estrazione → `ConceptValidationLayer` (gate) → upsert `GraphNode` (con sources/consolidation_score) → edge tipizzati → `KnowledgeConsolidationSystem.update_node` (tier). La risposta `domain_knowledge` del router arricchisce il result con `self_memory` (view) e `graph_knowledge` (bool); per domini ignoti risponde "Non ho ancora appreso conoscenze su {domain}." senza inventare.
 
+## 23. Answer Intelligence Engine (R12, `core/answer/` — deterministico, zero-LLM)
+
+Pipeline non generativa (zero modelli linguistici, I-15/R12-I07): `understand → plan → retrieve (KG read-only) → assemble → infer → build_claims → verify → confidence → abstention → compose → provenance`. KG iniettato (mai import `_sm`), moduli a dipendenza esplicita.
+
+| Struttura | File | Campi |
+|---|---|---|
+| `AnswerStatus` / `AnswerMode` / `AbstentionReason` (Enum) | models.py | VERIFIED/UNKNOWN/CONFLICTING; direct/explanatory/causal/procedural/diagnostic/comparative; 8 ragioni (insufficient_evidence, ambiguous_entity, conflicting_evidence, invalid_derivation, unknown, inference_limit, low_grounding, low_confidence) |
+| `ConversationContext` | models.py | previous_question, messages (solo risoluzione frammenti "e come?") |
+| `Evidence` | models.py | claim_id, source, relation, target, confidence, provenance, origin (kg_edge/kg_node/derived_transitive/multihop/conflict), category, canonical_source, obsolete |
+| `Claim` | models.py | statement, type (FACT/DERIVED_FACT/CAUSE/CONTRADICTION/UNKNOWN), confidence, evidence, provenance, verification |
+| `PipelineResult` | models.py | intent, answer_mode, query_id/plan_id (sha256[:12]), status, entities/resolved/unresolved, relations, constraints, temporal, negation, retrieved/assembled/derived/conflicts, claims, verification, abstention, **abstention_ceiling** (ceiling canonico §18), confidence_breakdown (5 dims), **confidence_9_signal** (breakdown canonico 9 segnali §31), confidence, confidence_class, answer, provenance, **counts** (§48), conversation_note (timings solo come attributo, esclusi dall'output strutturato R12-I04) |
+| `QueryPlan` | query_understanding.py | intent, entities, relations (oltre 30 alias IT/EN toward canonical), temporal, negazione, concepts, attributes, constraints, answer_mode |
+| `Plan` / `SubQuery` | planner.py | steps, mode, answer_mode, limits (max_hops 3/branching 4/evidence 8/inference_steps 4, overridabili con cap), sub_queries con hash stabile |
+| `nine_signal_breakdown` / `composite_nine` | confidence.py | §31: riusa `ConfidenceEngine._geometric_combine` (media geometrica pesata canonica 9 segnali) sui soli segnali misurati; router-only → `None` (esclusi, mai azzerati) |
+| `verify_claims` | verifier.py | verdict VERIFIED/UNSUPPORTED per claim, grounding, hallucination_risk |
+| `evaluate` / `confidence_ceiling` | abstention.py | `confidence_class` HIGH/MEDIUM/LOW/EXPLORATORY (0.70/0.40/0.15); 8 ragioni in ordine fisso; ceiling NO_EVIDENCE 0.15 / WEAK 0.45 / SELF 0.95 importati da `KnowledgeAvailabilityGate`; i conflitti non causano abstention per intent contradiction/comparative |
+| `compose` | composer.py | template fissi direct/causal/procedural/diagnostic/comparative/explanatory, dedup statement, MAI inventa frasi |
+| `answer_sync` / `answer` | orchestrator.py | pipeline completa; parametro opzionale `trust=` (§30, mappa source_type→trust, mai elimina fonti); `counts` (§48) |
+
+Integrazione `/ask`: campo `answer_intelligence` (opzionale) su `AskResponse`; hook env-gated `AEON_ANSWER_INTELLIGENCE` (default OFF) in `api/routes/ask.py._ask_sync` prima del cache put, in try/except con log (mai rompe `/ask`). Invarianti R12-I01..I07 (claim solo verificati, zero-LM verificato, UNKNOWN onesto, determinismo byte a parità di KG, provenance claim→evidence→KG). Performance misurata (`tests/answer/perf_probe.py`): p50≈0.10ms p95≈0.15ms warm su sample KG in memoria (lower bound cache-hit ≈ 0.07ms).
+
+## 24. Modelli cognitivi (self / user / world / stato / fabric)
+
+| Struttura | File | Campi |
+|---|---|---|
+| `SelfModel` | self_model.py | stato dell'auto-conoscenza (consapevolezza, identità, memoria di sé) |
+| `InteractionRecord` / `UserInterest` / `UserGoal` / `FeedbackRecord` / `UserState` | user_model.py | per-utente: interazioni, interessi, obiettivi, feedback, stato aggregato |
+| `WorldEntity` / `WorldModel` | world_model.py | entità del mondo esterno e modello aggregato |
+| `KnowledgeLevel` (IntEnum) / `ConfidenceVector` | cognitive_state_model.py | livelli di conoscenza e vettore multidimensionale di confidence |
+| `EventPriority` / `ModuleStatus` / `ConflictResolution` (Enum) | cognitive_fabric_models.py | priorità eventi, stato moduli, risoluzione conflitti |
+| `CognitiveFabricEvent` / `ModuleProposal` / `ConflictRecord` / `CognitiveSnapshot` / `ModuleMetrics` | cognitive_fabric_models.py | eventi del fabric, proposte moduli, record conflitti, snapshot cognitivi, metriche |
+
+## 25. DCF — Distributed Cognition Fabric (`core/dcf/`)
+
+| Struttura | File | Descrizione |
+|---|---|---|
+| `DCFConfig` | dcf/config.py | configurazione del fabric distribuito |
+| `DistributedConfiguration` | dcf/distributed_configuration.py | configurazione distribuita |
+| `DistributedCognitionEngine` | dcf/distributed_cognition_engine.py | orchestrazione del fabric (cognizione distribuita) |
+| `create_dcf_engine` | dcf/__init__.py | factory del motore |
+| `serialize_artifact` / `deserialize_artifact` / `serialize_artifact_batch` / `deserialize_artifact_batch` / `compute_delta` / `artifact_size` | dcf/artifact_serializer.py | serializzazione binaria comprimibile di `CognitiveArtifact`, delta e dimensioni |
+| `validate_artifact` (+ validatori per tipo: knowledge/belief/hypothesis/concept/reasoning/capability_delta) | dcf/artifact_validator.py | validazione strutturale degli artifact |
+| sub-package `accf` / `aeml` / `ccsf` | dcf/ | sottosistemi del fabric (autonomous/cognitive continua) |
+
+## 26. SourceContinuum (`core/source_continuum.py`)
+
+| Struttura | Descrizione |
+|---|---|
+| `register_ingested_source` | registrazione fonte già assimilata (idempotente) |
+| `chunk_text` | suddivisione testo in unità (max 2000 char/unità) |
+| `SourceUnit` | unità di conoscenza (testo chunk, origine normalizzata) |
+| `SourceProcessingTrace` | traccia di elaborazione per unità |
+| `SourceRecord` | record completo della sorgente (stato, copertura, novità, pianificazione) |
+| `SourceCoverageReport` | report copertura/novità multi-sorgente (ratio artefatti/unità coperte) |
+| `ReprocessingTarget` | target di rielaborazione (fonte + priorità) |
+
+Ciclo: Web→Continuum→revisit (grazie alla provenance `source_id`/`unit_id`); KG, gap e qualità restano coerenti alla rilettura (obsoletanza/chiamata a ritroso gestita da `contradiction_classifier`).
+
+## 27. Relevance, Grounding e Trust (QUALITY SIGNAL della conoscenza)
+
+| Struttura | File | Descrizione |
+|---|---|---|
+| `ContextAnalyzer` / `RelevanceFilter` / `RelevanceScorer` + `RelevanceIntent`/`RelevanceVerdict`/`RelevanceScore`/`RejectedItem`/`RelevantKnowledgeResult` | knowledge_relevance/ | pertinenza contextualizzazionale della conoscenza |
+| `RelevanceScoreEngine` / `TopicSimilarity` / `DomainAlignment` / `SemanticRelevanceValidator` / `RetrievalValidator` + `AlignmentScore`/`SemanticRelevanceResult`/`RetrievalValidationReport`/`KnowledgeGap`/`SemanticValidationTrace` | relevance/ | pertinenza semantica, allineamento dominio, validazione retrieval |
+| `GroundingEngine` / `ConfidenceGate` / `CoherenceChecker` / `AnswerTypeValidator` / `RelevanceFilter` + `AnswerType`/`GroundingDomain`/`CoherenceVerdict`/`GroundingResult`/`GroundedItem`/`AnswerTypeValidation`/`CoherenceResult` | knowledge_grounding/ | ancoraggio risposta→conoscenza, gate di confidence, coerenza, validazione tipo risposta |
+| `SourceTrust` / `TrustRegistry` | knowledge_quality.py | per-source-type: reliability, stability, last_seen, samples, `observe()`, `trust()`; **trust** che influenza la qualità senza eliminare fonti (R12 §30: `answer_sync(trust=...)`) |
+| `knowledge_quality_score` / `quality_of` | knowledge_quality.py | punteggio qualità R10 (KG + candidati + trust registry) |
+
+## 28. KAE confidence multidimensionale (R4, acquisizione)
+
+| Struttura | File | Descrizione |
+|---|---|---|
+| `CandidateKnowledge` (5 dimensioni) | knowledge_acquisition_engine.py | `semantic`/`validation`/`evidence`/`acquisition`/`consolidation_confidence`, persistite in `to_dict`/`from_dict`, default 0.0 = "non misurato", compatibili con dati legacy |
+| `CandidateKnowledgeStore.update_state(..., dimensions=None)` | knowledge_acquisition_engine.py | clamp 5 dims su ogni transizione di stato |
+| `confidence_dimensions(candidate, validation_confidence, consolidated)` | knowledge_acquisition_engine.py | semantic=estrazione; validation=verdict pipeline; evidence=`min(1, len/3·0.35 + 1.0·0.65·indep_sources_factor)`; acquisition=source_reliability; consolidation=validation solo se consolidato |
+
+## 29. R1–R10 — CURRENT CANONICAL (certificato 2026-09-25)
+
+Stato: **CURRENT CANONICAL**. Le sezioni 1–26 e 30+ descrivono superfici
+storiche o di altro perimetro; per la pipeline di conoscenza R1–R10 fare
+riferimento a questa sezione e alle 27–28.
+
+| Regola | Struttura | File | Contratto |
+|---|---|---|---|
+| **R1** estrazione proposizionale | `extract_knowledge` + `_VERB_PREDICATES` / `_DOMAIN_PHRASES` / `_nominal_is_a_object` / `_strip_lead_determiners` | knowledge_extraction.py | il producer canonico emette terne `subject/predicate/object`; i linguaggi sono `tecnologia` (non aziende); `supporta→supports`, `scritto in→uses/written_in`; il frame copulare rifiuta oggetti verbali, partitivi e filler (`"un altro X"→X`: il determinante non diventa mai classe) |
+| **R3** identità canonica | `GraphNode.aliases` / `add_alias` / `_alias_index` / `find_node` / `remove_node` | enhanced_knowledge_graph.py | alias case-insensitive, **mai** merge di due nodi canonici distinti; `add_node` fail-safe dedup via `find_node`; `remove_node` ripulisce l'indice |
+| **R3** persistenza | `_kg_to_dict` + `load_state` | persistence.py | `aliases`/`canonical_id`/`evidence_ids` serializzati e **ri-indicizzati** dopo il remap del saved-id (`_alias_index`, `_canonical_index`); round-trip verificato |
+| **R5** lifecycle formale | `STATE_OBSERVED`/`CANDIDATE`/`VALIDATED`/`ACQUIRED`/`CONSOLIDATED` + `REJECTED`/`CONFLICTING`/`OBSOLETE`; `can_transition` | knowledge_lifecycle.py | tabella di transizione unica; `check_lifecycle_transition` in candidate_knowledge.py normalizza il legacy `pending`→`CANDIDATE` e **ritorna `False` senza mai sollevare** su una mossa illegale, così il chiamante rifiuta e registra senza interrompere la pipeline di validazione |
+| **R8/R10** qualità strutturale | `knowledge_quality_score(kg, candidates, trust)` | knowledge_quality.py | 6 dimensioni deterministiche 0..1 aggregate per media pesata: `correctness` (fatti verificati/attivi), `semantic_significance` (out-degree relativo), `non_duplication` (candidati unici per fingerprint/source hits), `verification` (pesata dal trust registry), `provenance` (fatti con source/evidence), `reusability` (concetti riusati): **qualità ≠ volume** |
+| **R10** trust per sorgente | `SourceTrust` / `TrustRegistry.observe()` / `trust()` | knowledge_quality.py | `reliability`/`stability`/`verification_count`/`contradiction_count`/`observations`; le contraddizioni osservate degradano la reliability della source-type (penalità `1−0.15·contradictions`, floor 0.3) senza eliminare la fonte |
+| **R9** bucket di apprendimento | `GET /api/v1/knowledge/what-i-learned` | api/routes/knowledge.py | bucket distinti, mai derivati da un'unica aggregazione: `osservazioni`, `osservazioni_nuove`, `candidati_pending`, `candidati_validati`, `candidati_rifiutati`, `candidate_conflitti`, `acquisizioni`, `relazioni`, `non_verificati`, `duplicati_collassati`; `quality_report` (R8) resta separato dai bucket di volume |
+
+Copertura: `backend/tests/test_semantic_and_trust_registry.py` (22 test) +
+`test_abstract_reasoning_layer.py` + `test_concept_lifecycle.py`.
+Protezione: `candidate_knowledge.py`, `persistence.py`, `knowledge_lifecycle.py`,
+`knowledge_quality.py` in `PROTECTED_FILES_BASELINE` (fase518), ri-certificate
+il 2026-09-25 (storico degli hash precedenti conservato nei commenti).
+
 ## Osservazioni architetturali
 
 1. **Due sistemi di credenze paralleli**: `EvolutionaryMemory` (decadente, similarità) vs `MemoryOfChange` (auditabile, mai decadente, con `BeliefRevision`)
@@ -214,7 +312,7 @@ Flusso: upload file → `FileParser.save_and_parse` → hook `_run_semantic_lear
 5. **Pipeline non generativa**: EvidenceGraph→Inference→Synthesis→Narrative→Composition, tutto deterministico con provenance
 6. **Knowledge Graph come memoria primaria**: `SemanticLearningLayer` (testo → concetti/relazioni validati) + `KnowledgeConsolidationSystem` (tier candidato→breve→lungo termine) + `SemanticMemorySystem` (vista per concetto); persistiti in `state.json` via `_kg_to_dict`/`load_state` e ripristinati all'avvio del server (`gs.restore()` in `main.py`)
 
-**Conteggio**: ~90 strutture tipizzate + ~15 Enum, in 22 categorie.
+**Conteggio**: ~95 strutture tipizzate + ~17 Enum, in **29 sezioni** (incl. Answer Intelligence Engine R12, Modelli cognitivi, DCF, SourceContinuum, Relevance/Grounding/Trust, KAE multidimensionale, R1–R10 CURRENT CANONICAL).
 
 ---
 

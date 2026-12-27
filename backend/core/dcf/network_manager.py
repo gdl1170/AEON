@@ -10,8 +10,9 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import httpx
 
 from core.dcf.config import DCFConfig
-from core.dcf.models import CognitiveArtifact, DCFMessage, MessageType, PeerInfo
+from core.dcf.models import CognitiveArtifact, MessageType, PeerInfo, PeerStatus
 from core.dcf.security import sign_message, verify_message
+from core.error_handling import log_silent_error
 
 log = logging.getLogger("aeon.dcf.network")
 
@@ -58,8 +59,8 @@ class NetworkManager:
         for ws in self._ws_connections.values():
             try:
                 await ws.aclose()
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("network_manager", "internal", exc=exc)
         self._ws_connections.clear()
         log.info("NetworkManager stopped")
 

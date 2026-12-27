@@ -1,0 +1,44 @@
+flowchart TB
+    U["Utente / Operatore"] --> FE["Frontend Next.js :3000<br/>dashboard + api.ts"]
+    FE -->|"HTTP /api/v1"| API["FastAPI main.py :8000<br/>middleware + 47 route modules"]
+    API --> AD["ask.py adapter<br/>cache · slash commands · query router"]
+    AD --> CQR{"CognitiveQueryRouter"}
+    CQR -->|COMPUTATIONAL| DET["Deterministic Calculator"]
+    CQR -->|"route terminale"| TDA["DeterministicAnswer"]
+    CQR -->|"altre categorie"| AS["AskApplicationService"]
+
+    subgraph APP["core/application"]
+        AS --> INT["InteractionStage"]
+        INT --> RET["RetrievalStage"]
+        RET --> CC["CognitiveCoreStage"]
+        CC --> OBS["ObservabilityStage"]
+        OBS --> MO["ModuleOrchestrator<br/>parallelo"]
+        MO --> RP["ResponsePipeline"]
+        RP --> RA["ResponseAssembly"]
+        RA --> AC["AnswerComposer"]
+    end
+
+    CC --> CR["CognitiveRouter · 21 fasi<br/>epistemic contract"]
+    CR --> CE["CognitiveEngine"]
+    CR --> KM["Knowledge & Memory"]
+    MO --> KM
+    KM --> KG[("Knowledge Graph + Ontology")]
+    KM --> MEM[("Evolutionary / Episodic Memory")]
+    KM --> KAE["KnowledgeAcquisitionEngine<br/>unica autorità KG"]
+
+    API --> STATE["AEONState singleton"]
+    AS --> STATE
+    CR --> STATE
+    KM --> STATE
+    STATE --> CANON[("state.json + state_assets<br/>data/*.json")]
+    API --> MODEL["MiniLM-L6-v2 · 384d"]
+    CR --> MODEL
+
+    API --> OBSRV["Observatory · MCRL · Metrics"]
+    STATE --> RT["CognitiveRuntime<br/>tick 2s · heartbeat 2.5s<br/>cycle 30s · evolution 60s"]
+    RT --> STATE
+
+    classDef authority fill:#fde68a,stroke:#b45309,color:#111
+    classDef edge fill:#dbeafe,stroke:#1d4ed8,color:#111
+    class KAE authority
+    class API,CQR edge

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -22,9 +21,9 @@ class SimulationModule:
         items = self.memory.retrieve(hyp_emb, top_k=8)
 
         if context:
-            ctx_embs = [self.embed_fn(c) for c in context]
+            _ctx_embs = [self.embed_fn(c) for c in context]
         else:
-            ctx_embs = []
+            _ctx_embs = []
 
         supporting_evidence = 0
         contradicting_evidence = 0

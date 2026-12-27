@@ -21,7 +21,7 @@ from core.domain_knowledge import KnowledgeProfile
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.knowledge_acquisition_engine import authorized_write
 from core.knowledge_object import KnowledgeObject, KnowledgeObjectStore
-from core.knowledge_state import KnowledgeState, KnowledgeStateBuilder
+from core.knowledge_state import KnowledgeStateBuilder
 
 
 def _profile(counts=None, sources=None, examples=None, con=0.9):
@@ -62,7 +62,7 @@ class TestTwo_PendingCandidate:
 class TestThree_ValidatedGraph:
     def test_acquisition_and_consolidation_positive(self):
         kg = EnhancedKnowledgeGraph()
-        with authorized_write():
+        with authorized_write("knowledge_acquisition_engine"):
             n = kg.add_node("python", node_type="linguaggio",
                             embedding=[0.0] * 8, confidence=0.99, source="KAE")
             o = kg.add_node("linguaggio", node_type="classe",
@@ -96,7 +96,7 @@ class TestFour_KnowledgeObjectIsolation:
 class TestFive_ReadOnly:
     def test_kg_and_candidates_unchanged(self):
         kg = EnhancedKnowledgeGraph()
-        with authorized_write():
+        with authorized_write("knowledge_acquisition_engine"):
             a = kg.add_node("a", node_type="c", embedding=[0.0] * 8, source="x")
             kg.mark_verified(a)
         n_before = dict(kg.nodes)

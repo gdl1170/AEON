@@ -22,6 +22,10 @@ from .protocol_phases import (
 )
 
 
+#: Dimension of concept vectors, shared with the neural networks.
+VECTOR_DIMS = 64
+
+
 class CognitiveProtocol:
     def __init__(
         self,
@@ -39,6 +43,10 @@ class CognitiveProtocol:
         self.identity = identity
         self.workspace = workspace
         self.ethical_core = None
+        # Concept vectors must live in the same space as the networks that read
+        # them (LanguageNetwork / ConceptNetwork default to 64): a mixed-size
+        # workspace cannot be averaged and stopped the runtime at the 2nd input.
+        self.vector_dims = VECTOR_DIMS
 
     def set_ethical_core(self, ethical_core):
         self.ethical_core = ethical_core
@@ -126,7 +134,7 @@ class CognitiveProtocol:
             if not clean or len(clean) < 2:
                 continue
             hash_bytes = hashlib.md5(clean.encode()).digest()
-            vec = [((hash_bytes[i % 16] / 255.0) * 2 - 1) for i in range(32)]
+            vec = [((hash_bytes[i % 16] / 255.0) * 2 - 1) for i in range(self.vector_dims)]
             existing = self.graph.find_by_label(clean, exact=True)
             if not existing:
                 obj = CognitiveObject(
@@ -207,12 +215,16 @@ class CognitiveProtocol:
         confidences = [o.confidence for o in self.objects.values()]
         avg_conf = sum(confidences) / len(confidences) if confidences else 0.5
         conflicts = []
-        objects_list = list(self.objects.values())
-        for i in range(len(objects_list)):
-            for j in range(i + 1, len(objects_list)):
-                o1, o2 = objects_list[i], objects_list[j]
+        # A conflict is recorded only between two FACT objects, so only FACT
+        # pairs are compared (insertion order kept: same conflicts, same order).
+        # Comparing every pair first made each question slower as the runtime
+        # graph grew (ADR 2026-12-05 §2.1).
+        facts = [o for o in self.objects.values() if o.object_type == ObjectType.FACT]
+        for i in range(len(facts)):
+            for j in range(i + 1, len(facts)):
+                o1, o2 = facts[i], facts[j]
                 sim = o1.similarity(o2)
-                if sim > 0.9 and o1.object_type == ObjectType.FACT and o2.object_type == ObjectType.FACT:
+                if sim > 0.9:
                     p1 = set(o1.properties.keys())
                     p2 = set(o2.properties.keys())
                     common = p1 & p2

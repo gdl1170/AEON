@@ -1,29 +1,23 @@
 from __future__ import annotations
 
 import copy
-import hashlib
-import json
 import logging
 import time
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 from models.cognitive_bootstrap import (
-    BootstrapValidationResult,
     CognitiveFitness,
     CognitiveGenome,
-    CognitiveSnapshot as LegacySnapshot,
     DomainPack,
-    FoundationConcept,
     FoundationDomain,
-    MaturityLevel,
     OrganizationPack,
 )
 from models.cognitive_lineage import (
+    DOMAIN_EXPERT_PROFILES,
     BirthConfig,
     BirthReason,
     CognitiveMergeResult,
-    DOMAIN_EXPERT_PROFILES,
     DomainExpertProfile,
     EnhancedCognitiveSnapshot,
     LineageNode,
@@ -235,7 +229,7 @@ class SnapshotLineageEngine:
         log.info("Snapshot created: %s (%s)", snap.snapshot_id, snap.name)
         return snap
 
-    def load_snapshot(
+    def activate_snapshot(
         self,
         snapshot_id: str,
         current_genome: Optional[CognitiveGenome] = None,
@@ -251,7 +245,7 @@ class SnapshotLineageEngine:
 
         self.active_snapshot_id = snapshot_id
 
-        log.info("Snapshot loaded: %s (%s, v%s)", snap.snapshot_id, snap.name, snap.version)
+        log.info("Snapshot activated: %s (%s, v%s)", snap.snapshot_id, snap.name, snap.version)
         return True, snap
 
     def branch(

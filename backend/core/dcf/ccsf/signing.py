@@ -1,15 +1,13 @@
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
 import logging
-import time
 import uuid
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Tuple
 
 from core.dcf.ccsf.config import CCSFConfig
-from core.dcf.ccsf.models import SecurityArtifact, AuditEntry, AuditEventType
+from core.dcf.ccsf.models import SecurityArtifact
 
 log = logging.getLogger("aeon.ccsf.signing")
 
@@ -23,7 +21,6 @@ class SigningService:
         payload = self._canonicalize(artifact)
         artifact.hash = hashlib.sha256(payload.encode()).hexdigest()
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-        from cryptography.hazmat.primitives import serialization
 
         priv_bytes = bytes.fromhex(private_key_hex)
         private_key = Ed25519PrivateKey.from_private_bytes(priv_bytes)
@@ -40,8 +37,8 @@ class SigningService:
         if not artifact.signature:
             return False, "Missing signature"
 
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
         from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
         try:
             pub_bytes = bytes.fromhex(public_key_hex)
@@ -65,8 +62,8 @@ class SigningService:
 
     def verify_data(self, data: Dict[str, Any], signature_hex: str, public_key_hex: str) -> bool:
         canonical = json.dumps(data, sort_keys=True, default=str)
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
         from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
         try:
             pub_bytes = bytes.fromhex(public_key_hex)

@@ -1,0 +1,1261 @@
+{
+ "generated": "2026-12-05, before deleting api/_routes_legacy.py",
+ "legacy_operations": [
+  {
+   "method": "DELETE",
+   "path": "/api/v1/files/{file_id}",
+   "served_by": "api.routes.web_files"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/knowledge-graph/edge/{edge_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/knowledge-graph/node/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/ontology/node/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/procedures/{proc_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/abstractions/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/adaptations",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/adaptations/fitness/{target_system}/{target_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/adaptations/lineage/{target_system}/{target_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/adaptations/summary",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/aeon/cognitive_state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/aeon/evolution",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/attention/focus",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/attention/focus/{target_type}",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/attention/signals",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/attention/summary",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/autonomy/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/coherence/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/communication/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/concept/emergent",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/concept/graph",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/concept/history",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/concept/revisions",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/concept/state",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/creativity/best",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/creativity/summary",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/curiosity/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/decisions/summary",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/economy/state",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution/cei",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution/concept-emergence",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution/concept-emergence/graph",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution/concept-space",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution/concept-space/graph",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution/controller",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution/cycle",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution/knowledge-generation",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/evolution/meta-learning",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/experience/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/exploration/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/files",
+   "served_by": "api.routes.web_files"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/goals/active",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/goals/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/goals/summary",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/hypothesis/alternatives",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/hypothesis/list",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/identity/summary",
+   "served_by": "api.routes.identity"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/internal/think",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/internal/thoughts",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/knowledge-graph/hierarchy/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/knowledge-graph/neighbors/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/knowledge-graph/node/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/knowledge-graph/path",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/knowledge-graph/subgraph/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/knowledge-graph/summary",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/knowledge-validation/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/knowledge/confidence",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/language/acquisition-state",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/language/concepts",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/language/evolution",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/language/meaning",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/language/state",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/language/vocabulary",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/maturity/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/memory",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/meta-cognition/biases",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/meta-cognition/health",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/meta-cognition/observations",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/motivation/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/network",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/network/activation",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/network/dynamics",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/neurons/activity",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/cei",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/events/{component}",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/health",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/heatmap",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/metrics",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/snapshots",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/state",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/timeline",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/trajectories",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/observatory/trajectory/{component}",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/ontology/find",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/ontology/hierarchy/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/ontology/neighbors/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/ontology/node/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/ontology/path",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/ontology/relations/{node_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/ontology/search",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/ontology/summary",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/patterns/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/plugins/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/procedures/find/category",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/procedures/find/name",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/procedures/find/tag",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/procedures/search",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/procedures/summary",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/procedures/{proc_id}",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/procedures/{proc_id}/history",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/procedures/{proc_id}/steps",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/progression/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/quality-metrics",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reality/alignment",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reality/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reasoning/explain/{inference_id}",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reasoning/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reasoning/summary",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reasoning/trace/{trace_id}",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reasoning/traces",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reflection/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/runtime/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/self/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/semantic-language/concept-space",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/semantic-language/evolution",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/semantic-language/internal-symbols",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/semantic-language/metrics",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/semantic-language/reflection",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/semantic-language/state",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/semantic/graph",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/semantic/neuron-mapping",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/simulation/counterfactuals",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/simulation/summary",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/simulation/{sim_id}",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/social/state",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/stability/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/substrate/functional-networks",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/substrate/metrics",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/substrate/neural-language-map",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/substrate/plasticity",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/substrate/specializations",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/substrate/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/time/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/truth/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/user/context",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/validation/history",
+   "served_by": "api.routes.validation"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/validation/report",
+   "served_by": "api.routes.validation"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/validation/state",
+   "served_by": "api.routes.validation"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/value-system/state",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/workspace/current",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/workspace/integration",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/workspace/state",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/world/state",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/adaptations",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/adaptations/prune",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/aeon/explain",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/aeon/reflect",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/attention/attend",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/attention/mode",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/attention/signal",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/concept/analogize",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/concept/analyze",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/concept/assign-language",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/concept/combine",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/concept/create",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/concept/form-category",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/concept/induce",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/creativity/analogical",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/creativity/combinatorial",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/decisions/decide",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/decisions/evaluate",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/decisions/{decision_id}/outcome",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/economy/priority",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/economy/release",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/economy/request",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/auto-train",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/concept-emergence/cycle",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/concept-space/create",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/concept-space/evolve",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/controller/apply",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/controller/evaluate",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/controller/propose",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/controller/revert",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/controller/simulate",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/knowledge-generation/generate",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/meta-learning/record",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/evolution/self-train",
+   "served_by": "api.routes.evolution"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/experience/record",
+   "served_by": "api.routes.learning"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/feedback",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/files/upload",
+   "served_by": "api.routes.web_files"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/files/upload-batch",
+   "served_by": "api.routes.web_files"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/goals",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/goals/add",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/goals/{goal_id}/progress",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/hypothesis/create",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/hypothesis/evidence",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/hypothesis/test",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/identity/chapter",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/knowledge-graph/edge",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/knowledge-graph/node",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/knowledge-graph/query",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/knowledge-validation/validate",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/language/analyze",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/language/generate",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/language/generate-v1",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/language/learn",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/language/learn-word",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/language/neural-map",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/language/translate",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/language/understand",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/language/vocabulary/upload",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/meta-cognition/observe",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/observatory/event",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/observatory/provenance",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/observatory/snapshot",
+   "served_by": "api.routes.observatory"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/ontology/concept",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/ontology/entity",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/ontology/relate",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/procedures",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/procedures/execute",
+   "served_by": "api.routes.ontology"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/reality/observe",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/reasoning/execute",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/reasoning/reason",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/reflection/run",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/reset",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/runtime/sleep-mode",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/self/question",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/semantic-language/create-internal-symbol",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/semantic-language/generate",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/semantic-language/learn",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/semantic-language/neural-activate",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/semantic-language/reason",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/semantic-language/reflect",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/semantic-language/translate-concept",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/semantic-language/understand",
+   "served_by": "api.routes.language"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/simulation/accuracy",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/simulation/counterfactual",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/simulation/execute",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/simulation/predictive",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/simulation/procedure/{proc_id}",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/simulation/what-if",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/social/belief",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/social/infer",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/social/signal",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/truth/evidence",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/truth/register",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/user/context",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/user/feedback",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/user/mode",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/user/teach",
+   "served_by": "api.routes.state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/validation/start",
+   "served_by": "api.routes.validation"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/validation/stop",
+   "served_by": "api.routes.validation"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/value-system/constraint",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/value-system/evaluate",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/value-system/signal",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/value-system/weight",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/workspace/access",
+   "served_by": "api.routes.advanced"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/workspace/broadcast/{content_id}",
+   "served_by": "api.routes.advanced"
+  }
+ ],
+ "non_legacy_operations_count": 797
+}

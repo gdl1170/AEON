@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -65,7 +65,7 @@ class SemanticGraph:
                     confidence: float = 0.5,
                     context: str = "",
                     meaning: str = "") -> str:
-        for c in self.concepts.values():
+        for c in list(self.concepts.values()):          # another thread may be adding one
             if c.label.lower() == label.lower():
                 c.experience_count += 1
                 c.confidence = min(1.0, c.confidence + 0.05)
@@ -104,14 +104,14 @@ class SemanticGraph:
             self.relations = self.relations[-3000:]
 
     def find_concept(self, label: str) -> Optional[ConceptNode]:
-        for c in self.concepts.values():
+        for c in list(self.concepts.values()):          # another thread may be adding one
             if c.label.lower() == label.lower():
                 return c
         return None
 
     def search(self, embedding: np.ndarray, top_k: int = 5) -> List[ConceptNode]:
         scored = []
-        for c in self.concepts.values():
+        for c in list(self.concepts.values()):          # another thread may be adding one
             sim = float(np.dot(embedding, c.embedding) / (
                 np.linalg.norm(embedding) * np.linalg.norm(c.embedding) + 1e-8
             ))
@@ -122,7 +122,7 @@ class SemanticGraph:
     def get_connections_to_neurons(self, neurons: Dict,
                                     threshold: float = 0.3) -> List[Tuple[str, str, float]]:
         links = []
-        for cid, concept in self.concepts.items():
+        for cid, concept in list(self.concepts.items()):
             for nid, n in neurons.items():
                 sim = float(np.dot(concept.embedding, n.internal_state) / (
                     np.linalg.norm(concept.embedding) * np.linalg.norm(n.internal_state) + 1e-8

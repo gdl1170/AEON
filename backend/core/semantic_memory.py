@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import logging
-import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+import numpy as np
+
+from core.error_handling import log_silent_error
 from core.knowledge_consolidation import (
     KnowledgeConsolidationSystem,
     MemoryTier,
@@ -129,19 +131,19 @@ class SemanticMemorySystem:
         if mem is not None:
             try:
                 stats["conversations"] = len(getattr(mem, "conversations", []) or [])
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_memory", "internal", exc=exc)
             try:
                 stats["events"] = len(getattr(mem, "historical", None) and
                                       getattr(mem.historical, "records", []) or [])
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_memory", "internal", exc=exc)
         ee = self._experience_engine
         if ee is not None:
             try:
                 stats["experiences"] = len(self._ee_items(ee))
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_memory", "internal", exc=exc)
         return stats
 
     def semantic_stats(self) -> Dict[str, Any]:
@@ -161,14 +163,14 @@ class SemanticMemorySystem:
         if fp is not None:
             try:
                 stats["documents"] = len(getattr(fp, "files", {}) or {})
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_memory", "internal", exc=exc)
         sc = getattr(self._memory, "web_scanner", None)
         if sc is not None:
             try:
                 stats["pages"] = len(getattr(sc, "scan_history", []) or [])
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_memory", "internal", exc=exc)
         return stats
 
     def reasoning_stats(self) -> Dict[str, Any]:
@@ -212,6 +214,18 @@ class SemanticMemorySystem:
 
         edges = self._kg.get_edges(node.id)
         view.connections = len(edges)
+        # The evidence class travels WITH each relation (RC-8 / FASE F), read
+        # from the SINGLE census classifier so an answer path can DECLARE it
+        # instead of asserting a generated or evidence-less relation as if it
+        # were extracted. There is no local classifier here: the callable IS
+        # ``core.evidence_census.edge_evidence_class``. On any failure the
+        # class is ``unclassified`` (not a census class), which every consumer
+        # must treat as "not proven extracted" — never as evidence.
+        try:
+            from core import evidence_census as _evidence
+            _edge_class = _evidence.edge_evidence_class
+        except Exception:
+            _edge_class = None
         seen: List[str] = []
         for e in edges:
             other_id = e.target_id if e.source_id == node.id else e.source_id
@@ -220,7 +234,14 @@ class SemanticMemorySystem:
             rel = {
                 "target": label,
                 "relation_type": e.relation_type,
+                "direction": "out" if e.source_id == node.id else "in",
+                "evidence": next(iter(getattr(e, "evidence", None) or []), ""),
+                "evidences": [str(s) for s in getattr(e, "evidence", None) or []],
                 "confidence": round(e.confidence, 2),
+                "evidence_class": (
+                    _edge_class(e)[0] if _edge_class is not None
+                    else "unclassified"
+                ),
             }
             view.relations.append(rel)
             if label not in seen:
@@ -301,13 +322,21 @@ class SemanticMemorySystem:
         view.overall_confidence = round(max(0.05, min(1.0, overall)), 3)
         view.knowledge_level = view.overall_confidence * 100.0
 
-    def search(self, query: str, limit: int = 20) -> List[Dict[str, Any]]:
-        """Ranked search over semantic memory (concepts in the graph)."""
+    def search(self, query: str, limit: int = 20, embedding: Optional[np.ndarray] = None) -> List[Dict[str, Any]]:
+        """Ranked search over semantic memory (concepts in the graph).
+
+        When ``embedding`` is provided, vector similarity is merged with the
+        keyword score so semantically related nodes rank higher even without
+        literal string matches.
+        """
         if self._kg is None:
             return []
         q = query.strip().lower()
         results = []
-        for node in getattr(self._kg, "nodes", {}).values():
+        nodes = getattr(self._kg, "nodes", {}).values()
+        emb = embedding
+        emb_norm = float(np.linalg.norm(emb)) if emb is not None else 0.0
+        for node in nodes:
             score = 0.0
             label = getattr(node, "label", "").lower()
             if not label:
@@ -321,8 +350,14 @@ class SemanticMemorySystem:
                 score += 0.2
             if score <= 0 and not q:
                 score = 0.5
-            if q and not score:
+            if q and not score and emb_norm < 1e-8:
                 continue
+            node_vec = getattr(node, "embedding", None)
+            if emb_norm > 1e-8 and node_vec is not None:
+                node_norm = float(np.linalg.norm(node_vec))
+                if node_norm > 1e-8:
+                    sim = float(np.dot(emb, node_vec) / (emb_norm * node_norm + 1e-8))
+                    score += 0.5 * max(0.0, sim)
             results.append((score + 0.01 * getattr(node, "consolidation_score", 0.0),
                             node.label, getattr(node, "node_type", "concept")))
         results.sort(reverse=True, key=lambda x: x[0])
@@ -370,8 +405,8 @@ class SemanticMemorySystem:
                 entries = rm.get(name, limit=limit)
                 if entries:
                     return [f"[{e.kind}] {e.content[:300]}" for e in entries]
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_memory", "internal", exc=exc)
         mem = self._memory
         if mem is None:
             return []
@@ -395,8 +430,8 @@ class SemanticMemorySystem:
                         out.append(content[:300])
                     if len(out) >= limit:
                         return out
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("semantic_memory", "internal", exc=exc)
         return out
 
     def _find_procedures(self, name: str, limit: int = 5) -> List[str]:
@@ -423,6 +458,6 @@ class SemanticMemorySystem:
                         out.append(content[:300])
                     if len(out) >= limit:
                         return out
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("semantic_memory", "internal", exc=exc)
         return out

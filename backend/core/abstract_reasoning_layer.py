@@ -34,7 +34,6 @@ Reasoning Engine né Neural Plasticity.
 """
 from __future__ import annotations
 
-import json
 import logging
 import time
 import uuid
@@ -873,13 +872,23 @@ class ConceptSynthesizer:
         )
 
     def _label_for(self, pattern: Pattern) -> str:
+        # A multi-element pattern is an emergent category, not a natural-
+        # language concatenation: "feedback e retroazione (e N altri)" is
+        # noise to the extraction gate, so the whole concept would be
+        # rejected and nothing submitted. Name the emergent category by its
+        # most specific shared feature (deterministic, no generative content);
+        # the individual members remain available in pattern.members →
+        # concept.origin/analogies for provenance.
         if len(pattern.members) == 1:
-            label = pattern.members[0]
-        else:
-            label = " e ".join(pattern.members[:2])
-            if len(pattern.members) > 2:
-                label += f" (e {len(pattern.members) - 2} altri)"
-        return label
+            return pattern.members[0]
+        shared = [
+            f for f in (pattern.features or [])
+            if f and f not in _STOP and len(f) >= 3
+        ]
+        if shared:
+            # longest shared feature = most specific name for the category
+            return max(shared, key=lambda f: len(f))
+        return pattern.members[0]
 
     @staticmethod
     def _principles(pattern: Pattern, analogies: List[Analogy]) -> List[str]:
@@ -1009,19 +1018,20 @@ class AbstractReasoningLayer:
         from core.knowledge_extraction import build_provenance
         for concept in concepts:
             try:
-                metadata = {
-                    "origin": concept.origin,
-                    "principles": concept.principles,
-                    "analogies": concept.analogies,
-                    "abstraction_level": concept.abstraction_level,
-                    "abstraction_level_label": LEVEL_LABELS.get(
-                        concept.abstraction_level, ""),
-                    "state": "candidate",
-                }
                 provenance = build_provenance(
                     source=f"abstract_reasoning:{source or concept.source}",
                     excerpt=concept.evidence[0] if concept.evidence else concept.label,
                 )
+                # The context passed to the KAE must contain the concept's own
+                # label and evidence: ConceptValidationLayer._document_independence
+                # counts label occurrences in context, and a JSON metadata blob
+                # without the label made every concept look document-dependent
+                # → rejected → submit() returned submitted=0.
+                context = " ".join([
+                    concept.label,
+                    *(concept.evidence[:3]),
+                    "origini: " + ", ".join(concept.origin[:4]),
+                ])[:600]
                 candidate = acquisition.submit_candidate(
                     subject=concept.label,
                     predicate="is_a",
@@ -1030,7 +1040,7 @@ class AbstractReasoningLayer:
                     extraction_confidence=concept.confidence,
                     evidence=[f"astrazione {concept.label}",
                               *(concept.analogies[:3])],
-                    context=json.dumps(metadata, ensure_ascii=False)[:600],
+                    context=context,
                     independent_sources=max(1, len(concept.origin)),
                     provenance=[provenance],
                 )
@@ -1165,13 +1175,6 @@ class AbstractReasoningLayer:
                 summary["rejected"] += 1
                 continue
             try:
-                metadata = {
-                    "principle": relation.principle,
-                    "abstraction_level": relation.abstraction_level,
-                    "abstraction_level_label": LEVEL_LABELS.get(
-                        relation.abstraction_level, ""),
-                    "state": "candidate",
-                }
                 provenance = build_provenance(
                     source=f"abstract_reasoning:{source or relation.source}",
                     excerpt=f"{relation.subject} {relation.predicate} {relation.object}",
@@ -1184,7 +1187,10 @@ class AbstractReasoningLayer:
                     extraction_confidence=relation.confidence,
                     evidence=[f"relazione astratta: {relation.render()['relazione_candidata']}",
                               *(relation.evidence[:2])],
-                    context=json.dumps(metadata, ensure_ascii=False)[:600],
+                    context=" ".join([
+                        relation.subject, relation.predicate, relation.object,
+                        *(relation.evidence[:2]),
+                    ])[:600],
                     independent_sources=max(1, 1 + len(relation.evidence)),
                     provenance=[provenance],
                 )

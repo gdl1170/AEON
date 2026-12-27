@@ -33,14 +33,14 @@ const sectionIcons: Record<string, string> = {
 function CodeBlock({ children }: { children: string }) {
   return (
     <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50 overflow-x-auto my-2">
-      <pre className="text-[11px] font-mono text-gray-300 leading-relaxed whitespace-pre-wrap">{children}</pre>
+      <pre className="text-2xs font-mono text-gray-300 leading-relaxed whitespace-pre-wrap">{children}</pre>
     </div>
   );
 }
 
 function InlineCode({ children }: { children: string }) {
   return (
-    <code className="text-[11px] bg-gray-800/60 px-1.5 py-0.5 rounded text-primary font-mono">{children}</code>
+    <code className="text-2xs bg-gray-800/60 px-1.5 py-0.5 rounded text-primary font-mono">{children}</code>
   );
 }
 
@@ -81,7 +81,7 @@ export default function DemoGuide() {
   const content = (t.demo as unknown as Record<string, string>)[`${activeSection}Content`];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-sm font-bold">D</div>

@@ -76,7 +76,7 @@ export default function CognitiveOscilloscope() {
     <div className="absolute inset-0 p-4 overflow-hidden flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-sm font-semibold text-onglass">Cognitive Oscilloscope</div>
-        <div className="text-[11px] text-gray-500 font-mono">
+        <div className="text-2xs text-gray-500 font-mono">
           {view.count} events · {peakCount} live peaks · {view.peaks.length} detected
         </div>
       </div>
@@ -117,20 +117,20 @@ export default function CognitiveOscilloscope() {
         </svg>
         {view.count === 0 && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <span className="text-[11px] text-gray-600 bg-black/40 px-3 py-1.5 rounded-lg border border-white/5">
+            <span className="text-2xs text-gray-600 bg-black/40 px-3 py-1.5 rounded-lg border border-white/5">
               no cognitive activity observed yet
             </span>
           </div>
         )}
-        <div className="absolute top-2 left-2 text-[10px] text-gray-500 uppercase tracking-wider">activation over last {WINDOW_MS / 1000}s</div>
+        <div className="absolute top-2 left-2 text-2xs text-gray-500 uppercase tracking-wider">activation over last {WINDOW_MS / 1000}s</div>
       </div>
 
       {/* Module synchronization */}
       <div className="shrink-0 glass rounded-xl px-4 py-3 border border-white/10">
-        <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Module synchronization</div>
+        <div className="text-2xs uppercase tracking-wider text-gray-500 mb-2">Module synchronization</div>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {topSync.map((s) => (
-            <div key={s.id} className="flex items-center gap-1.5 text-[11px]">
+            <div key={s.id} className="flex items-center gap-1.5 text-2xs">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
               <span className="text-gray-300">{getModule(s.id).label}</span>
               <span className="font-mono text-gray-400">{(s.v * 100).toFixed(0)}%</span>
@@ -141,14 +141,14 @@ export default function CognitiveOscilloscope() {
         <div className="mt-2 space-y-1">
           {topSync.slice(0, 5).map((s) => (
             <div key={s.id} className="flex items-center gap-2">
-              <span className="w-28 shrink-0 text-[10px] text-gray-500">{getModule(s.id).label}</span>
+              <span className="w-28 shrink-0 text-2xs text-gray-500">{getModule(s.id).label}</span>
               <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden">
                 <div className="h-full rounded-full" style={{ width: `${s.v * 100}%`, backgroundColor: s.color }} />
               </div>
             </div>
           ))}
         </div>
-        <div className="mt-2 text-[9px] text-gray-600">Top-5 co-activation with the global wave. Triangle markers = detected peaks.</div>
+        <div className="mt-2 text-2xs text-gray-600">Top-5 co-activation with the global wave. Triangle markers = detected peaks.</div>
       </div>
     </div>
   );

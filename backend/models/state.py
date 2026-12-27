@@ -25,6 +25,10 @@ class StructuredResponse:
     doubt_reasons: List[str]
     knowledge_gaps: List[str]
     processing_path: str
+    # Same reasons as ``doubt_reasons``, each with a machine-usable ``kind``
+    # from ``synthesis_orchestrator.DOUBT_REASON_KINDS``. Additive: the string
+    # list keeps its historical content for existing consumers.
+    doubt_reasons_detailed: List[Dict[str, str]] = field(default_factory=list)
 
 
 @dataclass
@@ -117,6 +121,10 @@ class ReasoningOutput:
     confidence: float
     supporting_evidence: List[str]
     knowledge_gaps: List[str]
+    # FASE 41 (data-producing): per-unit evidence with real producer confidence,
+    # so both strategies can emit a shared-scale certainty (M2/M3). Each unit:
+    # {"text": str, "confidence": float}.
+    evidence_units: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -416,10 +424,12 @@ class CognitiveCycleState:
     total_broadcasts: int = 0
     total_connections_created: int = 0
     total_connections_pruned: int = 0
+    total_neurons_born: int = 0
     last_cycle_duration_ms: float = 0.0
     workers_active: int = 0
     pending_messages: int = 0
     last_internal_thought: Optional[str] = None
+    last_user_input: Optional[str] = None
     total_concepts_evolved: int = 0
     total_predictive_errors: int = 0
 
@@ -531,43 +541,6 @@ class SystemState:
     concept_formation_state: Optional[ConceptFormationState] = None
     reality_state: RealityState = field(default_factory=RealityState)
     neural_substrate: AEONNeuralState = field(default_factory=AEONNeuralState)
-
-
-@dataclass
-class ConceptFormationState:
-    total_concepts: int = 0
-    emergent_concepts: int = 0
-    active_categories: int = 0
-    abstractions_count: int = 0
-    contradictions_resolved: int = 0
-    last_formation_time: float = 0.0
-    current_depth: float = 0.0
-    language_labels_assigned: int = 0
-
-
-@dataclass
-class Observation:
-    id: str
-    source: str
-    timestamp: float
-    data: str
-    embedding: Any = None
-    confidence: float = 0.5
-    reliability: float = 0.5
-
-
-@dataclass
-class Hypothesis:
-    id: str
-    statement: str
-    supporting_evidence: List[str] = field(default_factory=list)
-    contradicting_evidence: List[str] = field(default_factory=list)
-    confidence: float = 0.3
-    status: str = "active"
-    created_at: float = field(default_factory=time.time)
-    last_tested: float = 0.0
-    prediction_error: float = 0.0
-    alternative_group: Optional[str] = None
 
 
 @dataclass

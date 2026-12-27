@@ -103,11 +103,11 @@ export default function FilePipelineAnimation({ active, duration, onComplete }: 
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-lg shadow-cyan-400/50" />
-            <h3 className="text-[10px] font-semibold text-cyan-300 tracking-[0.2em]">
+            <h3 className="text-2xs font-semibold text-cyan-300 tracking-[0.2em]">
               SYNAPSE FLOW
             </h3>
           </div>
-          <span className="text-[10px] font-mono text-cyan-500/60">
+          <span className="text-2xs font-mono text-cyan-400">
             {isDone ? "COMPLETE" : `${stage}/${STAGES.length}`}
           </span>
         </div>
@@ -142,7 +142,7 @@ export default function FilePipelineAnimation({ active, duration, onComplete }: 
                 </div>
 
                 <span
-                  className={`mt-1.5 text-[9px] font-mono font-semibold tracking-wider transition-all duration-300 ${
+                  className={`mt-1.5 text-2xs font-mono font-semibold tracking-wider transition-all duration-300 ${
                     done
                       ? "text-cyan-300"
                       : active
@@ -154,8 +154,8 @@ export default function FilePipelineAnimation({ active, duration, onComplete }: 
                 </span>
 
                 <span
-                  className={`text-[8px] font-mono transition-all duration-300 ${
-                    active ? "text-cyan-400/70" : "text-transparent"
+                  className={`text-2xs font-mono transition-all duration-300 ${
+                    active ? "text-cyan-400" : "text-transparent"
                   }`}
                 >
                   {active ? s.desc : "\u00A0"}

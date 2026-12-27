@@ -4,7 +4,6 @@ import hashlib
 import json
 import logging
 import os
-import shutil
 import time
 import zipfile
 from io import BytesIO
@@ -13,9 +12,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from core.dcf.aeml.config import AEMLConfig
 from core.dcf.aeml.models import (
-    AeonExport, AeonManifest, AuditEventType, CertificateStatus,
-    CognitiveParameters, EvolutionCertificate, EvolutionReadinessResult,
-    ExportStatus, SnapshotDelta, TargetSystem,
+    AeonExport,
+    AeonManifest,
+    EvolutionCertificate,
+    EvolutionReadinessResult,
+    ExportStatus,
+    SnapshotDelta,
 )
 
 log = logging.getLogger("aeon.aeml.export")
@@ -259,12 +261,12 @@ class ExportManager:
         except (FileNotFoundError, TypeError):
             return None
 
-        from copy import deepcopy
         import uuid
+        from copy import deepcopy
 
         new_export = deepcopy(export)
         new_export.export_id = str(uuid.uuid4())
-        new_export.filename = export.filename.replace(".aeon", f"_copy.aeon")
+        new_export.filename = export.filename.replace(".aeon", "_copy.aeon")
         new_export.filepath = os.path.join(self._config.exports_dir, new_export.filename)
         new_export.created_at = time.time()
         new_export.status = ExportStatus.AVAILABLE

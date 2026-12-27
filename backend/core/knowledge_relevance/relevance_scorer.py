@@ -5,6 +5,7 @@ import re
 from typing import Any, Dict, List, Optional
 
 from core.utils import safe_confidence
+
 from .context_analyzer import ContextAnalyzer
 from .models import RelevanceIntent, RelevanceScore
 

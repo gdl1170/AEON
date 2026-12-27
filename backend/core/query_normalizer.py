@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import logging
-import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from models.query_intent import IntentResult, IntentType, NormalizedQuery, SemanticQueryPlan
 
@@ -339,7 +338,7 @@ class QueryNormalizer:
                         if label and entity.lower() in label.lower():
                             related.append(label)
             except Exception as e:
-                log.debug(f"KG expansion error for '{entity}': {e}")
+                log.debug(f"KG expansion error for '{entity}': {e}", exc_info=True)
         return related
 
     def _lookup_ontology(self, entity: str) -> List[str]:
@@ -371,7 +370,7 @@ class QueryNormalizer:
                                             if target and str(target) not in related:
                                                 related.append(str(target))
             except Exception as e:
-                log.debug(f"ontology lookup error for '{entity}': {e}")
+                log.debug(f"ontology lookup error for '{entity}': {e}", exc_info=True)
         if self._kg:
             try:
                 if hasattr(self._kg, 'search'):
@@ -390,7 +389,7 @@ class QueryNormalizer:
                                 if str(label) not in related:
                                     related.append(str(label))
             except Exception as e:
-                log.debug(f"kg lookup error for '{entity}': {e}")
+                log.debug(f"kg lookup error for '{entity}': {e}", exc_info=True)
         return related
 
     def get_query_plan(self, query: str, intent_result: IntentResult) -> SemanticQueryPlan:

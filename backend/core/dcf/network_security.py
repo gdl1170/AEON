@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import ipaddress
 import logging
 import time
 from collections import defaultdict
 from threading import Lock
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Set, Tuple
 
 log = logging.getLogger("aeon.dcf.security")
 

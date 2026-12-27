@@ -69,7 +69,7 @@ export default function ConfigPanelPage() {
           >
             {status?.running ? "■ Stop Engine" : "▶ Start Engine"}
           </button>
-          <span className={`text-[10px] font-mono ${status?.running ? "text-green-400" : "text-gray-500"}`}>
+          <span className={`text-2xs font-mono ${status?.running ? "text-green-400" : "text-gray-500"}`}>
             {status?.running ? "Running" : "Stopped"}
           </span>
         </div>
@@ -110,21 +110,21 @@ export default function ConfigPanelPage() {
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full ${p.status === "online" ? "bg-green-500" : "bg-gray-500"}`} />
                 <span className="text-xs text-white">{p.aeon_id}</span>
-                <span className="text-[10px] text-gray-500">{p.ip_address}:{p.port}</span>
-                <span className={`text-[10px] font-mono ${p.trust_score > 0.5 ? "text-green-400" : "text-yellow-400"}`}>
+                <span className="text-2xs text-gray-500">{p.ip_address}:{p.port}</span>
+                <span className={`text-2xs font-mono ${p.trust_score > 0.5 ? "text-green-400" : "text-yellow-400"}`}>
                   {(p.trust_score * 100).toFixed(0)}%
                 </span>
               </div>
               <button
                 onClick={() => handleDisconnect(p.aeon_id)}
-                className="px-2 py-1 rounded text-[10px] font-mono text-red-400 border border-red-400/20 hover:border-red-400/40 transition-all"
+                className="px-2 py-1 rounded text-2xs font-mono text-red-400 border border-red-400/20 hover:border-red-400/40 transition-all"
               >
                 Disconnect
               </button>
             </div>
           ))}
           {peers.length === 0 && (
-            <p className="text-[10px] text-gray-600 text-center py-4">No peers connected</p>
+            <p className="text-2xs text-gray-600 text-center py-4">No peers connected</p>
           )}
         </div>
       </div>
@@ -147,7 +147,7 @@ export default function ConfigPanelPage() {
 
       <div className="glass rounded-lg p-4">
         <h3 className="text-sm font-semibold text-white mb-3">Configuration</h3>
-        <div className="space-y-3 text-[10px] font-mono">
+        <div className="space-y-3 text-2xs font-mono">
           {Object.entries(configSections).filter(([k]) => k !== "available_profiles" && k !== "profile").map(([section, values]) => (
             <div key={section}>
               <h4 className="text-primary/80 font-medium mb-1 capitalize">{section.replace(/_/g, " ")}</h4>

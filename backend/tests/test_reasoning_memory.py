@@ -1,11 +1,11 @@
 import sys
+
 sys.path.insert(0, '.')
 
-import time
 
 import pytest
 
-from core.reasoning_memory import ReasoningMemory, ReasoningEntry
+from core.reasoning_memory import ReasoningMemory
 
 
 def test_record_and_get():

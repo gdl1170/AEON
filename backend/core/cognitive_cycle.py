@@ -4,16 +4,15 @@ import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional
 
+from core.embedding_provider import EmbeddingProvider
+from core.error_handling import log_silent_error
+from core.memory_of_change import MemoryOfChange
+from core.prediction_engine import PredictionEngine
 from models.epistemic_models import (
     CognitiveCycleResult,
-    EpistemicKind,
     PredictionError,
     PredictionResult,
 )
-
-from core.embedding_provider import EmbeddingProvider
-from core.prediction_engine import PredictionEngine
-from core.memory_of_change import MemoryOfChange
 
 
 class CognitiveCycle:
@@ -198,8 +197,8 @@ class CognitiveCycle:
                         "revision_id": revision_dict["revision_id"],
                         "belief_id": revision_dict["belief_id"],
                     })
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("cognitive_cycle", "internal", exc=exc)
 
         self._last_vec = vec
         self._last_prediction = next_prediction
@@ -214,13 +213,13 @@ class CognitiveCycle:
                     component_states={"prediction_engine": self.prediction_engine.get_state(),
                                       "memory_of_change": self.memory_of_change.get_state()},
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("cognitive_cycle", "internal", exc=exc)
         if self.observatory is not None and hasattr(self.observatory, "set_cognitive_metrics"):
             try:
                 self.observatory.set_cognitive_metrics(self.get_metrics())
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("cognitive_cycle", "internal", exc=exc)
 
         return CognitiveCycleResult(
             step_id=step_id,

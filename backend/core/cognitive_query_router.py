@@ -23,11 +23,15 @@ from __future__ import annotations
 
 import ast
 import logging
+import math
 import operator
 import re
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, Optional
+
+from core.linguistic.gate import enabled as linguistic_on
+from core.math_functions import math_function_answer
 
 log = logging.getLogger("aeon")
 
@@ -38,6 +42,7 @@ class QueryCategory(str, Enum):
     REASONING = "Reasoning Query"
     TRANSFORMATION = "Transformation Query"
     ACTION = "Action Query"
+    GENERATION = "Generation Query"
 
 
 _HANDLERS: Dict[QueryCategory, str] = {
@@ -46,6 +51,7 @@ _HANDLERS: Dict[QueryCategory, str] = {
     QueryCategory.REASONING: "ReasoningEngine",
     QueryCategory.TRANSFORMATION: "LanguageProcessing",
     QueryCategory.ACTION: "ExecutionLayer",
+    QueryCategory.GENERATION: "GenerationLayer",
 }
 
 
@@ -78,9 +84,9 @@ class CognitiveQueryRoute:
 
 # "5*9", "12 + 7", "quanto fa 5 per 9", "5^2", "20/4"
 _ARITHMETIC_OPERATOR = r"[+*\-×x÷/^%]"
+_ARITHMETIC_OPERAND = r"\(*\s*[-+]?\d+(?:[.,]\d+)?\s*\)*"
 _ARITHMETIC_EXPR = re.compile(
-    r"[-+]?\d+(?:[.,]\d+)?(?:\s*" + _ARITHMETIC_OPERATOR +
-    r"\s*[-+]?\d+(?:[.,]\d+)?)+"
+    _ARITHMETIC_OPERAND + r"(?:\s*" + _ARITHMETIC_OPERATOR + r"\s*" + _ARITHMETIC_OPERAND + r")+"
 )
 
 # "5 km in miglia", "converti 20 °C in Fahrenheit"
@@ -101,7 +107,17 @@ _CONVERSION_RE = re.compile(
     r"\s+(?:in|to)\s+" + _UNIT_PATTERN,
     re.IGNORECASE,
 )
-_CONVERSION_WORDS = ("converti", "conversione", "convert", "conversion", "quanto fa")
+_MATHS_REQUEST = re.compile(
+    r"\b(?:converti|conversione|convert|conversion|quanto fa|quanto fanno|calcola|risolvi|semplifica|solve)\b"
+    r"|^[\dx+\-*/^().,\s]*x[\dx+\-*/^().,\s]*=[\dx+\-*/^().,\s]+$")
+_DATE = re.compile(r"\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}([/-])\d{1,2}\1\d{4})\b")
+# The only words that may surround an expression without changing its meaning.
+_AROUND_AN_EXPRESSION = frozenset(
+    "fa fanno è e' il risultato valore di del della qual quale mi puoi calcoli calcolare calcolami dimmi "
+    "per favore operazione espressione somma how much what is the result of please =".split())
+_TRANSFORMATION_REQUEST = re.compile(
+    r"^\W*(?:(?:puoi|potresti|mi|fammi|scrivi|un|una)\s+)*(?:riassu|sintetizz|traduc|tradur|traduzione|riscriv|riformul|parafras"
+    r"|translate|summari[sz]e|rewrite)", re.I)
 
 _ACTION_PATTERNS = [
     "crea file", "crea un file", "crea il file", "crea file",
@@ -116,12 +132,28 @@ _ACTION_PATTERNS = [
 
 _TRANSFORMATION_PATTERNS = [
     "traduci", "traduzione", "translate", "translation",
-    "riassumi", "riassunto", "summarize", "summary",
+    "riassumere", "tradurre", "riassumi", "riassunto", "summarize", "summary",
     "sintetizza", "synthetize", "riscrivi", "rewrite",
     "riformula", "parafrasi", "paraphrase",
     "in inglese", "in francese", "in tedesco", "in spagnolo",
     "in italiano", "in english", "in french",
 ]
+
+# GENERATION: l'utente chiede di produrre un artefatto (codice, programma,
+# testo). È un atto operativo, non una domanda su un argomento: va riconosciuto
+# come tale o "scrivi un prototipo Python" diventa "conoscenza su Python".
+_GENERATION_PATTERNS = [
+    "scrivi un", "scrivi una", "scrivimi", "scrivi il codice", "scrivi del codice",
+    "genera un", "genera una", "genera il codice", "genera del codice",
+    "implementa", "implementare", "implementami",
+    "crea un prototipo", "crea una funzione", "crea un programma",
+    "crea uno script", "crea una classe", "crea un'app", "crea un app",
+    "sviluppa un", "sviluppa una", "sviluppa il",
+    "write a", "write the code", "generate a", "generate code", "implement a",
+    "prototipo", "prototype", "boilerplate", "snippet",
+]
+
+_ASKS = re.compile(r"\W*(?:che|chi|cos[ae']|qual[ie']?|quant[oaie]|dove|quando|come|perch[eéè]|what|who|which|where|when|why|how|is|are|does|do)\b")
 
 _REASONING_PATTERNS = [
     "perché", "perche", "why", "quali conseguenze", "che conseguenze",
@@ -137,6 +169,61 @@ _KNOWLEDGE_PATTERNS = [
     "significa", "meaning of", "spiega", "explain", "descrivi", "describe",
     "parlami di", "tell me about", "cosa sono", "what are",
 ]
+
+# ── Probabilità: problemi Bayesiani con tutti i parametri dichiarati ──────
+# Un problema che dichiara prevalenza, sensibilità e falsi positivi è un
+# calcolo, non una domanda di conoscenza: la soglia di pertinenza non deve
+# sostituire l'aritmetica (Test 3 del protocollo di valutazione).
+_LABEL_BOUNDARY = r"(?<![0-9a-zàèéìòù])"
+_LABEL_VALUE = r"(?![0-9a-zàèéìòù])[^0-9%]{0,40}?(\d+(?:[.,]\d+)?)\s*%"
+
+_PRIOR_LABELS = ("prevalenza", "probabilità iniziale", "prior", "tasso di base")
+_SENSITIVITY_LABELS = ("sensibilità", "sensitivity")
+_FALSE_POSITIVE_LABELS = (
+    "falsi positivi", "falso positivo", "false positives", "false positive",
+)
+
+
+def _labelled_percentage(labels: tuple, text_lower: str) -> Optional[float]:
+    """Return the percentage written after the first matching label."""
+    for label in labels:
+        match = re.search(
+            _LABEL_BOUNDARY + re.escape(label) + _LABEL_VALUE, text_lower
+        )
+        if match:
+            try:
+                return float(match.group(1).replace(",", ".")) / 100.0
+            except ValueError:
+                return None
+    return None
+
+
+def _bayes_posterior(text_lower: str) -> Optional[str]:
+    """P(H|+) from prevalence, sensitivity and false-positive rate.
+
+    Returns None when any of the three parameters is missing: an absent input
+    is never assumed.
+    """
+    prior = _labelled_percentage(_PRIOR_LABELS, text_lower)
+    sensitivity = _labelled_percentage(_SENSITIVITY_LABELS, text_lower)
+    false_positive = _labelled_percentage(_FALSE_POSITIVE_LABELS, text_lower)
+    if prior is None or sensitivity is None or false_positive is None:
+        return None
+
+    true_positive_mass = sensitivity * prior
+    false_positive_mass = false_positive * (1.0 - prior)
+    evidence = true_positive_mass + false_positive_mass
+    if evidence <= 0.0:
+        return None
+    posterior = true_positive_mass / evidence
+    return (
+        "Probabilità a posteriori dopo un allarme positivo (teorema di Bayes):\n"
+        "P(H|+) = P(+|H)·P(H) / [P(+|H)·P(H) + P(+|¬H)·P(¬H)]\n"
+        f"= ({sensitivity:.2f} × {prior:.2f}) / "
+        f"({sensitivity:.2f} × {prior:.2f} + "
+        f"{false_positive:.2f} × {1.0 - prior:.2f})\n"
+        f"= {true_positive_mass:.4f} / {evidence:.4f} ≈ {posterior * 100:.2f}%"
+    )
 
 
 def _clamp_text(text: str, length: int = 80) -> str:
@@ -157,9 +244,39 @@ class CognitiveQueryRouter:
         q = query.strip()
         lowered = q.lower()
 
+        # 0. Probabilità: problema bayesiano con i tre parametri dichiarati.
+        # Il calcolo è deterministico e non richiede conoscenza del mondo.
+        posterior = _bayes_posterior(lowered)
+        if posterior:
+            return self._build_route(
+                q, QueryCategory.COMPUTATIONAL, 0.98,
+                "probability:bayes",
+                "Problema probabilistico con prevalenza, sensibilità e falsi "
+                "positivi: risolto con il teorema di Bayes.",
+                answer=posterior,
+            )
+
+        # Deduction from premises written in the question: logic over stated
+        # data, no graph. Only when the premises decide or are all understood.
+        from core.premise_reasoning import premise_answer  # lazy: pulls the extractor
+        deduced = premise_answer(q)
+        if deduced:
+            return self._build_route(
+                q, QueryCategory.COMPUTATIONAL, 0.98,
+                "logic:stated_premises",
+                "Deduzione dalle sole premesse scritte nella domanda.",
+                answer=deduced,
+            )
+        computed = math_function_answer(lowered)
+        if computed:
+            return self._build_route(
+                q, QueryCategory.COMPUTATIONAL, 1.0,
+                "math_function", "Funzione matematica rilevata.",
+                answer=computed,
+            )
+
         # 1. Computational Query: operazioni deterministiche
-        arithmetic = _ARITHMETIC_EXPR.search(_normalize_expression_text(q))
-        if arithmetic:
+        if _is_a_whole_calculation(q):
             return self._build_route(
                 q, QueryCategory.COMPUTATIONAL, 1.0,
                 "arithmetic_expression", "Espressione aritmetica rilevata.",
@@ -171,11 +288,11 @@ class CognitiveQueryRouter:
                 "unit_conversion", "Conversione di unità rilevata.",
                 answer=self._run_conversion(q),
             )
-        if any(w in lowered for w in _CONVERSION_WORDS) and re.search(r"\d", q):
+        if _MATHS_REQUEST.search(lowered) and re.search(r"\d", q):
             return self._build_route(
                 q, QueryCategory.COMPUTATIONAL, 0.95,
                 "conversion_keyword", "Richiesta di calcolo/conversione.",
-                answer=self._run_calculator(q),
+                answer="Nessuna operazione aritmetica riconosciuta. Non lo so calcolare.",
             )
 
         # 2. Action Query: esecuzione su file/configurazione
@@ -199,9 +316,31 @@ class CognitiveQueryRouter:
                     q, QueryCategory.TRANSFORMATION, 0.9,
                     f"transformation:{pat}",
                     "Richiesta di trasformazione del testo.",
+                    answer=(
+                        "Non lo so fare: non riassumo, non traduco e non riscrivo testi. "
+                        "Posso citare ciò che le fonti che ho letto dicono su un argomento."
+                    ) if _TRANSFORMATION_REQUEST.search(q) else "",
                 )
 
-        # 4. Reasoning Query
+        # 4. Generation Query: produrre un artefatto (codice, programma, testo)
+        asked = linguistic_on() and _ASKS.match(lowered)      # "cos'è un prototipo?" asks, "scrivi un prototipo" orders
+        for pat in _GENERATION_PATTERNS:
+            if pat in lowered and not asked:
+                return self._build_route(
+                    q, QueryCategory.GENERATION, 0.9,
+                    f"generation:{pat}",
+                    "Richiesta di generazione di un artefatto, non di conoscenza.",
+                    answer=(
+                        "Richiesta di generazione rilevata (Generation Query, "
+                        "handler GenerationLayer): l'utente chiede di produrre un "
+                        "artefatto (codice, programma, testo). AEON non dispone di "
+                        "un motore di generazione: non scrive codice, non compila "
+                        "e non esegue programmi. Può spiegare concetti, recuperare "
+                        "la propria conoscenza e ragionare su dati forniti."
+                    ),
+                )
+
+        # 5. Reasoning Query
         for pat in _REASONING_PATTERNS:
             if pat in lowered:
                 return self._build_route(
@@ -268,11 +407,11 @@ class CognitiveQueryRouter:
         expr = _ARITHMETIC_EXPR.search(text)
         if not expr:
             return "Nessuna operazione aritmetica riconosciuta."
-        expression = expr.group(0).replace(" ", "").replace("^", "**")
+        shown = _balanced(expr.group(0).replace(" ", "")).replace("^", "**")
         try:
-            value = _safe_eval(expression)
-            return f"{expression} = {_format_number(value)}"
-        except (ValueError, ZeroDivisionError, ArithmeticError, OverflowError):
+            value = _safe_eval(shown)
+            return f"{shown} = {_format_number(value)}"
+        except (ValueError, ZeroDivisionError, ArithmeticError, OverflowError, RecursionError):
             return "Operazione non esprimibile in questo dominio."
 
     # ── Conversioni unità ────────────────────────────────────────────────
@@ -305,15 +444,42 @@ class CognitiveQueryRouter:
 
 def _normalize_expression_text(text: str) -> str:
     t = text.lower()
-    t = re.sub(r"(\d)\s+per\s+(\d)", r"\1*\2", t)
-    t = re.sub(r"(\d)\s+x\s+(\d)", r"\1*\2", t)
+    t = re.sub(r"(\d+)\s+per\s+(\d+)", r"\1*\2", t)
+    t = re.sub(r"(\d+)\s+x\s+(\d+)", r"\1*\2", t)
+    t = re.sub(r"\bdiviso per\b|\bdivisa per\b", " / ", t)
+    t = re.sub(r"\bdiviso\b|\bdivisa\b", " / ", t)
     t = t.replace("**", "^").replace("×", "*").replace("÷", "/").replace(",", ".")
     t = re.sub(r"\bquanto fa\b", " ", t)
     t = re.sub(r"\bquanto è\b|\bquanto e\b", " ", t)
     t = re.sub(r"\bquanto\b", " ", t)
     t = re.sub(r"\bcalcola\b|\bcalculate\b|\bconverti\b|\bconvert\b", " ", t)
-    t = re.sub(r"[\?\.!:]", " ", t)
+    t = re.sub(r"\bal\s+quadrato\b", "^2", t)
+    t = re.sub(r"\bal\s+cubo\b", "^3", t)
+    t = re.sub(r"(?<=[\d)])\s+(?:elevat[oa]\s+)?(?:alla|a)\s+(?:potenza\s+)?(?=\d)", "^", t)
+    t = re.sub(r"(?<=[\d)])\s+(?:più|piu)\s+(?=[\d(])", "+", t)
+    t = re.sub(r"(?<=[\d)])\s+meno\s+(?=[\d(])", "-", t)
+    t = re.sub(r"(?<=[\d)])\s+fratto\s+(?=[\d(])", "/", t)
+    # A point between digits is the decimal comma already converted.
+    t = re.sub(r"[?!:]|\.(?!\d)|(?<!\d)\.", " ", t)
     return t
+
+
+def _is_a_whole_calculation(query: str) -> bool:
+    """Whether the expression is all the request says: a piece of it is not its answer."""
+    if _DATE.search(query):
+        return False
+    text = _normalize_expression_text(query)
+    expr = _ARITHMETIC_EXPR.search(text)
+    return bool(expr) and set((text[:expr.start()] + " " + text[expr.end():]).split()) <= _AROUND_AN_EXPRESSION
+
+
+def _balanced(expr: str) -> str:
+    """Drop unmatched parentheses at the ends of a captured expression."""
+    while expr.startswith("(") and expr.count("(") > expr.count(")"):
+        expr = expr[1:]
+    while expr.endswith(")") and expr.count(")") > expr.count("("):
+        expr = expr[:-1]
+    return expr
 
 
 def _safe_eval(expr: str) -> float:
@@ -321,7 +487,8 @@ def _safe_eval(expr: str) -> float:
 
     _bin = {
         ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
-        ast.Div: operator.truediv, ast.Mod: operator.mod, ast.Pow: operator.pow,
+        # math.pow refuses at once what cannot be written: 9**9**9 froze AEON.
+        ast.Div: operator.truediv, ast.Mod: operator.mod, ast.Pow: math.pow,
     }
     _un = {ast.UAdd: operator.pos, ast.USub: operator.neg}
 

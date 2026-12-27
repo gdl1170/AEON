@@ -1,36 +1,15 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from api.routes._shared import (
-    _sm, engine, memory, learning, ontology, knowledge_graph,
-    reasoning_engine, attention, simulation_engine,
-    meta_cognition, value_system, goal_generator, decision_engine,
-    creative_synthesis, social_cognition, narrative_identity,
-    cognitive_economy, global_workspace, observatory,
-    cre, orchestrator_v2,
-    meta, evaluator, budget, identity, state,
-    reasoning, simulation, autonomy, exploration, progression,
-    self_model, goal_manager, world_model, curiosity_engine, motivation,
-    reflection, knowledge_validation, time_engine, experience_engine,
-    stability_engine, maturity_engine, truth_engine, coherence_engine,
-    runtime, scheduler, message_bus, thought_engine,
-    semantic_graph, language_cognition, language_generator, language_learning,
-    internal_language, concept_formation, concept_space,
-    internal_representation, multilingual_mapper, semantic_language_engine,
-    language_acquisition, grammar_engine, language_state,
-    language_evolution_state, reality_alignment, concept_emergence,
-    dynamic_concept_space, meta_learning, evolution_controller,
-    knowledge_generation, user_model, user_interface, explanation_engine,
-    neural_specialization, neural_plasticity, neural_population,
-    concept_space_engine, language_evolution, self_organization,
-    collective_intelligence, cognitive_state, validation,
-    kacf_engine, kacf_orchestrator, acef_engine, cmc, fabric,
+    _sm,
+    acef_engine,
 )
+from core.auth import require_poweruser
 
 log = logging.getLogger("aeon")
 router = APIRouter()
@@ -62,7 +41,9 @@ class EducationGoalCreateRequest(BaseModel):
 
 
 @router.post("/education/goal")
-async def education_create_goal(request: EducationGoalCreateRequest):
+async def education_create_goal(
+    request: EducationGoalCreateRequest, _user: dict = Depends(require_poweruser)
+):
     goal = acef.create_goal(
         domain=request.domain,
         description=request.description,
@@ -85,7 +66,9 @@ class EducationTaskRequest(BaseModel):
 
 
 @router.post("/education/task")
-async def education_create_task(request: EducationTaskRequest):
+async def education_create_task(
+    request: EducationTaskRequest, _user: dict = Depends(require_poweruser)
+):
     from models.acef_models import LearningStrategy
     strategy = LearningStrategy(request.strategy)
     goal = acef.create_goal(
@@ -122,7 +105,9 @@ class EducationEvaluateRequest(BaseModel):
 
 
 @router.post("/education/evaluate")
-async def education_evaluate(request: EducationEvaluateRequest):
+async def education_evaluate(
+    request: EducationEvaluateRequest, _user: dict = Depends(require_poweruser)
+):
     mastery = acef.assess_concept(request.concept)
     return {"mastery": mastery.to_dict()}
 
@@ -133,7 +118,9 @@ async def education_recommendations():
 
 
 @router.post("/education/tutor")
-async def education_tutor(concept: str = Query(...), question: str = Query("")):
+async def education_tutor(
+    concept: str = Query(...), question: str = Query(""), _user: dict = Depends(require_poweruser)
+):
     return acef.tutor(concept, question)
 
 
@@ -148,20 +135,23 @@ async def education_state():
 
 
 @router.post("/education/cycle")
-async def education_run_cycle(goal_id: str = Query(...)):
-    import asyncio
+async def education_run_cycle(
+    goal_id: str = Query(...), _user: dict = Depends(require_poweruser)
+):
     result = await acef.run_education_cycle(goal_id)
     return result.to_dict()
 
 
 @router.post("/education/evolve")
-async def education_evolve(domain: str = Query("general")):
+async def education_evolve(
+    domain: str = Query("general"), _user: dict = Depends(require_poweruser)
+):
     adaptations = acef.evolve_curriculum(domain)
     return {"domain": domain, "adaptations": adaptations}
 
 
 @router.post("/education/detect-gaps")
-async def education_detect_gaps():
+async def education_detect_gaps(_user: dict = Depends(require_poweruser)):
     gaps = acef.detect_gaps()
     return {"gaps_detected": len(gaps), "gaps": [g.to_dict() for g in gaps]}
 
@@ -176,12 +166,15 @@ async def education_generate_material(
     topic: str = Query(...),
     domain: str = Query(...),
     material_type: str = Query("exercise"),
+    _user: dict = Depends(require_poweruser),
 ):
     material = acef.generate_material(topic, domain, material_type)
     return {"material": material.to_dict()}
 
 
 @router.post("/education/record-error")
-async def education_record_error(concept: str = Query(...), error: str = Query(...)):
+async def education_record_error(
+    concept: str = Query(...), error: str = Query(...), _user: dict = Depends(require_poweruser)
+):
     acef.record_error(concept, error)
     return {"status": "recorded"}

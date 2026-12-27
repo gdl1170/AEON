@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import re
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List
 
 from .models import RelevanceIntent
 

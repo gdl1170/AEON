@@ -42,9 +42,12 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import sys
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
+
+from core.error_handling import log_silent_error
 
 log = logging.getLogger("aeon")
 
@@ -796,7 +799,7 @@ def build_controlled_rollout_report(
         unsafe_paths += int(_hidden.get("unsafe", 0))
         unknown_paths += int(_hidden.get("unknown", 0))
     except Exception:  # pragma: no cover - defensive
-        pass
+        log_silent_error("fase517", "audit", exc=sys.exc_info()[1])
 
     rollback_verified = controller.state.rollback_available
     flags_under_control = feature_flags_under_control()

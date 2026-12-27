@@ -4,7 +4,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 import numpy as np
 
@@ -210,7 +210,7 @@ class AdaptationTracker:
 
     def prune_low_fitness(self, threshold: float = 0.2,
                           ontology=None, knowledge_graph=None,
-                          procedural_memory=None) -> Dict[str, List[str]]:
+                          procedural_memory=None, kg_remove=None) -> Dict[str, List[str]]:
         pruned = {"ontology": [], "knowledge_graph": [], "procedural": []}
 
         for lid, lineage in list(self.lineages.items()):
@@ -224,8 +224,13 @@ class AdaptationTracker:
                     ontology.remove_node(tid)
                     pruned["ontology"].append(tid)
                 elif system == "knowledge_graph" and knowledge_graph:
-                    knowledge_graph.remove_node(tid)
-                    pruned["knowledge_graph"].append(tid)
+                    # KG removal must flow through the KAE single gateway
+                    # (PHASE 3 INV-01). Callers pass kg_remove = KAE.remove_node;
+                    # a direct knowledge_graph.remove_node here is rejected by
+                    # the write guard (fail-closed).
+                    remover = kg_remove if callable(kg_remove) else knowledge_graph.remove_node
+                    if remover(tid):
+                        pruned["knowledge_graph"].append(tid)
                 elif system == "procedural" and procedural_memory:
                     procedural_memory.remove_procedure(tid)
                     pruned["procedural"].append(tid)

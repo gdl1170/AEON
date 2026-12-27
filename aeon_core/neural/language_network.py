@@ -1,4 +1,5 @@
 from __future__ import annotations
+import difflib
 import hashlib
 import numpy as np
 from .base_network import BaseNetwork, NetworkOutput
@@ -85,3 +86,26 @@ class LanguageNetwork(BaseNetwork):
         if any(w in text_lower for w in ["/reflect", "/explain", "/teach"]):
             return IntentType.METACOGNITIVE
         return IntentType.INFORMATIONAL
+
+    def analyze(self, text: str):
+        if not text:
+            return [], []
+        tokens: list[str] = []
+        for token in str(text).split():
+            clean = token.strip(".,!?;:()[]'\"«»").lower()
+            if clean:
+                tokens.append(clean)
+        entities = [
+            {"token": t, "type": "word", "embedding": self._token_embedding(t)}
+            for t in tokens
+        ]
+        return tokens, entities
+
+    def similarity(self, a: str, b: str) -> float:
+        if not a or not b:
+            return 0.0
+        a_l = str(a).strip().lower()
+        b_l = str(b).strip().lower()
+        if a_l == b_l:
+            return 1.0
+        return difflib.SequenceMatcher(None, a_l, b_l).ratio()

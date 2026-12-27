@@ -14,8 +14,6 @@ from __future__ import annotations
 
 import os
 
-import pytest
-
 from core.candidate_knowledge import (
     STATE_PENDING,
     STATE_REJECTED,
@@ -25,6 +23,7 @@ from core.candidate_knowledge import (
 )
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
+from core.fase54 import run_shadow_knowledge_pipeline
 from core.fase55 import (
     MODE_LEGACY,
     LegacyConsolidationDetector,
@@ -33,8 +32,6 @@ from core.fase55 import (
     compute_migration_diff,
     revalidate_candidates_safe,
 )
-from core.fase54 import run_shadow_knowledge_pipeline
-from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
 from core.knowledge_facts import Provenance
 from core.knowledge_state import KnowledgeState, KnowledgeStateBuilder
 
@@ -122,7 +119,7 @@ def test_revalidation_append_only():
     c.validation_history.append({
         "ts": 1.0, "outcome": "previous", "reason": "old", "confidence": 0.0,
     })
-    first = revalidate_candidates_safe(store, dry_run=False)
+    _first = revalidate_candidates_safe(store, dry_run=False)
     assert len(c.validation_history) == 2
     # original run untouched and first.
     assert c.validation_history[0]["ts"] == 1.0
@@ -167,9 +164,9 @@ def test_knowledge_state_remains_authority():
 def test_pilot_gate_resolves_modes_and_default_legacy():
     from core.fase55 import (
         MODE_BLOCK,
+        MODE_LEGACY,
         MODE_PILOT,
         MODE_SHADOW,
-        MODE_LEGACY,
     )
     # default (all flags off) -> legacy
     g0 = PilotSafetyGate()

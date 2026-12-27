@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from api.routes._shared import _sm, bootstrap, lineage, capability
-from models.snapshot_library import BIRTH_CATEGORY_GROUPS
+from api.routes._shared import bootstrap, capability, lineage
 from core.snapshot_library import SnapshotLibrary, SnapshotRegistry, compute_state_hash
-from models.snapshot_library import SnapshotCategory
+from models.snapshot_library import BIRTH_CATEGORY_GROUPS, SnapshotCategory
 
 log = logging.getLogger("aeon")
 
@@ -41,6 +40,14 @@ async def list_snapshots(category: Optional[str] = None, group: Optional[str] = 
 @router.get("/categories")
 async def get_categories():
     return {"categories": _library.get_categories()}
+
+
+@router.get("/origin")
+async def get_origin():
+    origin = _registry.get_origin()
+    if not origin:
+        return {"origin": None, "message": "No genesis event recorded yet"}
+    return {"origin": origin}
 
 
 @router.get("/{snapshot_id}")
@@ -90,7 +97,12 @@ async def load_snapshot(req: LoadSnapshotRequest):
                     "snapshot": restored_snap.to_dict(),
                     "resumed": True,
                 }
-        raise HTTPException(status_code=400, detail="No previous session found to resume")
+        # A state that was never born from a snapshot is still the last state.
+        nodes = len(getattr(getattr(sm_ref, "knowledge_graph", None), "nodes", None) or ())
+        if nodes:
+            return {"message": f"AEON riprende dallo stato attuale ({nodes} concetti)",
+                    "snapshot_id": snap.snapshot_id, "resumed": True}
+        raise HTTPException(status_code=400, detail="Nessuno stato precedente da riprendere")
 
     # Map category to maturity key for capability initialization
     from models.cognitive_bootstrap import MaturityLevel
@@ -126,8 +138,7 @@ async def load_snapshot(req: LoadSnapshotRequest):
     bootstrap.bootstrap(target)
 
     # Create birth snapshot in lineage engine
-    from models.cognitive_lineage import BirthConfig, BirthReason, SnapshotType
-    from models.cognitive_bootstrap import CognitiveFitness
+    from models.cognitive_lineage import BirthConfig, SnapshotType
     st_map = {
         "empty": SnapshotType.EMPTY,
         "early_cognition": SnapshotType.FOUNDATION,
@@ -197,14 +208,6 @@ async def load_snapshot(req: LoadSnapshotRequest):
     }
 
 
-@router.get("/origin")
-async def get_origin():
-    origin = _registry.get_origin()
-    if not origin:
-        return {"origin": None, "message": "No genesis event recorded yet"}
-    return {"origin": origin}
-
-
 @router.get("/events/genesis")
 async def get_genesis_events(limit: int = 10):
     return {"events": [e.to_dict() for e in _registry.get_genesis_events(limit)]}
@@ -222,8 +225,9 @@ async def clone_snapshot(req: CloneSnapshotRequest):
     if not original:
         raise HTTPException(status_code=404, detail=f"Snapshot {req.snapshot_id} not found")
 
-    from models.snapshot_library import SnapshotLibraryEntry
     import uuid
+
+    from models.snapshot_library import SnapshotLibraryEntry
     cloned = SnapshotLibraryEntry(
         snapshot_id=f"snap_cloned_{str(uuid.uuid4())[:8]}",
         name=req.name or f"{original.name} (Clone)",

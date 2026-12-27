@@ -8,23 +8,23 @@ external/web source or invented data leaks into the response.
 import time
 
 import numpy as np
-import pytest
 
 from core.cognitive.self_knowledge import (
     SELF_EVOLUTION,
+    SELF_EVOLUTION_MODE,
     SELF_KNOWLEDGE,
     SELF_LANGUAGE,
     SELF_LEARNING,
     SELF_MEMORY,
     SELF_NEURAL,
     SELF_REASONING,
+    SELF_REPORT_HEADINGS,
     SELF_STATUS,
     SELF_WORLD_MODEL,
     MemoryExplorer,
     MetaCognitiveQueryDetector,
     SelfKnowledgeLayer,
     SelfQueryValidator,
-    SELF_EVOLUTION_MODE,
 )
 
 SELF_QUERIES = {
@@ -235,7 +235,8 @@ class TestSelfKnowledgeLayer:
             resp = layer.answer(q)
             assert resp is not None, q
             assert resp.category == category
-            assert "COSA HO APPRESO" in resp.answer
+            # Each report is headed by what was asked (2026-12-19).
+            assert resp.answer.startswith(SELF_REPORT_HEADINGS[category]), category
 
 
 class TestSelfQueryValidator:
@@ -317,8 +318,9 @@ def test_router_domain_query_uses_domain_knowledge_mode():
     sm = get_state()
     router = sm.cognitive_router
 
-    from core.evolutionary_memory import KnowledgeItem
     import time as _t
+
+    from core.evolutionary_memory import KnowledgeItem
     emb = sm.engine.embed_text("Python è un linguaggio di programmazione")
     sm.memory.consolidated.add(KnowledgeItem(
         id="dq_test", content="Python è un linguaggio di programmazione",
@@ -360,5 +362,5 @@ def test_router_domain_query_without_knowledge_still_answers():
     emb = sm.engine.embed_text("cosa conosci di falconeria nucleare?")
     res = router.process("cosa conosci di falconeria nucleare?", emb)
     assert res["response_mode"] == "domain_knowledge"
-    assert "Non ho ancora acquisito informazioni" in res["answer"]
+    assert "non ho ancora acquisito informazioni verificabili" in res["answer"]
     assert res["domain_knowledge"]["confidence"] == 0.0

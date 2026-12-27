@@ -1,0 +1,976 @@
+{
+  "writes": [
+    {
+      "written_at": 1786619324.2012758,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "02ee73f0ee1611088be8f694086ffb2b9613bbf8d896d1ab9d01971134e5785c",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786619568.1445272,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "082786ac45ccabe235ab34beb4764cbfa591537da48bb4cfc2acbd437c44eb86",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786619631.806664,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "65d245f227f70c4c670549dbec6244282f79913685ad24c8c73c5acccfaa0011",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786619659.982701,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "f8cc06f58b2205d1cbb87dffc811cadf9ef22a1463b8980456303ccfb7294289",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786665720.3744059,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "904df9d708fefccf6bb6194334c0ab64813e5fdbdc535ca3922071dee2fdaf25",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786684031.471915,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "041fb5fa83e32de0dee9f998e9208e7eb5881a4507172251c3a17fd1472bf68f",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786684061.495132,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 2,
+      "content_hash": "18fc591a81319d1e1f905f8f16000ebc5edbfd8f56782354e2fe841b7bea888d",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786684091.5097752,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 3,
+      "content_hash": "1395fd3827ecd1b437182917c43b109391c1d692d5675b50dee793fd94813cd4",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786684121.5258508,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 4,
+      "content_hash": "38ccc2e972440334ddfc69360839f01ef1a82997fb663afcebe5ccec2022ebdc",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786684152.15755,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "f545a9d33ebeff2795ec7beecdf6becd21a94b03a3f8ac98e146f0e75c70b4d8",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786684182.184981,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 2,
+      "content_hash": "b72a5247dcb6c56e6f80c028969f476cadb81fca05f330c5bcb20dcaf1304d20",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786685791.3391411,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "81a6f1d3f1ea63e0cd52d17660ca3f21e225f50e132ec1cdb7e66d81f26b0fca",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786685846.36925,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "f777a114713581b9d44703f75eee68faec92869ed670fe1fafdb385871cfc136",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786685977.568439,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "557b6e47346a5fb775111db67c1bead2d428fb236947a8323d1740dc0aea3e6a",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786687181.62136,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "1d9afbc9f6c0e7c6197ceab760c2f5596587a7401228b33cf982536cdeb63c5c",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786687201.523764,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "d1dc4933d09493e8de3964a3a738c4a3692d27ea9c4d2303321e321f9a9838f9",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786687225.315114,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "c4496220a72e28a929fbf2a42738784dc18773c64793c5ff663ab0d45d4021bd",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786687339.736959,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "7a8a2f0c751abbab9aba41771e3a7c8af1d489ab213080148996d7cfa7d279e4",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786687453.7229598,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "3c4efcb8303bf45587ecd058e07ef600d201727552b74cc88cb1cdd98c17fce6",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786687508.478428,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "7a02fb7894be3fe9ccf846000778e9277c538aafc6b07f2cde15cc808f334e63",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786687552.273545,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "daa01ba386550107fe6e0f635c683d8b088ef2fa83a283a04481cedf0c845835",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786687570.221438,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "9f2aca1bfa391fcc67851f566a6b3a7c006b9b8f814358aa71f39d633701cfa8",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786688688.223752,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "aec11357ea86738dcb4a2456ee5784a3d62a33f9b45973ee050ecc65f8075f71",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786688798.4582,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "7f710363ba60e11e16b827f09f28ae67dd328315a18eedd8de91bfa628be286e",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698080.7824872,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "b4a19099a156b871b6da11f5c25d6b88589602960ec933fa145886005f3f635c",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698110.813545,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 2,
+      "content_hash": "527b0e6cf0dd1e2bbcb7debf6468f8fd52efdc1ca6cdbc69cf8aca51cf307aaa",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698140.828523,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 3,
+      "content_hash": "0aa75cc30cd75e94d81bb8c69a48c1dfff5d987e2038934ea72fb8fe21a3b260",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698170.868772,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 4,
+      "content_hash": "c9f0febba32042695d28ce5408a9612a194471cde4db1e3f214ff7eac05103ff",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698200.88667,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 5,
+      "content_hash": "7d0cb1de8042f2fc024a98badaf56fe9472630987be8bf9af1ea8683d2874466",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698230.8704588,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 6,
+      "content_hash": "cd57ffdfb63b59236ebca98e124dfc44027c7c9e60c3168f76930eaa76068cf1",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698260.8875678,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 7,
+      "content_hash": "82b5d8aa7c840a961f57571ec010710e3490b1287af27a85bb33ab549d119617",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698291.0400262,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 8,
+      "content_hash": "fd9a665ff618d30c33227075d835eb30fc9c248030418262e55f0267fb08f1e6",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698320.922518,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 9,
+      "content_hash": "e739b2072e44c9a729ea41df3b2efd6a50097e3b5ee81d288afc736b1196614a",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698350.945822,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 10,
+      "content_hash": "b9df745d1f81ca39bdb5fc6d4273a9a1479701475031a09b0ed39b1844a6e07f",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698380.28437,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 11,
+      "content_hash": "de589fd3b172407fa0001d228710c6c799447c2f5cd81851072b83de92f741e8",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698387.953973,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 12,
+      "content_hash": "5c4d36fd1be4df7eedc600b947c8b5e81dfc5eba82358fad840e57f28edf1298",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698392.269002,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 13,
+      "content_hash": "62834eecbde8daa6d0eed1120b5abb1193027a8f342f7537998da229959bfdae",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698404.028975,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 14,
+      "content_hash": "e4c144a9dfead2c0638359a3f0d42e11b0b29818547ca6d7845c6431efa7f2c6",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698407.459697,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 15,
+      "content_hash": "a03c84bf9ce9915027bed181a1adf8fdee0391e2377bde226b708daf54df9dae",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698419.9809122,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 16,
+      "content_hash": "d55f4f069e5cf2761e0465c965d05ec81077483c75f6a1b978ded214dad1e523",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698450.000884,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 17,
+      "content_hash": "193ae05504049499c976740de293dd27a78519b3447f21d9905b97fe05340662",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698480.0159109,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 18,
+      "content_hash": "ca25c6656a9b34a138f74f299a9fe36d917f370c522c19a75ff99a6a0b5c6f58",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698510.026842,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 19,
+      "content_hash": "e527108cb456aaf1fac3776b022e9aa17f3f8de8a944a3205cbbbc1fc5bde690",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698540.048019,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 20,
+      "content_hash": "592d730b3b1572a23b5e0a29f0a0046044740ccca1bc15e9eab8d02feb415ea6",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698570.068985,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 21,
+      "content_hash": "2762835094acbe535ebbb109f2c4232b518a5c1aadca5c3062051b0226081a55",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698600.084886,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 22,
+      "content_hash": "d0fe5df15f1f02ccaa19c9f72b95292deefa8241dba61b87d88ee4b7df2c04e4",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698630.09844,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 23,
+      "content_hash": "d887b167b59e7d0be83071f53ed051adf139bb96f0065566d7dc823a2fc32772",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698660.1190772,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 24,
+      "content_hash": "fc7d0a947e581d36c73b459015e84727bbf71087d7f09d8f5ffc9f64b0ef2235",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698690.140238,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 25,
+      "content_hash": "70e3c4fffc77301ba3f6d11e15b1e0aa6fa8e8d762bae284d31251c4efd8ad55",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698720.1527538,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 26,
+      "content_hash": "f5668e22e5bc56457db406ca2c0932212cc3ff3b2b265cbd5a99ee2c1b63460a",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698750.168788,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 27,
+      "content_hash": "38b6f7e319f34f23adfea5f0a40cdaa8884648daab3b6cfa0dec8be3df800c84",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698780.18265,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 28,
+      "content_hash": "f4757804b7167e76dff29f55ab374f65f5a1eb6919325b31e7b773294954cd57",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698810.194894,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 29,
+      "content_hash": "da75d4e5e0e85c6b5bae5cb70191bb1a39cbe619b45d636c372467a9ba5d4295",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698840.21584,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 30,
+      "content_hash": "f33d1bb30c5a5716cbc668aa5d23b63d2763bbfb25e7faac10513b2c6e7007dc",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698870.235735,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 31,
+      "content_hash": "9004bde0ce4eee9c922dc66bacffe3d95a1749d749e162ac899aa65bb0293d3d",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698900.249752,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 32,
+      "content_hash": "25a6348054cba19ec610a4707e564487f4fb3dec7deaf8bf5aaf4565d5f237a7",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698930.260798,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 33,
+      "content_hash": "b8086ed0d5cfb6f7750edef70163c8cf37981f97c6ce33d43b2d9acadcbf660c",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698960.279619,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 34,
+      "content_hash": "97ed4ba550da659fc702c89359b3b76b1790ef3bdf128e44d55f26befb12ead6",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786698990.294812,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 35,
+      "content_hash": "a28706bce2806dddb3245711b663e70039e9244e1723c8027dfad0b62112fd76",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699018.657506,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 36,
+      "content_hash": "c45cc5e09506023a37f13a78710c70608042b9339bb59b0e1e1c9cb71d00e92c",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699029.3122802,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 37,
+      "content_hash": "b176f7e92910241252cb2fc0222c7e1eff750481ce29d0a2fbd5ac87972099de",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699059.333463,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 38,
+      "content_hash": "629a743af4eb15e7a673181c39b1998101c9d880774802e7d655249c2f6eb685",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699089.345964,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 39,
+      "content_hash": "f7f5e720b894dc5e23a4044c00a9451b956165739dd46ac75a327c9e0d437bfa",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699119.366518,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 40,
+      "content_hash": "317e0967abad1f5b662f30047695f3128ec50273c27caeae99279ed268b19eca",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699149.387143,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 41,
+      "content_hash": "62c81e0e6c90652ffc0001c32dbbf3c8dcb684d92a1238b83cbc37ba043e4a98",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699179.408609,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 42,
+      "content_hash": "e2525f06864c91a466f49ce9f81f989dca848f65520c49885d756615b3635a23",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699209.425045,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 43,
+      "content_hash": "d8de0da7016b90fef9fae4e06bf2455f940e92490764dd79d9cca1760e3db280",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699239.4459672,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 44,
+      "content_hash": "856afb9af54085472d832362ed5a7e09ece85610543e4880517a6dee4acbbfbe",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699269.4596622,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 45,
+      "content_hash": "5cdfa1c013c95211a0b14c08250ac3ce822029dbb7b3ec72c9f2908578679a10",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699299.47865,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 46,
+      "content_hash": "4bd14c7deec38d343f5f1415031ab92dc68935a10614d839d6c6b8fd9d65540f",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699329.502057,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 47,
+      "content_hash": "d8fef29ff2e2bf7c0797ab7c779c5bc64792e149a02bb9be1c35a13f2fef1758",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699359.51149,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 48,
+      "content_hash": "6380473f59e8b5526e4caa9aad5e983d58458407740ed6af3ea54c8d19d2336f",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699389.534901,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 49,
+      "content_hash": "4f3355ebeda7ac9b178a1928ae65da0ea1fbd6b4a8d5cef4d8f1a7b7674c3c77",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699419.555777,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 50,
+      "content_hash": "28abd4caddd54d57426cd72814e0400540c007880382cf5f5a2c722c95d55264",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699449.5744572,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 51,
+      "content_hash": "c22d9eed2ec15ee2d9fc5fa035f03032b272c213570d5fe7ee64139c13755478",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699479.5986109,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 52,
+      "content_hash": "99d98e53268b58b12296c94a60e63536ec5918dd05f8323425e76fbd7e282152",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699509.6101089,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 53,
+      "content_hash": "9a7e7a5c59993770154bbdae60fd1c45fb261d4ba90c2b685456f2369dff3715",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699539.6287081,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 54,
+      "content_hash": "104cfb21e0d34173f1a0306ee3401a00851a1fc758a62d5847f71fa8d92086d0",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699569.680583,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 55,
+      "content_hash": "406354ee3003e92bc5bb0a158cca1176197dcd23f4c4109d453d5b41d5b067b5",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699599.66709,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 56,
+      "content_hash": "9f8df0d64ee92c03837df82290781760d2603427d65d36e8e577e9a17d393d86",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699629.887241,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 57,
+      "content_hash": "69279c5878f5912b05b53b3bd3c039b736110f7f924c082dcd9743c7e0666632",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699659.896714,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 58,
+      "content_hash": "243246f4ff64ffb58e6fc46de95d5fdee6de167d783b715ec2f1dd695c74a7d1",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699689.910614,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 59,
+      "content_hash": "92cab5e3a2704d7020912da8e0c6d4bd4762dbf289e598ce1b03aaadb4e70f3c",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699719.929024,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 60,
+      "content_hash": "a7871f5434f7007a74d32eadc840fd516fb27ca1b55ac16e336000a7feca3bbc",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699749.9450188,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 61,
+      "content_hash": "1672fe6c94efd92b9186a9c8953add2935c06bf9312609217b720bf3c6b10add",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699779.9601421,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 62,
+      "content_hash": "0fe373b849086e646571300af2f9c6b0859a49a9a33d8a46d6eebacf2e55562a",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699809.985427,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 63,
+      "content_hash": "f1d707c7bc89d9bbc41c34aab4ffa62eea0652a550cf92ccd4498426187a9fe2",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699840.0034292,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 64,
+      "content_hash": "c70c9a09d66459cb045ffb88cb9bd40c524d8d0ae25d6080d5afc56f30cffe1e",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699870.014538,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 65,
+      "content_hash": "3b56a62c598b3141afd7540002a601780f3f817859a0864825170c89afde1c2b",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699900.042699,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 66,
+      "content_hash": "bdfa1991762b510c5998f99d50949351bd8344dd91a210f087bb4c2cb1fae99c",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699930.056551,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 67,
+      "content_hash": "ed6b3849a0f0b26b57d5de600f0bb7bbe702cbda7e0383e99658c9987c45b571",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699960.0694451,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 68,
+      "content_hash": "8909fb6314d8774c05b3bd58f64e017990c91a7e75fcdc19d70dab7a352925c3",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786699990.088665,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 69,
+      "content_hash": "4c93fe195ab330e2cbcfb3c8b3973ee5da6eb2fc9bfb0eab5bdbb08860037801",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700020.109191,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 70,
+      "content_hash": "56695dbe75bff6ef37f0efeb2916216f5992aa129c26df43a2e67f8473c8e9cd",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700050.131365,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 71,
+      "content_hash": "d5422cef4143323d68e91b1dd4d4dcb6809a7082fae6ff72fed2f50fde93f0a8",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700080.1439831,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 72,
+      "content_hash": "d6ff4a20e48c90945ea25e5a0de18903764dbda9d23f7aa62b3f3bb3e66a6a9a",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700110.1515121,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 73,
+      "content_hash": "ed8ab8643da438ae2f3d1ad5714d89e86278113509169255234369a72204946e",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700140.1658392,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 74,
+      "content_hash": "5ead295a58b3ab788f5227692aff780f8c41e37f962c7094515a942bd1fd841b",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700750.938868,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 1,
+      "content_hash": "ed1ed08dee26d28eff60b3efb49ec9f17722dfade93e80e559ecb64229ef37b0",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700780.959934,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 2,
+      "content_hash": "825f2e74ab5ce470d5f8c7b48dbf0e1fdfebebc84f9e32dff5b1e232237f3d26",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700810.9758441,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 3,
+      "content_hash": "efed25b29c4805894367f95ed18f1c6ee15da85d8a4da346f26ec18d7caf3b6f",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700840.986141,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 4,
+      "content_hash": "9d6494a5742c2c611476cd589378ca138ecfaea00ce054d3447d9c0727cea120",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700870.991669,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 5,
+      "content_hash": "271ba17896baee2ace08ededaacf5ada7315c955fba1b238c4670ab177896f51",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700901.012991,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 6,
+      "content_hash": "4bcfce23f5f7922792c4b8d2ab36b536518cc079c022ad8ad68ab37082e419b1",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700931.0182369,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 7,
+      "content_hash": "4ff4763cdef3641535a420a70e003285b8ee66a71a40700d1a2f1a6f7687e3c5",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700961.048772,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 8,
+      "content_hash": "b4843960ab7c82c7b2bc2a984a59b78973f5c7d7096cc15ecf087da7bce76b25",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786700991.047304,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 9,
+      "content_hash": "cb152e90031ed52f6f90b335419a3199bbd2e48d8359c190fdf13b65c3b531ef",
+      "validated": true,
+      "activated": true
+    },
+    {
+      "written_at": 1786701021.064847,
+      "writer": "aeon-persist",
+      "schema_version": 2,
+      "state_version": 10,
+      "content_hash": "28a4dc2eadffd6f09b86a7a1a7cc3b5cf011a45ff297214a52514658d9b8f68e",
+      "validated": true,
+      "activated": true
+    }
+  ]
+}

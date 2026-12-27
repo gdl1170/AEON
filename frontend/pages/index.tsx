@@ -4,7 +4,9 @@ import dynamic from "next/dynamic";
 import { useAuthStore } from "../stores/authStore";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAeonCognitiveState, useInjectTestEvent } from "../hooks/useAeonCognitiveState";
-import AppHeader from "../components/app/AppHeader";
+import AppSidebar from "../components/app/AppSidebar";
+import AppTopbar from "../components/app/AppTopbar";
+import CommandPalette from "../components/app/CommandPalette";
 import TabContent from "../components/app/TabContent";
 import { LoadingFallback } from "../components/app/LoadingFallback";
 import { buildPoweruserNav, buildUserNav, getNavTabKeys, type Tab } from "../config/navigation";
@@ -14,6 +16,8 @@ const AeonNamePicker = dynamic(() => import("../components/AeonNamePicker"), { s
 const DebugOverlay = dynamic(() => import("../components/DebugOverlay"), { ssr: false });
 
 import type { SnapshotInfo } from "../components/CognitiveBirthScreen";
+import { authedFetch, FORBIDDEN_EVENT } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -37,6 +41,41 @@ export default function Home() {
   const { debugMode, toggleDebug } = useAeonCognitiveState();
   const injectTestEvent = useInjectTestEvent();
   const authCheckRef = useRef(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [forbidden, setForbidden] = useState(false);
+
+  useEffect(() => {
+    const show = () => setForbidden(true);
+    window.addEventListener(FORBIDDEN_EVENT, show);
+    return () => window.removeEventListener(FORBIDDEN_EVENT, show);
+  }, []);
+
+  useEffect(() => setForbidden(false), [tab]);
+
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem("aeon_sidebar") === "collapsed");
+    } catch { /* the default layout applies */ }
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((collapsed) => {
+      try {
+        localStorage.setItem("aeon_sidebar", collapsed ? "expanded" : "collapsed");
+      } catch { /* the choice lasts for this session */ }
+      return !collapsed;
+    });
+  };
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -99,7 +138,7 @@ export default function Home() {
     try {
       const ctrl = new AbortController();
       setTimeout(() => ctrl.abort(), 3000);
-      const res = await fetch(`${API_BASE}/health`, { method: "GET", signal: ctrl.signal });
+      const res = await authedFetch(`${API_BASE}/health`, { method: "GET", signal: ctrl.signal });
       setBackendOnline(res.ok);
     } catch {
       setBackendOnline(false);
@@ -108,7 +147,7 @@ export default function Home() {
 
   useEffect(() => {
     checkHealth();
-    const interval = setInterval(checkHealth, 3000);
+    const interval = visibleInterval(checkHealth, 3000);
     return () => clearInterval(interval);
   }, [checkHealth]);
 
@@ -130,7 +169,7 @@ export default function Home() {
     try {
       const ctrl = new AbortController();
       setTimeout(() => ctrl.abort(), 5000);
-      const res = await fetch(`${API_BASE}/api/v1/reset?confirm=true`, { method: "POST", signal: ctrl.signal });
+      const res = await authedFetch(`${API_BASE}/api/v1/reset?confirm=true`, { method: "POST", signal: ctrl.signal });
       if (res.ok) {
         setTimeout(checkHealth, 1000);
       }
@@ -153,8 +192,12 @@ export default function Home() {
   };
 
   const renderLogoPage = () => (
-    <div className="h-screen flex flex-col items-center justify-center bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 cursor-pointer animate-[fadeIn_1s_ease-in]" onClick={goToLogin}>
-        <svg width="360" height="360" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="hover:scale-110 transition-transform duration-500 animate-[pulse_3s_ease-in-out_infinite]">
+    <button
+      type="button"
+      onClick={goToLogin}
+      className="aeon-backdrop w-full h-screen flex flex-col items-center justify-center gap-4 px-6 text-center animate-[fadeIn_0.8s_ease-out]"
+    >
+      <svg width="360" height="360" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="hover:scale-110 transition-transform duration-500 animate-[pulse_3s_ease-in-out_infinite]">
           <defs>
             <linearGradient id="lg-splash" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#c084fc" />
@@ -167,11 +210,16 @@ export default function Home() {
           </defs>
           <path d="M14 26 L20 10 L26 26" stroke="url(#lg-splash)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.8" filter="url(#gs-splash)" />
         </svg>
-      <h1 className="text-7xl font-bold text-white mt-6 tracking-wide">AEON</h1>
-      <p className="text-lg text-gray-500 mt-4 tracking-widest">Adaptive Evolutionary Ontological Network</p>
-      <p className="text-xs text-gray-600 mt-8 tracking-widest animate-pulse">click to continue</p>
-    </div>
+      <span className="block text-7xl font-bold text-white tracking-wide">AEON</span>
+      <span className="block text-sm sm:text-base text-gray-400 tracking-[0.18em] uppercase">{t.landing.subtitle}</span>
+      <span className="block mt-6 px-5 py-2 rounded-full border border-white/10 text-xs text-gray-400 hover:text-white hover:border-white/25 transition-colors">{t.shell.enter}</span>
+    </button>
   );
+
+  const navEntry = navDefs
+    .flatMap((d) => (d.type === "group" ? d.items.map((i) => ({ key: i.key, label: i.label, group: d.items.length > 1 ? d.label : "" })) : [{ key: d.key, label: d.label, group: "" }]))
+    .find((e) => e.key === tab);
+  const fullBleed = tab === "aeon" || tab === "network3d" || tab === "graphics";
 
   return (
     <>
@@ -189,37 +237,54 @@ export default function Home() {
         />
       )}
       {page === "app" && (
-        <div className="h-screen flex flex-col overflow-hidden animate-[fadeIn_0.5s_ease-in]">
-          <AppHeader
+        <div className="aeon-backdrop h-screen flex overflow-hidden animate-[fadeIn_0.4s_ease-out]">
+          <AppSidebar
             aeonName={aeonName}
-            snapshotInfo={snapshotInfo}
-            showLineageHint={showLineageHint}
-            onGoToLineage={goToLineage}
-            backendOnline={backendOnline}
-            restarting={restarting}
-            onRestart={restartBackend}
-            onInjectTestEvent={injectTestEvent}
-            debugMode={debugMode}
-            onToggleDebug={toggleDebug}
-            onLogoClick={logoutToLogo}
-            onLogout={logoutToLogin}
-            now={now}
             navDefs={navDefs}
             tab={tab}
             onTabChange={setTab}
+            onLogoClick={logoutToLogo}
+            onOpenSearch={() => setPaletteOpen(true)}
+            collapsed={sidebarCollapsed}
+            onToggleCollapsed={toggleSidebar}
+            mobileOpen={mobileNavOpen}
+            onCloseMobile={() => setMobileNavOpen(false)}
           />
-
-          <main className={`flex-1 overflow-hidden ${tab === "network3d" || tab === "graphics" ? "" : "overflow-y-auto w-full relative"}`}>
-            <TabContent tab={tab} aeonName={aeonName || undefined} />
-          </main>
+          <div className="flex-1 min-w-0 flex flex-col">
+            <AppTopbar
+              title={tab === "aeon" ? t.aeon.title : navEntry?.label ?? ""}
+              group={navEntry?.group ?? ""}
+              snapshotInfo={snapshotInfo}
+              showLineageHint={showLineageHint}
+              onGoToLineage={goToLineage}
+              backendOnline={backendOnline}
+              restarting={restarting}
+              onRestart={restartBackend}
+              onInjectTestEvent={injectTestEvent}
+              debugMode={debugMode}
+              onToggleDebug={toggleDebug}
+              onLogout={logoutToLogin}
+              onOpenMenu={() => setMobileNavOpen(true)}
+              now={now}
+            />
+            {forbidden && (
+              <div role="status" className="flex items-center justify-between gap-3 px-4 py-2 border-b border-amber-300/30 bg-amber-400/10 text-xs text-amber-300">
+                <span>{t.shell.forbidden}</span>
+                <button onClick={() => setForbidden(false)} className="shrink-0 underline">{t.shell.dismiss}</button>
+              </div>
+            )}
+            <main className={`flex-1 min-h-0 relative ${fullBleed ? "overflow-hidden" : "overflow-y-auto"}`}>
+              <TabContent tab={tab} aeonName={aeonName || undefined} />
+            </main>
+          </div>
+          {paletteOpen && (
+            <CommandPalette
+              navDefs={navDefs}
+              onSelect={(key) => { setTab(key); setPaletteOpen(false); }}
+              onClose={() => setPaletteOpen(false)}
+            />
+          )}
           <Suspense fallback={null}><DebugOverlay /></Suspense>
-
-          <footer className="glass border-t border-white/5 px-6 py-2 shrink-0">
-            <div className="w-full px-4 flex items-center justify-between text-[10px] text-gray-600">
-              <span>{t.footer.version}</span>
-              <span>{t.footer.tagline}</span>
-            </div>
-          </footer>
         </div>
       )}
     </>

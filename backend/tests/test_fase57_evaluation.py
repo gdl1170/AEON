@@ -20,7 +20,6 @@ import pytest
 from core.candidate_knowledge import CandidateKnowledgeStore
 from core.fase56 import (
     MODE_LEGACY,
-    KnowledgePilotMetrics,
     KnowledgePilotRouter,
 )
 from core.fase57 import (
@@ -35,7 +34,6 @@ from core.fase57 import (
     is_rollout_active,
     rollout_percent,
 )
-from core.knowledge_state import KnowledgeStateBuilder
 
 
 @pytest.fixture(autouse=True)
@@ -145,8 +143,8 @@ def test_rollout_never_bypasses_validation():
 
 def test_audit_append_only():
     store = PilotAuditStore()
-    e1 = store.append(document_source="file:a.py", decision="legacy")
-    e2 = store.append(document_source="file:b.py", decision="pilot")
+    _e1 = store.append(document_source="file:a.py", decision="legacy")
+    _e2 = store.append(document_source="file:b.py", decision="pilot")
     assert store.count() == 2
     events = store.events()
     # order preserved, original records immutable

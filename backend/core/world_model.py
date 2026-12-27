@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
+from core.evolutionary_memory import EvolutionaryMemory
 
 
 class WorldEntity:

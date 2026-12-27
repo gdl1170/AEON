@@ -1,13 +1,29 @@
-"""Persistent store for security-critical rate limits.
+"""Persistent store for security-critical rate limits (PROTOTYPE — NOT WIRED).
 
-The reset limit (default 3 per 5 minutes) must survive a process restart,
-otherwise restarting the server trivially bypasses the protection.  It is also
-shared across workers, so running several uvicorn workers cannot race the
-counter.  Backed by SQLite (stdlib) with WAL mode.
+Status (M9 audit, 2026-08-16; re-verified 2026-09-07):
 
-The general per-minute request budget and the short GET response cache stay
-process-local on purpose (the reference deployment is a single uvicorn worker);
-see README, "Stato condiviso tra worker".
+- ``RateLimitStore`` is currently **NOT wired** into the application: no
+  production code imports or instantiates it (``main.py`` rate limiting is
+  process-local by design, single uvicorn worker — see README, "Stato
+  condiviso tra worker"). The M7 rate-limit contract (AD-7) is implemented
+  and tested against the in-memory sliding-window middleware in ``main.py``.
+- The reset limit (``AEON_RESET_RATE_LIMIT`` / ``AEON_RESET_RATE_WINDOW``)
+  is wired to the destructive ``/reset`` endpoints via
+  ``core.security.reset_rate_allowed`` (in-process sliding window).
+- This module is kept as a **prototype / building block** for a possible
+  future multi-worker hardening milestone (shared, restart-proof counters
+  backed by SQLite with WAL). Any future wiring requires an explicit
+  architectural decision on multi-worker semantics.
+
+Implementation notes (for the future wiring):
+
+- Backed by SQLite (stdlib) with WAL mode.
+- ``check_and_record`` runs prune + count + insert in a single
+  ``BEGIN IMMEDIATE`` transaction so concurrent workers cannot overshoot the
+  counter; it fails OPEN on DB lock contention (the request is never 500'ed).
+- The general per-minute request budget and the short GET response cache stay
+  process-local on purpose (the reference deployment is a single uvicorn
+  worker).
 """
 
 from __future__ import annotations

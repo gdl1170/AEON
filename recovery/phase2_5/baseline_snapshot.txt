@@ -1,0 +1,64 @@
+AEON PHASE 2.5 — PRE-RESUME BASELINE (2026-08-14 06:52 CEST)
+
+=== A. PROCESS BASELINE ===
+PID:           89972
+PPID:          89965 (bash ./run.sh) -> 65652 (zsh)
+STAT:          T+ (SIGSTOP, foreground)
+Started:       gio 13 ago 10:49:11 2026
+Elapsed:       20:03 (mostly frozen)
+CPU time:      1:00.57 total
+RSS:           8928 KB (0.0% mem) — largely swapped during freeze
+VSZ:           437333408 KB
+Command:       /opt/homebrew/Cellar/python@3.14/3.14.6/.../Python -m uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1
+Interpreter:   .venv/bin/python3 -> python3.14 (same Homebrew 3.14.6)
+CWD:           /Users/g_dl/AEON/backend
+TTY:           stdout/stderr -> /dev/ttys000 ; stdin -> /dev/null
+Children:      89992 (multiprocessing.resource_tracker)
+Threads:       21
+Listeners:     IPv4 *:8000 (irdmi) LISTEN; several CLOSED localhost conns
+Open files:    232 fds; no state.json/backup/manifest open at freeze time
+Environment:   PWD=/Users/g_dl/aeon/backend (case variant of real path); LANG=it_IT.UTF-8
+
+NOTE: process booted 13-08 10:49 with PRE-PHASE-2 persistence code in memory
+(shared state.json.tmp path, non-protecting _cleanup_old_backups). PHASE 2
+edits are only on disk, not in the running process. periodic_save_loop
+(main.py:72) calls gs.persist() every ~3s.
+
+=== B. PERSISTENT STATE ===
+state.json:
+  size=383362 mtime=14-08 02:02
+  sha256=904df9d708fefccf6bb6194334c0ab64813e5fdbdc535ca3922071dee2fdaf25
+  outcome=VALID_EMPTY (0 nodes/edges/candidates) — written by PHASE 2 TEST runs
+  _meta.schema_version=2 state_version=1
+  top-level sections: 61 module dicts + _meta
+
+state.json.manifest.json:
+  size=1403 mtime=14-08 02:02
+  sha256=c54f915a27ccc5338c50a79a09bc35b3be19af1d3454564af802da8d5ade164c
+  writes: 5 entries, all aeon-persist sv=2 (13-08 13:08/13:12/13:13/13:14, 14-08 02:02)
+  (all from PHASE 2 test runs importing main; frozen process did not journal)
+
+state.json.recovery_artifacts.json:
+  size=955 mtime=13-08 13:08 — 3 protected hashes
+
+Protected backups (backend/):
+  state.json.bak.1783707990  size=26068997 mtime=12-08 09:24 hash=062ec4625bbe313e
+  state.json.bak.1783715491  size=1448543  mtime=12-08 09:24 hash=0d75b4e90e1c6e97
+  state.json.bak.1786541308  size=25185134 mtime=12-08 15:28 hash=4e28b41a65e0f7ab
+  (12-aug = the knowledge-bearing backup; registered PHASE1_RECOVERY_ARTIFACT)
+
+=== C. COGNITIVE BASELINE ===
+Current state.json (disk, VALID_EMPTY):
+  KG nodes=0 edges=0 candidates=0 consolidated=n/a ephemeral=n/a
+12-aug backup (knowledge holder, inspect_state VALID):
+  nodes=1352 edges=1306 candidates=2000 consolidated=817 ephemeral=50
+  (PHASE 1 verified: 0 dangling refs, 0 duplicates, embeddings intact)
+
+=== D. SAFETY BASELINE ===
+- KG write-guard: enhanced_knowledge_graph.py:204 _check_write ACTIVE (denies
+  writes outside authorized_write context; KAE installs via set_write_guard
+  at knowledge_acquisition_engine.py:118-120)
+- KAE authorized_write context = only write path (thread-local flag)
+- Gate flags: no AUTO_TRAIN/ENABLE_* found in routes/core grep
+- Frozen: no worker threads running while SIGSTOP
+- Frontend (90017, npm next dev) still running, unrelated

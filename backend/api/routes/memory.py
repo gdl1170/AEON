@@ -1,36 +1,15 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api.routes._shared import (
-    _sm, engine, memory, learning, ontology, knowledge_graph,
-    reasoning_engine, attention, simulation_engine,
-    meta_cognition, value_system, goal_generator, decision_engine,
-    creative_synthesis, social_cognition, narrative_identity,
-    cognitive_economy, global_workspace, observatory,
-    cre, orchestrator_v2,
-    meta, evaluator, budget, identity, state,
-    reasoning, simulation, autonomy, exploration, progression,
-    self_model, goal_manager, world_model, curiosity_engine, motivation,
-    reflection, knowledge_validation, time_engine, experience_engine,
-    stability_engine, maturity_engine, truth_engine, coherence_engine,
-    runtime, scheduler, message_bus, thought_engine,
-    semantic_graph, language_cognition, language_generator, language_learning,
-    internal_language, concept_formation, concept_space,
-    internal_representation, multilingual_mapper, semantic_language_engine,
-    language_acquisition, grammar_engine, language_state,
-    language_evolution_state, reality_alignment, concept_emergence,
-    dynamic_concept_space, meta_learning, evolution_controller,
-    knowledge_generation, user_model, user_interface, explanation_engine,
-    neural_specialization, neural_plasticity, neural_population,
-    concept_space_engine, language_evolution, self_organization,
-    collective_intelligence, cognitive_state, validation,
-    kacf_engine, kacf_orchestrator, acef_engine, cmc, fabric,
+    _sm,
+    cmc,
+    engine,
 )
+from core.auth import require_poweruser
 
 log = logging.getLogger("aeon")
 router = APIRouter()
@@ -51,7 +30,8 @@ async def cmc_store(content: str = Query(...),
                      confidence: float = Query(0.5),
                      importance: float = Query(0.5),
                      source_type: str = Query(""),
-                     source_location: str = Query("")):
+                     source_location: str = Query(""),
+                     _user: dict = Depends(require_poweruser)):
     from models.cmc_models import MemoryType
     entry = cmc.store(content, MemoryType(memory_type), confidence, importance,
                        source_type, source_location)
@@ -83,7 +63,8 @@ async def cmc_memory_states():
 
 
 @router.post("/memory/reactivate")
-async def cmc_reactivate(entry_id: str = Query(...), reason: str = Query("new_information")):
+async def cmc_reactivate(entry_id: str = Query(...), reason: str = Query("new_information"),
+                         _user: dict = Depends(require_poweruser)):
     ok = cmc.reactivate(entry_id, reason)
     if not ok:
         raise HTTPException(404, "Entry not found")
@@ -97,7 +78,8 @@ async def cmc_epistemic_store(content: str = Query(...),
                                importance: float = Query(0.5),
                                origin_question: str = Query(""),
                                context: str = Query(""),
-                               epistemic_status: str = Query("unverified")):
+                               epistemic_status: str = Query("unverified"),
+                               _user: dict = Depends(require_poweruser)):
     from models.cmc_models import EpistemicStatus, MemoryType
     result = cmc.store_epistemic(
         content, MemoryType(memory_type), confidence, importance,
@@ -108,7 +90,8 @@ async def cmc_epistemic_store(content: str = Query(...),
 
 
 @router.post("/memory/epistemic/classify")
-async def cmc_epistemic_classify(content: str = Query(...)):
+async def cmc_epistemic_classify(content: str = Query(...),
+                                 _user: dict = Depends(require_poweruser)):
     from models.cmc_models import EpistemicStatus
     tokens = [w.lower() for w in content.split() if w.isalpha()]
     text = f" {content.lower()} "
@@ -132,7 +115,8 @@ async def cmc_epistemic_classify(content: str = Query(...)):
 
 
 @router.post("/memory/context")
-async def cmc_add_context(entry_id: str = Query(...), context: str = Query(...)):
+async def cmc_add_context(entry_id: str = Query(...), context: str = Query(...),
+                          _user: dict = Depends(require_poweruser)):
     ok = cmc.add_context(entry_id, context)
     if not ok:
         raise HTTPException(404, "Entry not found")
@@ -170,7 +154,8 @@ async def cmc_working():
 async def cmc_working_set(content: str = Query(...),
                            context: str = Query(""),
                            confidence: float = Query(0.5),
-                           ttl: float = Query(300.0)):
+                           ttl: float = Query(300.0),
+                           _user: dict = Depends(require_poweruser)):
     sid = cmc.working_set(content, context, confidence, ttl)
     return {"slot_id": sid}
 
@@ -184,7 +169,7 @@ async def cmc_working_get(slot_id: str = Query(...)):
 
 
 @router.post("/memory/working/clear")
-async def cmc_working_clear():
+async def cmc_working_clear(_user: dict = Depends(require_poweruser)):
     count = cmc.working_clear()
     return {"cleared": count}
 
@@ -192,7 +177,8 @@ async def cmc_working_clear():
 @router.post("/memory/validate")
 async def cmc_validate(content: str = Query(...),
                         source_type: str = Query(""),
-                        confidence: float = Query(0.5)):
+                        confidence: float = Query(0.5),
+                        _user: dict = Depends(require_poweruser)):
     result = cmc.validate(content, source_type, confidence)
     return {"validation": result.to_dict()}
 
@@ -205,19 +191,21 @@ async def cmc_gaps(q: str = Query(...)):
 
 
 @router.post("/memory/consolidate")
-async def cmc_consolidate(min_importance: float = Query(0.3)):
+async def cmc_consolidate(min_importance: float = Query(0.3),
+                          _user: dict = Depends(require_poweruser)):
     result = cmc.consolidate(min_importance)
     return {"result": result}
 
 
 @router.post("/memory/forget")
-async def cmc_forget(threshold: float = Query(0.15)):
+async def cmc_forget(threshold: float = Query(0.15),
+                     _user: dict = Depends(require_poweruser)):
     result = cmc.forget(threshold)
     return {"forgotten": result}
 
 
 @router.post("/memory/decay")
-async def cmc_decay():
+async def cmc_decay(_user: dict = Depends(require_poweruser)):
     affected = cmc.decay_step()
     return {"entries_affected": affected}
 
@@ -238,7 +226,8 @@ async def cmc_conflicts(unresolved_only: bool = Query(False)):
 @router.post("/memory/conflicts/resolve")
 async def cmc_resolve_conflict(conflict_id: str = Query(...),
                                 resolution: str = Query("keep_existing"),
-                                preferred_entry: str = Query("")):
+                                preferred_entry: str = Query(""),
+                                _user: dict = Depends(require_poweruser)):
     from models.cmc_models import ConflictResolutionType
     ok = cmc.resolve_conflict(conflict_id, ConflictResolutionType(resolution), preferred_entry or None)
     return {"success": ok}
@@ -255,7 +244,9 @@ async def cmc_state():
         return {"metrics": {}, "working_slots": 0, "semantic_entries": 0,
                 "episodic_entries": 0, "concept_entries": 0, "conflicts": 0,
                 "unresolved_conflicts": 0}
-    return cmc.get_state()
+    # ``episodic_entries`` is the controller's own (unused) store; the events
+    # AEON records live in EpisodicMemory.
+    return {**cmc.get_state(), "episodic_events": _sm.episodic_memory.stats()["total"]}
 
 
 @router.get("/memory/summary")
@@ -266,3 +257,70 @@ async def cmc_summary():
 @router.get("/memory/metrics")
 async def cmc_metrics():
     return cmc.metrics.to_dict()
+
+
+# ── F5: observable memory maturation + cognitive reactivation ────────────────
+
+
+@router.get("/memory/maturation/{entry_id}")
+async def cmc_maturation(entry_id: str):
+    """READ-ONLY: observable maturation state + history of a memory item."""
+    return cmc.maturation_state(entry_id)
+
+
+@router.get("/memory/maturation")
+async def cmc_maturation_summary():
+    """READ-ONLY: riepilogo dello stato di maturazione (per stato, ledger, continuity)."""
+    return cmc.maturation_summary()
+
+
+@router.post("/memory/maturation/archive")
+async def cmc_maturation_archive(entry_id: str = Query(...), reason: str = Query("manual"),
+                                 _user: dict = Depends(require_poweruser)):
+    """MEMORY-MUTATING: non-destructive archival. Memory only; never touches
+    KG / KnowledgeState / evolution (INV-F5-01)."""
+    ok = cmc.archive_entry(entry_id, reason=reason)
+    if not ok:
+        raise HTTPException(404, "Entry not found")
+    return {"success": True, "entry_id": entry_id, "archived": True}
+
+
+@router.post("/memory/reactivation/candidate")
+async def cmc_reactivation_candidate(
+    entry_id: str = Query(...),
+    predicate: str = Query(...),
+    object: str = Query(...),
+    source: str = Query("cognitive_reactivation"),
+    context: str = Query(""),
+    _user: dict = Depends(require_poweruser),
+):
+    """MEMORY-MUTATING + CANONICAL: turns a retrieved memory item into a
+    *pending* candidate via KAE.submit_candidate. The candidate then must pass
+    validation → KAE → F3 → F4. Memory never writes the KG directly."""
+    entry = None
+    for store in (getattr(cmc, "_semantic_store", {}),
+                  getattr(cmc, "_episodic_store", {}),
+                  getattr(cmc, "_concept_store", {})):
+        e = store.get(entry_id)
+        if e is None and len(entry_id) <= 12:
+            for eid, ee in store.items():
+                if eid.startswith(entry_id):
+                    e = ee
+                    break
+        if e is not None:
+            entry = e
+            break
+    if entry is None:
+        raise HTTPException(404, "Entry not found")
+    from core.state_manager import get_state
+    bridge = get_state().cognitive_reactivation
+    outcome = bridge.reactivate_to_candidate(
+        entry,
+        predicate=predicate,
+        object=object,
+        source=source,
+        context=context,
+    )
+    if outcome.status == "error":
+        raise HTTPException(500, f"reactivation error: {outcome.reason}")
+    return outcome.to_dict()

@@ -3,47 +3,54 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 import numpy as np
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 
-from api.routes import _shared as _routes_shared
+from core.auth import require_poweruser
+from core.security import validate_file_upload, is_allowed_scan_url
+
 from api.routes._shared import (
-    _sm,
-    autonomy,
-    budget,
-    concept_emergence,
-    concept_formation,
-    curiosity_engine,
+    _sm, engine, memory, learning, ontology, knowledge_graph,
+    reasoning_engine, attention, simulation_engine,
+    meta_cognition, value_system, goal_generator, decision_engine,
+    creative_synthesis, social_cognition, narrative_identity,
+    cognitive_economy, global_workspace, observatory,
+    cre, orchestrator_v2,
+    meta, evaluator, budget, identity, state,
+    reasoning, simulation, autonomy, exploration, progression,
+    self_model, goal_manager, world_model, curiosity_engine, motivation,
+    reflection, knowledge_validation, time_engine, experience_engine,
+    stability_engine, maturity_engine, truth_engine, coherence_engine,
+    runtime, scheduler, message_bus, thought_engine,
+    semantic_graph, language_cognition, language_generator, language_learning,
+    internal_language, concept_formation, concept_space,
+    internal_representation, multilingual_mapper, semantic_language_engine,
+    language_acquisition, grammar_engine, language_state,
+    language_evolution_state, reality_alignment, concept_emergence,
+    dynamic_concept_space, meta_learning, evolution_controller,
+    knowledge_generation, user_model, user_interface, explanation_engine,
+    neural_specialization, neural_plasticity, neural_population,
+    concept_space_engine, language_evolution, self_organization,
+    collective_intelligence, cognitive_state, validation,
+    kacf_engine, kacf_orchestrator, acef_engine, cmc, fabric,
+    scanner, file_parser,
     document_provenance,
-    engine,
-    evaluator,
-    exploration,
-    file_parser,
-    goal_manager,
-    grammar_engine,
-    identity,
-    knowledge_graph,
-    language_acquisition,
-    memory,
-    meta_cognition,
-    motivation,
-    ontology,
-    progression,
-    reasoning,
-    scanner,
-    self_model,
-    simulation,
-    world_model,
 )
+
 from core.file_import_integration import (
-    process_file_through_concept_learning,
     process_file_through_pipeline,
+    process_file_through_concept_learning,
 )
+from core.file_knowledge_pipeline import process_file_into_knowledge
 from core.file_knowledge_router import FileKnowledgeRouter
-from core.security import validate_file_upload
+from core.file_parser import DEFAULT_UPLOAD_DIR
+
+from core.evolutionary_memory import KnowledgeItem
+from core.experience_object import SourceType
 from core.web_scanner import COUNTRIES, SCAN_INTERVALS
 
 log = logging.getLogger("aeon")
@@ -71,20 +78,52 @@ def _store_web_knowledge(content: str, embedding: np.ndarray, confidence: float,
     from core.web_ingestion import store_web_knowledge
     store_web_knowledge(content, embedding, confidence, source)
 
+    # Process through InteractionOrchestrator
+    orchestrator = getattr(_sm, 'interaction_orchestrator', None)
+    if orchestrator:
+        try:
+            exp = orchestrator.create_experience(
+                raw_input=content[:500],
+                source_type=SourceType.WEB_PAGE,
+                source_name=source,
+                context={"full_content": content[:2000], "confidence": confidence, "truncated": len(content) > 500},
+            )
+            exp.epistemic.confidence = confidence
+            _, _ = orchestrator.process(
+                exp=exp,
+                engine=engine, memory=memory, ontology=ontology,
+                reasoning=reasoning, simulation=simulation,
+                meta_cognition=meta_cognition,
+                curiosity_engine=curiosity_engine,
+                goal_manager=goal_manager, motivation=motivation,
+                self_model=self_model, world_model=world_model,
+                exploration=exploration, autonomy=autonomy,
+                identity=identity, progression=progression,
+                evaluator=evaluator, budget=budget,
+                user_model=_sm.user_model,
+            )
+        except Exception as exc:
+            log.debug("Orchestrator web processing failed: %s", exc)
 
-scanner.set_store_callback(_store_web_knowledge)
+
+_scanner_wired = False
+
+
+def _wire_scanner():
+    global _scanner_wired
+    if _scanner_wired:
+        return
+    scanner.set_store_callback(_store_web_knowledge)
+    _scanner_wired = True
 
 
 def _feed_file_to_memory(content: str, filename: str, embed_fn,
                          file_info: Optional[Any] = None) -> Dict:
+    file_router = FileKnowledgeRouter()
     if file_info and file_info.chunks:
         chunks = file_info.chunks
     else:
         chunks = [content[i:i+2000] for i in range(0, len(content), 2000)]
-    # ── FASE 5.11: flag-protected routing. OFF → identical legacy behaviour;
-    # ON → document chunks go to ephemeral/candidates only (never directly to
-    # consolidated) and flow through CandidateStore → ValidationPipeline → KAE.
-    router = FileKnowledgeRouter()
     created = 0
     chunk_embeddings = []
     for chunk in chunks:
@@ -94,12 +133,24 @@ def _feed_file_to_memory(content: str, filename: str, embed_fn,
             continue
         chunk_emb = embed_fn(chunk)
         chunk_embeddings.append(chunk_emb)
-        router.store_chunk(
-            chunk=chunk,
+        item = KnowledgeItem(
+            id=f"file_{int(time.time() * 1000)}_{np.random.randint(0, 9999)}",
+            content=chunk,
             embedding=chunk_emb,
-            memory=memory,
-            filename=filename,
+            confidence=0.8,
+            creation_time=time.time(),
+            last_access=time.time(),
+            access_count=1,
+            source=f"file:{filename}",
+            # Knowledge mode keeps chunks ephemeral and unverified until the
+            # candidate validation chain runs. Legacy mode is intentionally
+            # preserved behind the rollback flag.
+            verified=not file_router.is_enabled(),
         )
+        if file_router.chunk_storage() == "ephemeral":
+            memory.ephemeral.add(item)
+        else:
+            getattr(memory, "consolidated").add(item)
         created += 1
 
     try:
@@ -113,6 +164,7 @@ def _feed_file_to_memory(content: str, filename: str, embed_fn,
             concept_formation=concept_formation,
             language_acquisition=language_acquisition,
             embed_fn=embed_fn,
+            acquisition=getattr(_sm, "acquisition", None),
         )
     except Exception as exc:
         log.warning("Pipeline failed for '%s': %s — falling back to base processing", filename, exc)
@@ -158,11 +210,12 @@ def _feed_file_to_memory(content: str, filename: str, embed_fn,
     # Ogni documento caricato registra la propria provenienza e sottopone le
     # relazioni estratte come candidati in attesa di validazione: i file
     # diventano visibili nel ciclo cognitivo (knowledge explanation).
-    knowledge_pipeline = router.run_knowledge_pipeline(
+    knowledge_pipeline = process_file_into_knowledge(
         content=content,
         filename=filename,
         provenance_registry=document_provenance,
         acquisition=getattr(_sm, "acquisition", None),
+        submit_candidates=True,
     )
 
     return {
@@ -192,7 +245,8 @@ class WebSourcesRequest(BaseModel):
 
 
 @router.post("/web/scan")
-async def web_scan(request: WebScanRequest):
+async def web_scan(request: WebScanRequest, _user: dict = Depends(require_poweruser)):
+    _wire_scanner()
     query = request.query if request.query else "news"
     country = request.country if request.country in COUNTRIES else "IT"
     result = await scanner.scan(
@@ -216,21 +270,14 @@ async def web_scan(request: WebScanRequest):
 
 
 @router.post("/web/schedule")
-async def web_schedule(request: WebScanScheduleRequest):
+async def web_schedule(request: WebScanScheduleRequest,
+                       _user: dict = Depends(require_poweruser)):
     if request.interval not in SCAN_INTERVALS:
         raise HTTPException(status_code=400, detail=f"Invalid interval. Options: {list(SCAN_INTERVALS.keys())}")
     valid_countries = [c for c in request.countries if c in COUNTRIES]
     if not valid_countries:
         valid_countries = ["IT"]
     scanner.configure_schedule(request.interval, valid_countries, request.use_custom_urls)
-    # A scheduled scan is dead without the perception loop: ensure the loop
-    # is running whenever a schedule is activated.
-    _pm = _routes_shared.perception
-    if _pm is not None and not _pm.is_running():
-        try:
-            await _pm.start()
-        except Exception:
-            log.exception("Failed to start perception loop after schedule")
     _persist()
     return {
         "status": "scheduled" if scanner.schedule and scanner.schedule.active else "manual_only",
@@ -258,37 +305,9 @@ async def web_history():
 
 
 @router.post("/web/stop")
-async def web_stop():
+async def web_stop(_user: dict = Depends(require_poweruser)):
     scanner.stop_schedule()
     return {"status": "stopped"}
-
-
-@router.post("/web/perception/start")
-async def web_perception_start():
-    """Start the perception (web scanner) background loop explicitly."""
-    perception = _routes_shared.perception
-    if perception is None:
-        raise HTTPException(status_code=503, detail="Perception manager not available")
-    await perception.start()
-    return {"status": "running", "state": perception.status()}
-
-
-@router.post("/web/perception/stop")
-async def web_perception_stop():
-    """Stop the perception background loop and deactivate the schedule."""
-    perception = _routes_shared.perception
-    if perception is None:
-        raise HTTPException(status_code=503, detail="Perception manager not available")
-    await perception.stop()
-    return {"status": "stopped", "state": perception.status()}
-
-
-@router.get("/web/perception/status")
-async def web_perception_status():
-    perception = _routes_shared.perception
-    if perception is None:
-        raise HTTPException(status_code=503, detail="Perception manager not available")
-    return perception.status()
 
 
 @router.get("/web/countries")
@@ -298,7 +317,8 @@ async def web_countries():
 
 
 @router.post("/web/sources")
-async def web_add_sources(request: WebSourcesRequest):
+async def web_add_sources(request: WebSourcesRequest,
+                          _user: dict = Depends(require_poweruser)):
     if not request.urls:
         raise HTTPException(status_code=400, detail="No URLs provided")
     valid_urls = [u for u in request.urls if scanner._validate_url(u)]
@@ -315,7 +335,7 @@ async def web_list_sources():
 
 
 @router.delete("/web/sources")
-async def web_remove_source(url: str = Query(...)):
+async def web_remove_source(url: str = Query(...), _user: dict = Depends(require_poweruser)):
     if not url:
         raise HTTPException(status_code=400, detail="URL parameter required")
     removed = scanner.remove_url(url)
@@ -334,13 +354,30 @@ class WorkDirRequest(BaseModel):
 def get_work_dir():
     return {"path": file_parser.get_work_dir()}
 
+def _safe_work_dir(path: str) -> bool:
+    # M9 contract: absolute paths are accepted verbatim (incl. system temp
+    # roots like macOS /var/folders/...). Only the filesystem root itself is
+    # rejected: a workdir of "/" would treat the whole disk as upload space.
+    return os.path.abspath(path) != os.path.sep
+
 @router.post("/files/work-dir")
-def set_work_dir(req: WorkDirRequest):
+def set_work_dir(req: WorkDirRequest, _user: dict = Depends(require_poweruser)):
     if not req.path or not req.path.strip():
-        raise HTTPException(status_code=400, detail="Path cannot be empty")
+        try:
+            normalized = file_parser.set_work_dir(DEFAULT_UPLOAD_DIR)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc))
+        _persist()
+        return {"status": "reset", "path": normalized}
     path = req.path.strip()
     if not os.path.isabs(path):
         raise HTTPException(status_code=400, detail="Path must be absolute")
+    if not _safe_work_dir(path):
+        raise HTTPException(status_code=400, detail="Path is not allowed as work directory")
+    if not os.path.isdir(path):
+        raise HTTPException(status_code=400, detail="Path must be an existing directory")
+    if not os.access(path, os.W_OK):
+        raise HTTPException(status_code=400, detail="Path must be writable")
     try:
         normalized = file_parser.set_work_dir(path)
     except Exception as exc:
@@ -352,7 +389,8 @@ def set_work_dir(req: WorkDirRequest):
 # ── Files endpoints ──
 
 @router.post("/files/upload")
-async def upload_file(file: UploadFile = File(...), save_to_disk: bool = Query(True)):
+async def upload_file(file: UploadFile = File(...), save_to_disk: bool = Query(True),
+                      _user: dict = Depends(require_poweruser)):
     from core.security import MAX_UPLOAD_SIZE
     if not file.filename:
         raise HTTPException(status_code=400, detail="No filename")
@@ -417,7 +455,8 @@ async def upload_file(file: UploadFile = File(...), save_to_disk: bool = Query(T
 
 
 @router.post("/files/upload-batch")
-async def upload_files(files: List[UploadFile] = File(...), save_to_disk: bool = Query(True)):
+async def upload_files(files: List[UploadFile] = File(...), save_to_disk: bool = Query(True),
+                       _user: dict = Depends(require_poweruser)):
     from core.security import MAX_UPLOAD_SIZE
     results = []
     errors = []
@@ -535,7 +574,7 @@ async def get_file_detail(file_id: str):
 
 
 @router.delete("/files/{file_id}")
-async def delete_file(file_id: str):
+async def delete_file(file_id: str, _user: dict = Depends(require_poweruser)):
     removed = await asyncio.to_thread(file_parser.remove_file, file_id)
     if not removed:
         raise HTTPException(status_code=404, detail="File not found")

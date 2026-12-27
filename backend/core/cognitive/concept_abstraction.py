@@ -22,16 +22,14 @@ definition, a category and at least a semantic anchor (relation or example).
 
 from __future__ import annotations
 
+import logging
 import re
-import time
 import unicodedata
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-
-import logging
 
 log = logging.getLogger("aeon.concept_abstraction")
 

@@ -9,20 +9,17 @@ Verifies:
 6. Clean answers for structured queries
 """
 
-import json
 import time
 import uuid
 from pathlib import Path
 
-import numpy as np
 import pytest
 
 from core.evolutionary_memory import KnowledgeItem
-from core.query_normalizer import QueryNormalizer
 from core.query_intent_classifier import QueryIntentClassifier
+from core.query_normalizer import QueryNormalizer
 from core.state_manager import get_state
-from models.query_intent import IntentResult, IntentType, NormalizedQuery, SemanticQueryPlan
-
+from models.query_intent import IntentResult, IntentType
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -119,7 +116,7 @@ def test_compound_entity_no_leakage(normalizer):
     """Verify individual components don't leak into search_terms as separate terms."""
     intent = IntentResult(intent=IntentType.KNOWLEDGE_EXPLANATION)
     nq = normalizer.normalize("Parlami del sistema solare", intent)
-    search_joined = " ".join(nq.search_terms).lower()
+    _search_joined = " ".join(nq.search_terms).lower()
     # 'sistema' and 'solare' should not appear as separate search terms when 'sistema solare' exists
     compound_present = any("sistema solare" in e.lower() for e in nq.entities)
     if compound_present:

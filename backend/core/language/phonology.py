@@ -4,7 +4,7 @@ import hashlib
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set
+from typing import Dict, List
 
 
 @dataclass

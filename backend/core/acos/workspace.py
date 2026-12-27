@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
+
+from core.error_handling import log_silent_error
 
 log = logging.getLogger(__name__)
 
@@ -54,8 +56,8 @@ class ConceptWorkspace:
             try:
                 self.relations = self.relation_fn(concepts)
                 return
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("workspace", "internal", exc=exc)
         for i in range(len(concepts) - 1):
             self.relations.append(
                 {

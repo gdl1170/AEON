@@ -3,9 +3,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional
 
-from core.dcf.models import CognitiveArtifact, PeerInfo, PeerStatus, SyncState
+from core.dcf.models import PeerInfo, SyncState
 
 log = logging.getLogger("aeon.dcf.sync")
 

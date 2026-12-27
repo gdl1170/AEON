@@ -7,14 +7,14 @@ embedding, parallelization and learning frequency to the machine.
 from __future__ import annotations
 
 import logging
-from typing import Dict, Optional
+from typing import Optional
 
 from core.adaptive.engine import AdaptivePerformanceEngine
 from core.adaptive.profiles import (
-    PROFILES,
     PROFILE_ADVANCED,
     PROFILE_LEGACY,
     PROFILE_STANDARD,
+    PROFILES,
     RuntimeProfile,
     choose_profile,
     resolve_profile_key,

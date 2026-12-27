@@ -20,7 +20,9 @@ import time
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional
+
+from core.error_handling import log_silent_error
 
 log = logging.getLogger("aeon")
 
@@ -195,6 +197,41 @@ class CognitiveEvolutionObservatory:
             "reasoning.completed", "language.word_learned",
             "language.concept_evolved", "world_model.changed",
             "cognitive.learned", "attention.shift", "identity.updated",
+            "self_training_cycle",
+            "language.symbol_learned", "language.symbol_linked",
+            "language.feedback", "language.pruned",
+            "source.acquired", "source.processed", "source.revisit.scheduled",
+            "source.revisit.started", "source.revisit.completed",
+            "source.coverage.changed", "source.knowledge.changed",
+            "source.reprocess.required", "source.reprocessed",
+            "knowledge.re_evaluated",
+            "knowledge_added", "knowledge.consolidated", "knowledge.evolved",
+            "candidate.created", "candidate.validated", "candidate.rejected",
+            "candidate.conflicting", "candidate.pending",
+            "candidate.reinforced",
+            "relation.created", "inference.created",
+            "reprocessing.requested", "reprocessing.started",
+            "reprocessing.completed",
+            "knowledge.used", "knowledge.evolved", "knowledge.decayed",
+            "knowledge.reconstructed", "contradiction.detected",
+            "knowledge.adapted", "knowledge.learning", "behavior.changed",
+            "evolution.observed", "evolution.adaptation", "evolution.learning",
+            "evolution.consolidated", "evolution.reinforced",
+            "evolution.weakened", "evolution.reprocessing",
+            "evolution.structural_change", "evolution.evolved",
+            "evolution.identity_change", "evolution.identity_verified",
+            "evolution.reactivated",
+            "evolution.candidate", "evolution.validated", "evolution.verified",
+            "evolution.rejected", "evolution.weakened", "evolution.revised",
+            "self_correction.detected", "self_correction.verified",
+            "self_correction.not_verified",
+            "self_correction.insufficient_evidence",
+            "self_correction.episode_started", "self_correction.outcome_measured",
+            "self_correction.learning", "self_correction.behavior_changed",
+            "self_correction.verification",
+            "continuity.observed", "continuity.persisted",
+            "continuity.reused", "continuity.outcome",
+            "continuity.verified", "continuity.not_verified",
         }
 
     # ── binding ─────────────────────────────────────────────────────────
@@ -364,8 +401,8 @@ class CognitiveEvolutionObservatory:
             if genome is not None:
                 out["generation"] = int(getattr(genome, "generation", 0))
                 out["fitness"] = round(float(getattr(genome, "fitness", 0.0) or 0.0), 4)
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("cognitive_evolution_observatory", "internal", exc=exc)
         return out
 
     def _snapshot_world_model(self) -> Dict[str, Any]:
@@ -617,8 +654,8 @@ class CognitiveEvolutionObservatory:
                 store = "consolidated"
             elif not isinstance(cons, dict) and item in list(cons):
                 store = "consolidated"
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("cognitive_evolution_observatory", "internal", exc=exc)
 
         return {
             "found": True,
@@ -638,13 +675,13 @@ class CognitiveEvolutionObservatory:
         stores = []
         try:
             stores.append(getattr(self.memory.ephemeral, "items", None) or [])
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("cognitive_evolution_observatory", "internal", exc=exc)
         try:
             store = getattr(self.memory.consolidated, "items", None) or {}
             stores.append(list(store.values()) if isinstance(store, dict) else list(store))
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("cognitive_evolution_observatory", "internal", exc=exc)
         for store in stores:
             for item in store:
                 cid = str(getattr(item, "id", ""))
@@ -740,8 +777,8 @@ class CognitiveEvolutionObservatory:
                 for t in thoughts[-8:]
                 if not getattr(t, "resolved", False)
             ]
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("cognitive_evolution_observatory", "internal", exc=exc)
 
         knowledge_growth = round(
             min(1.0, 0.25 + 0.05 * len(new_concepts) + 0.03 * len(strengthened)),

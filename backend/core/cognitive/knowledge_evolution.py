@@ -10,10 +10,10 @@ Tracks the lifecycle of evidence over time:
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
-from .evidence_graph import EvidenceGraph, EvidenceNode, EvidenceEdge
+from .evidence_graph import EvidenceEdge, EvidenceGraph
 
 
 @dataclass
@@ -122,7 +122,7 @@ class KnowledgeEvolution:
     def strengthen_edge(self, graph: EvidenceGraph, source_id: str, target_id: str, boost: float = 0.1) -> Optional[EvidenceEdge]:
         for edge in graph.edges:
             if edge.source_id == source_id and edge.target_id == target_id:
-                old = edge.strength
+                _old = edge.strength
                 edge.strength = min(1.0, edge.strength + boost)
                 return edge
         return None
@@ -130,7 +130,7 @@ class KnowledgeEvolution:
     def weaken_edge(self, graph: EvidenceGraph, source_id: str, target_id: str, penalty: float = 0.15) -> Optional[EvidenceEdge]:
         for edge in graph.edges:
             if edge.source_id == source_id and edge.target_id == target_id:
-                old = edge.strength
+                _old = edge.strength
                 edge.strength = max(0.0, edge.strength - penalty)
                 return edge
         return None

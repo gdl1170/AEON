@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface MemoryItem {
   id: string; content: string; confidence: number; verified?: boolean;
@@ -38,26 +39,27 @@ interface CMCState {
   working_slots: number; semantic_entries: number;
   episodic_entries: number; concept_entries: number;
   conflicts: number; unresolved_conflicts: number;
+  episodic_events: number;
 }
 
 function SectionCard({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-gray-800/40 rounded-lg p-4 border border-gray-700/50 ${className}`}>
-      <h3 className="text-sm font-semibold text-gray-300 mb-3">{title}</h3>
+    <div className={`glass rounded-xl p-4 border border-white/5 ${className}`}>
+      <h3 className="text-sm font-semibold text-white mb-3">{title}</h3>
       {children}
     </div>
   );
 }
 
 function Badge({ children, className = "text-gray-400 bg-gray-400/10" }: { children: React.ReactNode; className?: string }) {
-  return <span className={`text-[9px] px-1.5 py-0.5 rounded ${className}`}>{children}</span>;
+  return <span className={`text-2xs px-1.5 py-0.5 rounded ${className}`}>{children}</span>;
 }
 
 function MetricCard({ label, value, color = "text-white" }: { label: string; value: string | number; color?: string }) {
   return (
-    <div className="bg-gray-800/40 rounded-lg p-3 border border-gray-700/50 text-center">
+    <div className="glass rounded-xl p-3 border border-white/5 text-center">
       <div className={`text-lg font-bold font-mono ${color}`}>{value}</div>
-      <div className="text-[9px] text-gray-500 mt-0.5">{label}</div>
+      <div className="text-2xs text-gray-500 mt-0.5">{label}</div>
     </div>
   );
 }
@@ -96,7 +98,7 @@ export default function MemoryView() {
 
   useEffect(() => {
     fetchMemory();
-    const interval = setInterval(fetchMemory, 5000);
+    const interval = visibleInterval(fetchMemory, 5000);
     return () => clearInterval(interval);
   }, [fetchMemory]);
 
@@ -125,22 +127,8 @@ export default function MemoryView() {
   const identity = data?.identity;
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-sm font-bold">M</div>
-          <div>
-            <h1 className="text-xl font-bold">Memory</h1>
-            <p className="text-xs text-gray-400">Episodic Memory — Recall — Persistence</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${data ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-        <span className="text-gray-400">{data ? 'Connected' : 'Disconnected'}</span>
-        <button onClick={fetchMemory} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
-      </div>
+    <div className="p-4 sm:p-6 space-y-4 h-full overflow-y-auto scrollbar-thin">
+      <h2 className="text-lg font-semibold tracking-tight text-white">Evolutionary Memory</h2>
 
       {errors && !data && (
         <div className="text-xs text-red-400 bg-red-400/10 rounded-lg p-3">Failed to load memory</div>
@@ -151,8 +139,8 @@ export default function MemoryView() {
           {cmcState && (
             <div className="grid grid-cols-4 lg:grid-cols-8 gap-2">
               <MetricCard label="Semantic" value={cmcState.semantic_entries} color="text-blue-400" />
-              <MetricCard label="Episodic" value={cmcState.episodic_entries} color="text-green-400" />
-              <MetricCard label="Concept" value={cmcState.concept_entries} color="text-purple-400" />
+              <MetricCard label="Episodic events" value={cmcState.episodic_events} color="text-green-400" />
+              <MetricCard label="Graph concepts" value={data?.knowledge_graph?.concept_count ?? 0} color="text-purple-400" />
               <MetricCard label="Working" value={cmcState.working_slots} color="text-yellow-400" />
               <MetricCard label="Conflicts" value={cmcState.conflicts} color="text-red-400" />
               <MetricCard label="Unresolved" value={cmcState.unresolved_conflicts} color="text-orange-400" />
@@ -161,32 +149,32 @@ export default function MemoryView() {
             </div>
           )}
 
-          <div className="flex gap-1 mb-6 overflow-x-auto pb-2 items-center">
+          <div className="flex gap-2 items-center flex-wrap">
             {tabs.map(t => (
               <button key={t.key} onClick={() => { setTab(t.key); setSearchQ(""); }}
-                className={`px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   tab === t.key
-                    ? "bg-sky-600 text-white"
-                    : "bg-gray-800/60 text-gray-400 hover:bg-gray-700/60"
+                    ? "bg-primary/20 text-primary border border-primary/30"
+                    : "text-gray-400 border border-transparent hover:border-white/10"
                 }`}>
                 {t.label}
                 {t.count !== undefined && <span className="ml-1 text-gray-500">({t.count})</span>}
               </button>
             ))}
-            <div className="ml-auto flex gap-2 items-center">
+            <div className="ml-auto flex gap-2">
               {(tab === "consolidated" || tab === "ephemeral") && (
                 <input value={searchQ} onChange={e => setSearchQ(e.target.value)}
                   placeholder="Search..." readOnly={items.length === 0}
-                  className="w-32 bg-gray-800 border border-gray-700/50 rounded px-2 py-1 text-xs text-white placeholder-gray-500" />
+                  className="w-32 bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white placeholder-gray-500" />
               )}
               <button onClick={runConsolidation}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-600 text-white hover:bg-sky-500">
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30">
                 Consolidate
               </button>
             </div>
           </div>
 
-          <div className="bg-gray-800/40 rounded-lg overflow-hidden border border-gray-700/50">
+          <div className="glass rounded-xl overflow-hidden">
             {tab === "consolidated" || tab === "ephemeral" ? (
               filtered.length > 0 ? (
                 <div className="divide-y divide-white/5 max-h-[500px] overflow-y-auto">
@@ -222,7 +210,7 @@ export default function MemoryView() {
                       }} title={`[${i}]: ${v.toFixed(3)}`} />
                     ))}
                   </div>
-                  <div className="text-[9px] text-gray-500 mt-1">
+                  <div className="text-2xs text-gray-500 mt-1">
                     Mean: {(identity.identity_vector.reduce((a, b) => a + Math.abs(b), 0) / identity.identity_vector.length * 100).toFixed(0)}% activity
                   </div>
                 </SectionCard>
@@ -239,7 +227,7 @@ export default function MemoryView() {
                   <SectionCard title="Strategies">
                     <div className="space-y-0.5">
                       {Object.entries(identity.strategies).map(([k, v]) => (
-                        <div key={k} className="flex justify-between text-[11px]">
+                        <div key={k} className="flex justify-between text-2xs">
                           <span className="text-gray-400">{k}</span>
                           <span className="text-white font-mono">{v.toFixed(2)}</span>
                         </div>
@@ -252,7 +240,7 @@ export default function MemoryView() {
                   <SectionCard title={`Identity History (last ${identity.history.length})`}>
                     <div className="max-h-40 overflow-auto space-y-0.5">
                       {identity.history.slice(-20).reverse().map((h, i) => (
-                        <div key={i} className="flex text-[10px] py-0.5 border-b border-white/5 last:border-0">
+                        <div key={i} className="flex text-2xs py-0.5 border-b border-white/5 last:border-0">
                           <span className="text-gray-500 w-16 shrink-0">{new Date(h.timestamp * 1000).toLocaleTimeString()}</span>
                           <Badge className="text-cyan-400 bg-cyan-400/10">{h.event}</Badge>
                           {h.detail && <span className="text-gray-500 ml-1 truncate">{h.detail}</span>}
@@ -264,11 +252,11 @@ export default function MemoryView() {
               </div>
             ) : tab === "historical" && data.historical ? (
               <div className="p-4">
-                <div className="text-[10px] text-gray-500 mb-2">Total events: {data.historical.total_events}</div>
+                <div className="text-2xs text-gray-500 mb-2">Total events: {data.historical.total_events}</div>
                 {data.historical.recent_events.length > 0 ? (
                   <div className="space-y-1 max-h-[500px] overflow-auto">
                     {data.historical.recent_events.slice().reverse().map((r, i) => (
-                      <div key={i} className="bg-gray-800/40 rounded-lg p-2 border border-gray-700/50 text-[10px]">
+                      <div key={i} className="bg-white/5 rounded p-2 text-2xs">
                         <div className="flex items-center gap-2">
                           <span className="text-gray-500 w-16 shrink-0">{new Date(r.timestamp * 1000).toLocaleTimeString()}</span>
                           <Badge className="text-blue-400 bg-blue-400/10">{r.event_type}</Badge>
@@ -290,9 +278,9 @@ export default function MemoryView() {
                 {data.knowledge_graph.recent_concepts.length > 0 ? (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 max-h-[500px] overflow-auto">
                     {data.knowledge_graph.recent_concepts.map(c => (
-                      <div key={c.id} className="bg-gray-800/40 rounded-lg p-2 border border-gray-700/50 text-[10px]">
+                      <div key={c.id} className="bg-white/5 rounded p-2 text-2xs">
                         <div className="text-gray-300 font-medium truncate">{c.label}</div>
-                        <div className="flex justify-between text-[9px] text-gray-500 mt-0.5">
+                        <div className="flex justify-between text-2xs text-gray-500 mt-0.5">
                           <span>{(c.confidence * 100).toFixed(0)}%</span>
                           <span className="text-gray-600">{c.id.substring(0, 8)}</span>
                         </div>

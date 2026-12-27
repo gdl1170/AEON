@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import List, Optional, Set
+from typing import List
 
 from models.query_intent import IntentResult, IntentType
 
@@ -156,7 +156,7 @@ class QueryIntentClassifier:
         # Check list/count FIRST so they take priority over explanation
         if self._check_knowledge_list(query_lower):
             entities = self._extract_entities(query)
-            concepts = list(set(entities + self._extract_concepts(query)))
+            concepts = list(dict.fromkeys(entities + self._extract_concepts(query)))
             return IntentResult(
                 intent=IntentType.KNOWLEDGE_LIST,
                 entities=entities,
@@ -173,7 +173,7 @@ class QueryIntentClassifier:
 
         if self._check_knowledge_count(query_lower):
             entities = self._extract_entities(query)
-            concepts = list(set(entities + self._extract_concepts(query)))
+            concepts = list(dict.fromkeys(entities + self._extract_concepts(query)))
             return IntentResult(
                 intent=IntentType.KNOWLEDGE_COUNT,
                 entities=entities,
@@ -216,7 +216,7 @@ class QueryIntentClassifier:
         ]
 
         entities = self._extract_entities(query)
-        concepts = list(set(
+        concepts = list(dict.fromkeys(
             entities + self._extract_concepts(query)
         ))
 
@@ -312,7 +312,7 @@ class QueryIntentClassifier:
             cw = [w.strip(".,!?;:()[]{}\"'") for w in bg.split()]
             if all(len(w) > 2 and w not in stop_words for w in cw):
                 concepts.append(bg)
-        return list(set(concepts))
+        return list(dict.fromkeys(concepts))
 
     def _compute_confidence(self, query: str, intent_type: IntentType) -> float:
         """Compute classification confidence based on pattern match quality."""
@@ -320,7 +320,7 @@ class QueryIntentClassifier:
 
     def _compute_complexity(self, intent_type: IntentType, entities: List[str], concepts: List[str]) -> float:
         """Compute query complexity score 0.0–1.0.
-        
+
         0.0–0.3: simple query (single entity/concept)
         0.3–0.6: multi-concept
         0.6–0.8: reasoning required

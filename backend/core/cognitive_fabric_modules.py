@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
 
 from core.cognitive_fabric import CognitiveExecutionFabric, CognitiveModule
-from core.cognitive_fabric_models import EventPriority, ModuleStatus
 
 log = logging.getLogger("aeon.fabric.modules")
 

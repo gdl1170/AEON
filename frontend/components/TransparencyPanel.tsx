@@ -1,5 +1,7 @@
 import React, { memo, useState, useEffect, useCallback } from "react";
+import { readable } from "../lib/color";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface TransparencyReport {
   interaction_id: string;
@@ -27,7 +29,7 @@ function MiniSection({ title, children, className = "" }: { title: string; child
       <div className="relative">
         <div className="flex items-center gap-1 mb-1.5">
           <div className="h-[1px] flex-1 bg-gradient-to-r from-primary/40 to-transparent" />
-          <span className="text-[7px] font-semibold text-primary uppercase tracking-[0.2em]">{title}</span>
+          <span className="text-2xs font-semibold text-primary uppercase tracking-[0.2em]">{title}</span>
           <div className="h-[1px] flex-1 bg-gradient-to-l from-primary/40 to-transparent" />
         </div>
         {children}
@@ -38,7 +40,7 @@ function MiniSection({ title, children, className = "" }: { title: string; child
 
 function Pill({ label, color }: { label: string; color: string }) {
   return (
-    <span className="inline-block text-[8px] font-mono px-1.5 py-[1px] rounded-full border bg-white/[0.03]" style={{ borderColor: color + "44", color }}>
+    <span className="inline-block text-2xs font-mono px-1.5 py-[1px] rounded-full border bg-white/[0.03]" style={{ borderColor: color + "44", color: readable(color) }}>
       {label}
     </span>
   );
@@ -60,7 +62,7 @@ const TransparencyPanel: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-    const iv = setInterval(fetchData, 10000);
+    const iv = visibleInterval(fetchData, 10000);
     return () => clearInterval(iv);
   }, [fetchData]);
 
@@ -69,7 +71,7 @@ const TransparencyPanel: React.FC = () => {
   if (!latest) {
     return (
       <MiniSection title="Cognitive Transparency · 0">
-        <div className="text-[9px] text-gray-600 font-mono text-center py-2">
+        <div className="text-2xs text-gray-600 font-mono text-center py-2">
           In attesa di interazioni...
         </div>
       </MiniSection>
@@ -85,10 +87,10 @@ const TransparencyPanel: React.FC = () => {
       <div className="space-y-1">
         {hasLearning && (
           <div className="space-y-[1px]">
-            <div className="text-[7px] text-green-400 font-mono uppercase tracking-wider">Appreso</div>
+            <div className="text-2xs text-green-400 font-mono uppercase tracking-wider">Appreso</div>
             {latest.what_was_learned.slice(0, expanded ? 5 : 2).map((item, i) => (
-              <div key={i} className="text-[8px] text-gray-300 font-mono flex items-start gap-1">
-                <span className="text-green-500/60 mt-[2px]">+</span>
+              <div key={i} className="text-2xs text-gray-300 font-mono flex items-start gap-1">
+                <span className="text-green-400 mt-[2px]">+</span>
                 <span className="truncate">{item}</span>
               </div>
             ))}
@@ -96,10 +98,10 @@ const TransparencyPanel: React.FC = () => {
         )}
         {hasChanges && (
           <div className="space-y-[1px]">
-            <div className="text-[7px] text-blue-400 font-mono uppercase tracking-wider">Cambiato</div>
+            <div className="text-2xs text-blue-400 font-mono uppercase tracking-wider">Cambiato</div>
             {latest.what_changed.slice(0, expanded ? 3 : 1).map((item, i) => (
-              <div key={i} className="text-[8px] text-gray-300 font-mono flex items-start gap-1">
-                <span className="text-blue-500/60 mt-[2px]">~</span>
+              <div key={i} className="text-2xs text-gray-300 font-mono flex items-start gap-1">
+                <span className="text-blue-400 mt-[2px]">~</span>
                 <span className="truncate">{item}</span>
               </div>
             ))}
@@ -107,10 +109,10 @@ const TransparencyPanel: React.FC = () => {
         )}
         {hasUncertainties && (
           <div className="space-y-[1px]">
-            <div className="text-[7px] text-yellow-400 font-mono uppercase tracking-wider">Incertezze</div>
+            <div className="text-2xs text-yellow-400 font-mono uppercase tracking-wider">Incertezze</div>
             {latest.what_remains_uncertain.slice(0, expanded ? 3 : 1).map((item, i) => (
-              <div key={i} className="text-[8px] text-gray-300 font-mono flex items-start gap-1">
-                <span className="text-yellow-500/60 mt-[2px]">?</span>
+              <div key={i} className="text-2xs text-gray-300 font-mono flex items-start gap-1">
+                <span className="text-yellow-400 mt-[2px]">?</span>
                 <span className="truncate">{item}</span>
               </div>
             ))}
@@ -140,7 +142,7 @@ const TransparencyPanel: React.FC = () => {
         {(hasLearning || hasChanges || hasUncertainties) && (
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-[7px] text-gray-600 font-mono hover:text-gray-400 transition-colors"
+            className="text-2xs text-gray-600 font-mono hover:text-gray-400 transition-colors"
           >
             {expanded ? "mostra meno" : `mostra tutto (${data?.total ?? 0})`}
           </button>

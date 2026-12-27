@@ -13,22 +13,22 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from core.cognitive.confidence_engine import ConfidenceEngine  # noqa: E402
+from core.cognitive.response_composer import (  # noqa: E402
+    CognitiveComposition,
+    compose,
+)
 from core.cognitive.typing import (  # noqa: E402
-    CognitiveArtifactType,
     PROMOTION_ORDER,
     TEMPORARY_SOURCES,
     ArtifactMetadata,
+    CognitiveArtifactType,
     annotate,
     can_promote,
     classify_source,
     is_temporary_source,
     next_stage,
 )
-from core.cognitive.response_composer import (  # noqa: E402
-    CognitiveComposition,
-    compose,
-)
-from core.cognitive.confidence_engine import ConfidenceEngine  # noqa: E402
 
 
 class TestPromotionRules:
@@ -85,8 +85,8 @@ class TestSourceClassification:
             assert classify_source(s) == "learning_signal"
 
     def test_shared_sets_identical(self):
-        import core.cognitive_router as router
         import core.cognitive.response_composer as composer
+        import core.cognitive_router as router
         assert router._EVIDENCE_SOURCE_NAMES == TEMPORARY_SOURCES
         assert composer._TEMPORARY_SOURCES == TEMPORARY_SOURCES
 

@@ -10,9 +10,10 @@ New format:
 
 from __future__ import annotations
 
-import random
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
+
+from core.relation_verbalizer import verbalize_conclusion
 
 from .evidence_graph import CertaintyLevel
 from .evidence_ranking import NO_RELEVANT_MSG
@@ -281,7 +282,10 @@ class NarrativeBuilder:
             content = content.split("*")[0].strip()
         if len(content) > 250:
             content = content[:247] + "..."
-        return content.strip()
+        content = content.strip()
+        # A stored triple ("Ragni has otto zampe") has no final punctuation;
+        # a quoted English sentence does and is left as written.
+        return content if content.endswith((".", "!", "?", "…")) else verbalize_conclusion(content)
 
     def _extract_topic(self, query: str) -> str:
         words = query.split()

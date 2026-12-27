@@ -5,6 +5,8 @@ import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional
 
+from core.error_handling import log_silent_error
+from models.epistemic_models import EpistemicKind, ProvenanceSource
 from models.lil_models import (
     AirEntity,
     AirEvent,
@@ -12,7 +14,6 @@ from models.lil_models import (
     AirRelation,
     SupportStatus,
 )
-from models.epistemic_models import EpistemicKind, ProvenanceSource
 
 log = logging.getLogger("aeon.air")
 
@@ -291,8 +292,8 @@ class AIRRepresentationEngine:
                     for alias in getattr(c, "aliases", []) or []:
                         if self._normalize_key(str(alias)) == key:
                             return True
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("air", "internal", exc=exc)
         if self._knowledge_graph is not None:
             try:
                 for n in self._knowledge_graph.nodes.values():
@@ -301,8 +302,8 @@ class AIRRepresentationEngine:
                     for alias in getattr(n, "aliases", []) or []:
                         if self._normalize_key(str(alias)) == key:
                             return True
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("air", "internal", exc=exc)
         if self._ontology is not None:
             try:
                 for n in self._ontology.nodes.values():
@@ -311,14 +312,14 @@ class AIRRepresentationEngine:
                     for alias in getattr(n, "aliases", []) or []:
                         if self._normalize_key(str(alias)) == key:
                             return True
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("air", "internal", exc=exc)
         if self._multilingual_mapper is not None:
             try:
                 if self._multilingual_mapper.get_word(key, "it") or self._multilingual_mapper.get_word(key, "en"):
                     return True
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("air", "internal", exc=exc)
         return False
 
     def _normalize_key(self, label: str) -> str:
@@ -341,13 +342,16 @@ class AIRRepresentationEngine:
             obj_id = self._resolve_id(prop.obj, concepts)
             if not subj_id or not obj_id:
                 return False
+            # ``SemanticGraph.Relation`` carries ``source_id``/``target_id``.
             for rel in self._semantic_graph.relations:
-                if rel.source == subj_id and rel.target == obj_id:
+                src = getattr(rel, "source_id", None)
+                dst = getattr(rel, "target_id", None)
+                if src == subj_id and dst == obj_id:
                     return True
-                if rel.target == subj_id and rel.source == obj_id and rel.relation_type == "related":
+                if dst == subj_id and src == obj_id and rel.relation_type == "related":
                     return True
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("air", "internal", exc=exc)
         return False
 
     def _resolve_id(self, label: str, concepts: Dict[str, str]) -> Optional[str]:

@@ -4,7 +4,7 @@ import logging
 import time
 from collections import OrderedDict
 from threading import Lock
-from typing import Optional, Set, Tuple
+from typing import Optional, Tuple
 
 from core.dcf.ccsf.config import CCSFConfig
 

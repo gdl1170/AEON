@@ -18,6 +18,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
+from core.error_handling import log_silent_error
+
 log = logging.getLogger("aeon.squ")
 
 
@@ -92,7 +94,7 @@ _STOPWORDS = {
 
 def _tokenize(term: str) -> List[str]:
     tokens = re.findall(r"[a-zA-ZÀ-ù][a-zA-ZÀ-ù0-9_\-'.]*", term)
-    return [t for t in tokens if t.lower() not in _STOPWORDS]
+    return [t for t in tokens if t != "usa" and t.lower() not in _STOPWORDS]
 
 
 class SemanticQueryUnderstanding:
@@ -154,10 +156,23 @@ class SemanticQueryUnderstanding:
                 consolidation_score=float(getattr(node, "consolidation_score", 0.0)),
             ))
 
-        resolution.resolved.sort(key=lambda r: r.score, reverse=True)
+        resolution.resolved.sort(key=lambda r: self._rank_key(r, query))
         resolution.resolved = resolution.resolved[:max_results]
         resolution.linked_relations = self._link_relations(resolution)
         return resolution
+
+    @staticmethod
+    def _rank_key(concept: ResolvedConcept, query: str) -> Tuple:
+        """Concepts the query names come first, in the order it names them.
+
+        The first one is the subject the answer is credited to: in "Perché
+        Ultimate Raspberry usa Linux?" that is Ultimate Raspberry, whichever node
+        scores higher. Concepts found only by similarity follow, by score.
+        """
+        named = re.search(rf"(?<!\w){re.escape(concept.label)}(?!\w)", query, re.IGNORECASE)
+        if named:
+            return (0, named.start(), -len(concept.label), concept.label)
+        return (1, -round(concept.score, 4), 0, concept.label)
 
     # ── Term collection ──
 
@@ -166,7 +181,7 @@ class SemanticQueryUnderstanding:
         for source in (terms, entities, concepts):
             for t in (source or []):
                 t = (t or "").strip()
-                if not t or t.lower() in _STOPWORDS:
+                if not t or t == "usa" or t.lower() in _STOPWORDS:  # the verb, not the USA
                     continue
                 if t not in collected:
                     collected.append(t)
@@ -183,6 +198,7 @@ class SemanticQueryUnderstanding:
             return self._exact_result(exact, term)
 
         best: Optional[Tuple[str, Any, str, float]] = None
+        best_key: Optional[Tuple[float, str]] = None
         nodes = self._all_nodes()
         for node in nodes:
             label = str(getattr(node, "label", "") or "")
@@ -192,8 +208,22 @@ class SemanticQueryUnderstanding:
             if raw_score < self.MIN_SCORE:
                 continue
             score = self._blend(raw_score, node)
-            if best is None or score > best[3]:
+            # Compare at the granularity this result is published with
+            # (``round(score, 4)``) and break ties on the label.  Without it
+            # the winner is "the first node that reached the top score", i.e.
+            # a function of the graph's iteration order *and* of sub-quantum
+            # noise in ``node.confidence`` (which carries a wall-clock
+            # recency offset, ~1e-12).  Measured on the RC-10 FASE 0
+            # benchmark: "Quanto fa due più due?" resolved to a different
+            # equipotent node under different PYTHONHASHSEED values, so the
+            # answer text was not reproducible.  A strictly better score at
+            # the certified granularity still wins.
+            key = (round(score, 4), label)
+            if best_key is None or key[0] > best_key[0] or (
+                key[0] == best_key[0] and key[1] < best_key[1]
+            ):
                 best = (label, node, quality, score)
+                best_key = key
         return best
 
     def _exact_result(self, node: Any, term: str) -> Tuple[str, Any, str, float]:
@@ -207,8 +237,8 @@ class SemanticQueryUnderstanding:
             node = self._kg.find_node(term)
             if node is not None:
                 return node
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("semantic_query_understanding", "internal", exc=exc)
         nodes = self._all_nodes()
         for node in nodes:
             label = str(getattr(node, "label", "") or "")
@@ -225,8 +255,10 @@ class SemanticQueryUnderstanding:
         return []
 
     def _match_quality(self, term: str, label: str) -> Tuple[str, float]:
-        t = term.lower().strip()
+        t = re.sub(r"\s+", " ", re.sub(r"\busa\b", "", term)).lower().strip()  # the verb, not the USA
         l = label.lower().strip()
+        if not t:
+            return "none", 0.0
         if t == l:
             return "exact", self.EXACT
         if t in l or l in t:

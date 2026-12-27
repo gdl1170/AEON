@@ -4,9 +4,9 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, Set
+from typing import Callable, Dict, List, Optional, Set
 
-import numpy as np
+from core.error_handling import log_silent_error
 
 
 class EventType(str, Enum):
@@ -142,8 +142,8 @@ class EvolutionEventCollector:
             if sub.matches(event):
                 try:
                     sub.callback(event)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log_silent_error("evolution_event_collector", "internal", exc=exc)
         return eid
 
     def subscribe(self, callback: Callable, event_types: Optional[List[str]] = None,

@@ -17,7 +17,7 @@ import logging
 import os
 import time
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from core.candidate_knowledge import (
     STATE_PENDING,

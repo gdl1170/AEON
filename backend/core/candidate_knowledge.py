@@ -6,7 +6,10 @@ enters the Knowledge Graph directly: it is first submitted as a
 CandidateKnowledge and must be validated by the Knowledge Acquisition
 Engine before consolidation.
 
-Lifecycle: pending -> validated | rejected | conflicting -> obsolete
+Lifecycle: OBSERVED -> CANDIDATE -> VALIDATED -> ACQUIRED -> CONSOLIDATED,
+with REJECTED / CONFLICTING / OBSOLETE as the non-progress exits. The full
+transition table (R5) lives in core.knowledge_lifecycle; `pending` is kept
+as a legacy alias of the formal CANDIDATE state for persisted candidates.
 """
 from __future__ import annotations
 
@@ -25,10 +28,19 @@ STATE_VALIDATED = "validated"
 STATE_REJECTED = "rejected"
 STATE_CONFLICTING = "conflicting"
 STATE_OBSOLETE = "obsolete"
+# R5 — formal lifecycle states surfaced on the candidate store. The store
+# keeps operating with the legacy subset (pending/validated/rejected/
+# conflicting/obsolete) but every transition is checked against the R5
+# table via core.knowledge_lifecycle, and OBSERVED / ACQUIRED / CONSOLIDATED
+# are valid persisted states.
+STATE_OBSERVED = "observed"
+STATE_ACQUIRED = "acquired"
+STATE_CONSOLIDATED = "consolidated"
 
 VALID_STATES = {
     STATE_PENDING, STATE_VALIDATED, STATE_REJECTED,
     STATE_CONFLICTING, STATE_OBSOLETE,
+    STATE_OBSERVED, STATE_ACQUIRED, STATE_CONSOLIDATED,
 }
 
 # Source reliability classes (input to the dynamic confidence model).
@@ -76,6 +88,21 @@ def fingerprint_of(subject: str, predicate: str, object: str, source: str = "") 
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()
 
 
+def check_lifecycle_transition(from_state: str, to_state: str) -> bool:
+    """R5 — validate a candidate state transition against the formal table.
+
+    Legacy `pending` is normalized onto the formal CANDIDATE state inside
+    core.knowledge_lifecycle; all other states map 1:1. Returns False (never
+    raises) for an illegal move, so callers can log and refuse without
+    breaking the validation pipeline.
+    """
+    from core.knowledge_lifecycle import can_transition
+    try:
+        return can_transition(from_state, to_state)
+    except Exception:
+        return False
+
+
 @dataclass
 class CandidateKnowledge:
     """A candidate fact awaiting validation before entering the KG."""
@@ -103,6 +130,21 @@ class CandidateKnowledge:
     access_count: int = 1
     last_seen: float = 0.0
     source_hits: int = 1
+    # F1 — contradiction records: classified conflicts between this candidate
+    # and consolidated knowledge. Additive, persisted (to_dict/from_dict).
+    # Never mutated by this module's classifiers: written only by the KAE when
+    # a conflict is detected (validation path).
+    contradictions: List[Dict[str, Any]] = field(default_factory=list)
+    # R4 — multidimensional confidence, persisted per dimension. The scalar
+    # `confidence` stays the composite decision value; each dimension tracks
+    # a distinct evidence source so observability never collapses (R10: the
+    # score is not the whole answer). Defaults to 0.0 so legacy persisted
+    # candidates deserialize cleanly and report "unmeasured until validated".
+    semantic_confidence: float = 0.0
+    validation_confidence: float = 0.0
+    evidence_confidence: float = 0.0
+    acquisition_confidence: float = 0.0
+    consolidation_confidence: float = 0.0
     # FASE 5.2.E — ordered re-validation runs. Kept in-memory only on purpose:
     # it is NOT part of to_dict/from_dict so the persisted format stays stable.
     validation_history: List[Dict[str, Any]] = field(
@@ -159,6 +201,12 @@ class CandidateKnowledge:
             "access_count": self.access_count,
             "last_seen": self.last_seen,
             "source_hits": self.source_hits,
+            "contradictions": [dict(c) for c in self.contradictions],
+            "semantic_confidence": round(self.semantic_confidence, 3),
+            "validation_confidence": round(self.validation_confidence, 3),
+            "evidence_confidence": round(self.evidence_confidence, 3),
+            "acquisition_confidence": round(self.acquisition_confidence, 3),
+            "consolidation_confidence": round(self.consolidation_confidence, 3),
         }
 
     @classmethod
@@ -192,6 +240,12 @@ class CandidateKnowledge:
             access_count=int(data.get("access_count", 1) or 1),
             last_seen=float(data.get("last_seen", 0.0) or 0.0),
             source_hits=int(data.get("source_hits", 1) or 1),
+            contradictions=list(data.get("contradictions") or []),
+            semantic_confidence=float(data.get("semantic_confidence", 0.0) or 0.0),
+            validation_confidence=float(data.get("validation_confidence", 0.0) or 0.0),
+            evidence_confidence=float(data.get("evidence_confidence", 0.0) or 0.0),
+            acquisition_confidence=float(data.get("acquisition_confidence", 0.0) or 0.0),
+            consolidation_confidence=float(data.get("consolidation_confidence", 0.0) or 0.0),
         )
 
 
@@ -325,15 +379,41 @@ class CandidateKnowledgeStore:
         state: str,
         reason: str = "",
         confidence: Optional[float] = None,
+        dimensions: Optional[Dict[str, float]] = None,
     ) -> bool:
         candidate = self._candidates.get(candidate_id)
         if candidate is None or state not in VALID_STATES:
             return False
+        # R5 — the formal lifecycle transition table is the contract. An
+        # illegal move is logged (surface, never silent) but the pipeline is
+        # not aborted: this store serves both the strict R5 path and legacy
+        # flows that must keep working. `check_lifecycle_transition` maps the
+        # legacy `pending` onto CANDIDATE before consulting the table.
+        if not check_lifecycle_transition(candidate.state, state):
+            log.warning(
+                "R5 lifecycle: transizione %s -> %s non prevista dalla table "
+                "(candidate %s); accettata per compatibilità, verificare il caller",
+                candidate.state, state, candidate_id,
+            )
         candidate.state = state
         candidate.state_reason = reason
         candidate.updated_at = time.time()
         if confidence is not None:
             candidate.confidence = max(0.0, min(1.0, confidence))
+        # R4 — persist the five confidence dimensions alongside the scalar.
+        # Each field is clamped and stored verbatim; callers (the KAE) decide
+        # which dimension is measurable on which transition.
+        if dimensions:
+            candidate.semantic_confidence = max(0.0, min(1.0, float(
+                dimensions.get("semantic_confidence", candidate.semantic_confidence))))
+            candidate.validation_confidence = max(0.0, min(1.0, float(
+                dimensions.get("validation_confidence", candidate.validation_confidence))))
+            candidate.evidence_confidence = max(0.0, min(1.0, float(
+                dimensions.get("evidence_confidence", candidate.evidence_confidence))))
+            candidate.acquisition_confidence = max(0.0, min(1.0, float(
+                dimensions.get("acquisition_confidence", candidate.acquisition_confidence))))
+            candidate.consolidation_confidence = max(0.0, min(1.0, float(
+                dimensions.get("consolidation_confidence", candidate.consolidation_confidence))))
         if state in (STATE_VALIDATED, STATE_REJECTED, STATE_CONFLICTING):
             candidate.validated_at = time.time()
         return True
@@ -382,6 +462,40 @@ class CandidateKnowledgeStore:
                 marked += 1
         return marked
 
+    def record_contradiction(
+        self,
+        candidate_id: str,
+        contradiction: Dict[str, Any],
+        max_records: int = 20,
+    ) -> bool:
+        """F1 — append a classified contradiction record to a candidate.
+
+        Read-only with respect to the KG: this only updates the candidate's
+        in-memory/persisted contradiction list (additive, bounded). The KG is
+        never touched here.
+        """
+        c = self._candidates.get(candidate_id)
+        if c is None or not contradiction:
+            return False
+        c.contradictions = [dict(x) for x in c.contradictions]
+        c.contradictions.append(dict(contradiction))
+        if len(c.contradictions) > max_records:
+            c.contradictions = c.contradictions[-max_records:]
+        c.updated_at = time.time()
+        return True
+
+    def contradictions(self, limit: int = 100) -> List[Dict[str, Any]]:
+        """F1 — all contradiction records across candidates (read-only)."""
+        out: List[Dict[str, Any]] = []
+        for c in self._candidates.values():
+            for rec in (c.contradictions or []):
+                out.append({**dict(rec), "candidate_id": c.id})
+        out.sort(key=lambda r: r.get("created_at", 0), reverse=True)
+        return out[:limit]
+
+    def contradiction_count(self) -> int:
+        return sum(len(c.contradictions or []) for c in self._candidates.values())
+
     def stats(self) -> Dict[str, Any]:
         states = {s: self.count(s) for s in VALID_STATES}
         return {
@@ -406,12 +520,27 @@ class CandidateKnowledgeStore:
                 store._candidates[candidate.id] = candidate
         return store
 
+    # Eviction order when the store is over capacity: discarded first, open
+    # work next, contradiction records last. Validated (and later lifecycle)
+    # candidates are never evicted: their id is the ``validated:<id>`` rule of
+    # a KG edge, so dropping them deletes the provenance of consolidated
+    # knowledge. Over capacity with only those left, the store grows.
+    _EVICTION_ORDER = (
+        STATE_REJECTED,
+        STATE_OBSOLETE,
+        STATE_OBSERVED,
+        STATE_PENDING,
+        STATE_CONFLICTING,
+    )
+
     def _trim(self) -> None:
-        if len(self._candidates) <= self.max_size:
+        excess = len(self._candidates) - self.max_size
+        if excess <= 0:
             return
-        ordered = sorted(
-            self._candidates.values(),
-            key=lambda c: c.updated_at,
+        rank = {state: i for i, state in enumerate(self._EVICTION_ORDER)}
+        evictable = sorted(
+            (c for c in self._candidates.values() if c.state in rank),
+            key=lambda c: (rank[c.state], c.updated_at),
         )
-        for c in ordered[: len(ordered) - self.max_size]:
+        for c in evictable[:excess]:
             self._candidates.pop(c.id, None)

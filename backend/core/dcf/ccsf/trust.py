@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import logging
-import math
 import time
 from threading import Lock
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 from core.dcf.ccsf.config import CCSFConfig
-from core.dcf.ccsf.models import TrustEvaluation, ThreatSeverity, AuditEntry, AuditEventType
+from core.dcf.ccsf.models import ThreatSeverity, TrustEvaluation
 
 log = logging.getLogger("aeon.ccsf.trust")
 
@@ -70,7 +69,7 @@ class TrustEngine:
         return self.get_trust_score(aeon_id) >= threshold
 
     def decay_all(self):
-        now = time.time()
+        _now = time.time()
         with self._lock:
             for peer_id in list(self._peer_scores.keys()):
                 score = self._peer_scores[peer_id]

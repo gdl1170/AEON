@@ -7,7 +7,6 @@ search, profile building, provenance and non-generative guarantees.
 import time
 
 import numpy as np
-import pytest
 
 from core.domain_knowledge import (
     KNOWLEDGE_LEVEL_CAPABILITY,
@@ -47,12 +46,15 @@ class _FakeConcepts:
 
 
 class _FakeNode:
-    def __init__(self, label, node_id, confidence=0.6, description="", source="doc"):
+    def __init__(self, label, node_id, confidence=0.6, description="", source="doc",
+                 verified=True):
         self.label = label
         self.id = node_id
         self.confidence = confidence
         self.description = description
         self.source = source
+        self.verified = verified
+        self.sources = [source]
 
 
 class _FakeEdge:
@@ -83,6 +85,11 @@ class _FakeProcedure:
 class _FakeProcedural:
     def __init__(self, procedures):
         self.procedures = procedures
+
+
+class _FakeCandidates:
+    def count(self, state=None):
+        return 1
 
 
 def _item(content, conf, source="documento", item_id=None):
@@ -208,7 +215,7 @@ class TestDomainKnowledgeService:
 class TestKnowledgeComposer:
     def test_course_composition(self):
         service = _build_service()
-        composer = KnowledgeComposer(domain_service=service)
+        composer = KnowledgeComposer(domain_service=service, candidate_store=_FakeCandidates())
         artifact = composer.compose_course("python")
         assert artifact.kind == "course"
         assert artifact.modules, "deve avere almeno un modulo"
@@ -218,7 +225,7 @@ class TestKnowledgeComposer:
 
     def test_course_ordered_base_to_advanced(self):
         service = _build_service()
-        composer = KnowledgeComposer(domain_service=service)
+        composer = KnowledgeComposer(domain_service=service, candidate_store=_FakeCandidates())
         artifact = composer.compose_course("python")
         levels = [m.level for m in artifact.modules]
         base_idx = levels.index("base") if "base" in levels else None
@@ -227,14 +234,14 @@ class TestKnowledgeComposer:
 
     def test_course_unknown_domain_refuses(self):
         service = _build_service()
-        composer = KnowledgeComposer(domain_service=service)
+        composer = KnowledgeComposer(domain_service=service, candidate_store=_FakeCandidates())
         artifact = composer.compose_course("falconeria nucleare")
         assert artifact.confidence == 0.0
         assert "senza allucinare" in artifact.summary
 
     def test_explanation_composition(self):
         service = _build_service()
-        composer = KnowledgeComposer(domain_service=service)
+        composer = KnowledgeComposer(domain_service=service, candidate_store=_FakeCandidates())
         artifact = composer.compose_explanation("python")
         assert artifact.kind == "explanation"
         text = artifact.to_text()
@@ -242,7 +249,7 @@ class TestKnowledgeComposer:
 
     def test_synthesis_composition(self):
         service = _build_service()
-        composer = KnowledgeComposer(domain_service=service)
+        composer = KnowledgeComposer(domain_service=service, candidate_store=_FakeCandidates())
         artifact = composer.compose_synthesis("python")
         assert artifact.kind == "synthesis"
         assert "Sintesi" in artifact.title

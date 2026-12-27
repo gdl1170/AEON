@@ -255,6 +255,24 @@ Usata per pruning automatico delle adattazioni a bassa fitness.
 
 ---
 
+## 13. Answer Intelligence Engine (R12) — matematica
+
+Pipeline non generativa (`core/answer/`, zero-LLM):
+
+```
+conf_derivation = min(conf_parent, conf_child) · 0.9        (chiusura transitiva)
+grounding       = verified / total_claims                   (verifier)
+halluc_risk     = 1 − grounding
+conf_answer     = media geometrica pesata canonica su S_measured
+                  (riusa ConfidenceEngine._geometric_combine,
+                   pesi 0.20/0.18/0.08/0.12/0.08/0.12 rinormalizzati)
+ceiling         = KnowledgeAvailabilityGate: 0.15 / 0.45 / 0.95
+conf            = min(conf_answer, ceiling)
+conf_eff        = conf_ev · trust[source_type]              (opzionale, §30)
+```
+
+---
+
 ## Riepilogo dei mattoni matematici
 
 | Tecnica | Dove | Formula chiave |
@@ -266,6 +284,7 @@ Usata per pruning automatico delle adattazioni a bassa fitness.
 | Sigmoid | utilità pesi | `σ(w) = 1/(1+e^{−w})` |
 | Somma pesata | comprensione, fitness, CEI | `Σ w_i x_i` |
 | Prodotto saturato | confidenza dinamica | `Π fattori` clampato |
+| Media geometrica pesata | confidence risposta R12 | `exp(Σ wᵢ·ln(sᵢ)/Σwᵢ)` su 9 segnali (§31) |
 | Clamp / soglie | validazione, decisioni, rollback | `clip(·, low, high)` |
 | Normalizzazione L2 | embedding, ricerca | `x/‖x‖` |
 

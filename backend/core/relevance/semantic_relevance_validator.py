@@ -4,6 +4,7 @@ import logging
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from core.error_handling import log_silent_error
 from core.relevance.domain_alignment import DomainAlignment
 from core.relevance.models import (
     KnowledgeGap,
@@ -131,7 +132,7 @@ class SemanticRelevanceValidator:
                     f"Media score={report.average_score:.2f}"
                 ),
                 expected_domain=query_domain,
-                retrieved_domains=list(set(all_domains)),
+                retrieved_domains=list(dict.fromkeys(all_domains)),
                 suggested_actions=["Verificare la qualità del retrieval"],
                 confidence=report.average_score,
             )
@@ -168,8 +169,8 @@ class SemanticRelevanceValidator:
                             if target and str(target).lower() in doc_lower:
                                 related += 1
                                 break
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_relevance_validator", "internal", exc=exc)
         if total == 0:
             return 0.0
         return related / total
@@ -212,7 +213,10 @@ class SemanticRelevanceValidator:
         trace = SemanticValidationTrace(
             query=query,
             resolved_domain=query_domain,
-            retrieved_domains=list(set(retrieved_domains)),
+            # First-occurrence order, never ``set`` order: the trace is an
+            # observable artifact and its domain list must not depend on
+            # ``PYTHONHASHSEED`` (same defect class as the gap payload above).
+            retrieved_domains=list(dict.fromkeys(retrieved_domains)),
             accepted_documents=[
                 r.document_content[:100] for r in report.validated_documents
             ],

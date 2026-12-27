@@ -97,8 +97,18 @@ def test_inventory_complete_all_known_bypasses_detected():
     # Still-detected: the cmc `consolidate` internal status promotion is out of
     # 5.12/5.13 scope (not a shared-memory write).
     assert rec("cognitive_memory_controller", "consolidate").bypass_detected is True
+    # FASE 5.15 migrated the memory-store writes outside the KAE → not detected.
+    assert rec("evolutionary_memory", "store_experience_raw").bypass_detected is False
+    assert rec("evolutionary_memory", "store_experience").bypass_detected is False
+    # 2026-12-05: api/_routes_legacy.py was removed (its 251 operations were
+    # all served by modular routers), so its three bypasses no longer exist.
+    for fn in ("_feed_file_to_memory", "_store_web_knowledge", "process_meta_learning"):
+        assert rec("legacy_routes", fn).bypass_detected is False
 
     migrated = {
+        ("legacy_routes", "_feed_file_to_memory"),
+        ("legacy_routes", "_store_web_knowledge"),
+        ("legacy_routes", "process_meta_learning"),
         ("web_files", "_feed_file_to_memory"),
         ("cognitive_memory_controller", "store"),
         ("conversation_learning", "consolidate_knowledge"),
@@ -106,6 +116,8 @@ def test_inventory_complete_all_known_bypasses_detected():
         ("semantic_learning_layer", "_w_edge"),
         ("cognitive_learning_controller", "_handle_contradiction"),
         ("cognitive_learning_controller", "_update_ontology"),
+        ("evolutionary_memory", "store_experience_raw"),
+        ("evolutionary_memory", "store_experience"),
     }
     remaining = [r for r in report if (r.source, r.function) not in migrated]
     assert remaining and all(r.bypass_detected for r in remaining)

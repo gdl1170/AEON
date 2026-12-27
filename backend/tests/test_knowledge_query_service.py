@@ -13,7 +13,6 @@ Guarantees tested here:
 from core.knowledge_query_service import (
     KnowledgeQueryService,
     KnowledgeStatus,
-    KnowledgeView,
 )
 
 
@@ -225,6 +224,42 @@ def test_reason_present_for_every_status():
     ):
         v = svc.query("python")
         assert isinstance(v.reason, str) and v.reason.strip(), v.status
+
+
+# ── aggregate() noise-label filter ────────────────────────────────
+
+
+def test_aggregate_counts_honest_while_noise_labels_hidden():
+    cs = _FakeCandidates([
+        _Candidate("Python", "linguaggio", "validated"),
+        _Candidate("if a is None or b", "", "validated"),
+    ])
+    svc = KnowledgeQueryService(candidate_store=cs)
+    agg = svc.aggregate()
+    assert agg["validated"] == 2
+    assert "Python" in agg["labels"]["validated"]
+    assert "if a is None or b" not in agg["labels"]["validated"]
+
+
+def test_aggregate_noise_filter_applies_to_all_label_buckets():
+    kg = _FakeKG()
+    acq = kg.add_node("AcquiredConcept", verified=False)
+    kg.nodes[acq].access_count = 3
+    kg.add_node("if a is None or b", verified=True)
+    kg.add_node("Python", verified=True)
+    cs = _FakeCandidates([_Candidate("Python", "linguaggio", "validated")])
+    svc = KnowledgeQueryService(knowledge_graph=kg, candidate_store=cs)
+    agg = svc.aggregate()
+    assert agg["acquired"] >= 1
+    assert agg["validated"] >= 1
+    assert agg["consolidated"] >= 1
+    assert "if a is None or b" not in (
+        agg["labels"]["signal"]
+        + agg["labels"]["candidate"]
+        + agg["labels"]["validated"]
+        + agg["labels"]["acquired"]
+        + agg["labels"]["consolidated"]
+    )
 
 
 # ── helpers ───────────────────────────────────────────────────────

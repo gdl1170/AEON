@@ -5,6 +5,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from core.error_handling import log_silent_error
+
 log = logging.getLogger("aeon.ethics.review")
 
 
@@ -66,8 +68,8 @@ class EthicsReviewBoard:
                         return "approved_auto"
                     elif overall < 0.3:
                         return "blocked_auto"
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log_silent_error("ethics_review_board", "internal", exc=exc)
 
         if case.confidence < self._confidence_threshold_low:
             return "escalate_human"

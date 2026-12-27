@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { authedFetch } from "../../lib/api";
+import { useLiveRefresh } from "../../lib/polling";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -8,7 +10,7 @@ interface SelfAwarenessReport {
   known_limitations: number;
   learning_events: number;
   growth_rate: number;
-  confidence_calibration: number;
+  confidence_calibration: number | null;
   total_identity_events: number;
   conflicts_detected: number;
   improvements_applied: number;
@@ -55,9 +57,9 @@ const IdentityDashboard: React.FC = () => {
     setLoading(true);
     try {
       const [stateRes, reportRes, eventsRes] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/identity/state`),
-        fetch(`${API_BASE}/api/v1/identity/report`),
-        fetch(`${API_BASE}/api/v1/identity/events?limit=30`),
+        authedFetch(`${API_BASE}/api/v1/identity/state`),
+        authedFetch(`${API_BASE}/api/v1/identity/report`),
+        authedFetch(`${API_BASE}/api/v1/identity/events?limit=30`),
       ]);
       if (stateRes.ok) setState(await stateRes.json());
       if (reportRes.ok) {
@@ -74,7 +76,7 @@ const IdentityDashboard: React.FC = () => {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useLiveRefresh(fetchAll, 5000);
 
   const formatTime = (ts: number) => new Date(ts * 1000).toLocaleString();
 
@@ -87,7 +89,7 @@ const IdentityDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-sm font-bold">I</div>
@@ -108,8 +110,8 @@ const IdentityDashboard: React.FC = () => {
       <div className="flex gap-1 mb-6 overflow-x-auto pb-2">
         {tabs.map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
-              activeTab === tab.id ? 'bg-violet-600 text-white' : 'bg-gray-800/60 text-gray-400 hover:bg-gray-700/60'
+            className={`tab-pill ${
+              activeTab === tab.id ? "is-active" : ""
             }`}>
             {tab.label}
           </button>
@@ -123,7 +125,7 @@ const IdentityDashboard: React.FC = () => {
               <MetricCard label="Identity Stability" value={`${(report.identity_stability * 100).toFixed(0)}%`} color="text-emerald-400" />
               <MetricCard label="Self Knowledge" value={`${(report.self_knowledge * 100).toFixed(0)}%`} color="text-blue-400" />
               <MetricCard label="Growth Rate" value={`${(report.growth_rate * 100).toFixed(1)}%`} color="text-cyan-400" />
-              <MetricCard label="Confidence Calibration" value={`${(report.confidence_calibration * 100).toFixed(0)}%`} color="text-violet-400" />
+              <MetricCard label="Confidence Calibration" value={report.confidence_calibration == null ? "—" : `${(report.confidence_calibration * 100).toFixed(0)}%`} color="text-violet-400" />
               <MetricCard label="Known Limitations" value={String(report.known_limitations)} color="text-amber-400" />
               <MetricCard label="Learning Events" value={String(report.learning_events)} color="text-green-400" />
               <MetricCard label="Identity Events" value={String(report.total_identity_events)} color="text-pink-400" />
@@ -262,7 +264,7 @@ const BiographyView: React.FC<{ apiBase: string }> = ({ apiBase }) => {
   const [entries, setEntries] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch(`${apiBase}/api/v1/identity/autobiography?max_entries=30`)
+    authedFetch(`${apiBase}/api/v1/identity/autobiography?max_entries=30`)
       .then(r => r.json())
       .then(d => setEntries(d.entries || []))
       .catch(() => {});
@@ -291,7 +293,7 @@ const BiographyView: React.FC<{ apiBase: string }> = ({ apiBase }) => {
               </div>
               <p className="text-sm text-gray-400">{e.description}</p>
               {e.effect && <p className="text-xs text-gray-500 mt-1">{e.effect}</p>}
-              {e.change_description && <p className="text-xs text-emerald-400/70 mt-1">{e.change_description}</p>}
+              {e.change_description && <p className="text-xs text-emerald-400 mt-1">{e.change_description}</p>}
             </div>
           </div>
         ))}

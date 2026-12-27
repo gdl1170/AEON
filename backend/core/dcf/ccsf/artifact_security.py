@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import logging
-import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List, Tuple
 
 from core.dcf.ccsf.config import CCSFConfig
 from core.dcf.ccsf.models import (
-    ArtifactSecurityStatus, SecurityArtifact, AuditEntry, AuditEventType,
+    ArtifactSecurityStatus,
+    SecurityArtifact,
 )
 
 log = logging.getLogger("aeon.ccsf.artifact_security")
@@ -67,7 +67,8 @@ class ArtifactSecurityPipeline:
     def _verify_hash(self, artifact: SecurityArtifact) -> Tuple[bool, str]:
         if not self._config.require_artifact_hash:
             return True, "hash_not_required"
-        import hashlib, json
+        import hashlib
+        import json
         payload = json.dumps(artifact.payload, sort_keys=True, default=str)
         expected = hashlib.sha256(payload.encode()).hexdigest()
         if artifact.hash and artifact.hash != expected:

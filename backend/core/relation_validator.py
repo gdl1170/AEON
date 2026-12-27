@@ -16,6 +16,20 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from core.concept_validation_layer import ConceptValidationLayer
 from core.enhanced_knowledge_graph import RELATION_TAXONOMY
 
+# Partitive/sectional heads are NOT valid is_a targets: "X è un tema della
+# Geografia" is a subject slot, never a class membership. Defense-in-depth
+# gate for the INV-11 closed validation chain.
+# NOTE: "concetto/concept" deliberately excluded — "X is_a concetto astratto"
+# is a legitimate taxonomic assertion (abstraction level), not partitive.
+_IS_A_PARTITIVE_HEAD_RE = re.compile(
+    r"^(?:(?:un|una|il|la|lo|i|gli|le|the|a|an)\s+)?"
+    r"(?:tema|temi|parte|parti|argomento|argomenti|aspetto|aspetti|ambito|"
+    r"ambiti|contesto|contesti|esempio|esempi|componente|componenti|"
+    r"sezione|sezioni|capitolo|capitoli|nozione|nozioni|"
+    r"tipologia|tipologie|part|parts|example|examples|aspect|aspects|"
+    r"topic|topics|component|components|section|sections|notion|notions)\b"
+)
+
 # Italian aliases for predicates extracted by NLP pipelines / SPO extractors.
 PREDICATE_ALIASES = {
     "supporta": "supports",
@@ -56,7 +70,6 @@ PREDICATE_ALIASES = {
     "è_un": "is_a",
     "e_una": "is_a",
     "è_una": "is_a",
-    "è_un": "is_a",
     "tipo_di": "is_a",
     "come": "related",
     "simile_a": "related",
@@ -81,7 +94,6 @@ PREDICATE_ALIASES = {
     "influenza": "affects",
     "influenzato_da": "affected_by",
     "affected_by": "affected_by",
-    "produced_by": "produced_by",
     "composto_da": "contains",
     "composta_da": "contains",
     "consiste_in": "contains",
@@ -94,7 +106,39 @@ PREDICATE_ALIASES = {
     "provoca": "causes",
     "porta_a": "causes",
     "appartiene_a": "part_of",
-    "fa_parte_di": "part_of",
+    "scritto_in": "written_in",
+    "scritta_in": "written_in",
+    "scritti_in": "written_in",
+    "scritte_in": "written_in",
+    "written_in": "written_in",
+    "implementato_in": "implemented_in",
+    "implementata_in": "implemented_in",
+    "implementati_in": "implemented_in",
+    "implementate_in": "implemented_in",
+    "implemented_in": "implemented_in",
+    "scritto_con": "written_with",
+    "scritta_con": "written_with",
+    "scritti_con": "written_with",
+    "written_with": "written_with",
+    "implementato_con": "implemented_with",
+    "implementata_con": "implemented_with",
+    "implemented_with": "implemented_with",
+    "si_basa_su": "based_on",
+    "basato_su": "based_on",
+    "basata_su": "based_on",
+    "basati_su": "based_on",
+    "basate_su": "based_on",
+    "based_on": "based_on",
+    "derivato_da": "derived_from",
+    "derivata_da": "derived_from",
+    "derivati_da": "derived_from",
+    "derivate_da": "derived_from",
+    "derived_from": "derived_from",
+    "superset_di": "superset_of",
+    "superset_of": "superset_of",
+    "sovrainsieme_di": "superset_of",
+    "sottoinsieme_di": "subset_of",
+    "subset_of": "subset_of",
 }
 
 _ALIAS_KEYWORDS = {
@@ -109,6 +153,27 @@ _ALIAS_KEYWORDS = {
     "richiede": "requires",
     "utilizza": "uses",
     "usa": "uses",
+    "scritto_in": "written_in",
+    "scritta_in": "written_in",
+    "scritti_in": "written_in",
+    "scritte_in": "written_in",
+    "written_in": "written_in",
+    "implementato_in": "implemented_in",
+    "implementata_in": "implemented_in",
+    "implementati_in": "implemented_in",
+    "implementate_in": "implemented_in",
+    "implemented_in": "implemented_in",
+    "scritto_con": "written_with",
+    "scritta_con": "written_with",
+    "scritti_con": "written_with",
+    "written_with": "written_with",
+    "si_basa_su": "based_on",
+    "basato_su": "based_on",
+    "basata_su": "based_on",
+    "based_on": "based_on",
+    "derivato_da": "derived_from",
+    "derivata_da": "derived_from",
+    "derived_from": "derived_from",
 }
 
 
@@ -187,6 +252,12 @@ class RelationValidator:
             return False, f"soggetto '{subj}' non valido", canonical
         if not self.concept_validator.is_valid(tgt, context):
             return False, f"oggetto '{tgt}' non valido", canonical
+        # is_a semantic gate (INV-11 closure): a taxonomic object must be a
+        # class, never a partitive/sectional slot ("tema/parte/argomento della
+        # X"). Defense-in-depth: `validate_triple` is the last gate before the
+        # authorized KG write (safe_add_edge → validate_triple).
+        if canonical == "is_a" and _IS_A_PARTITIVE_HEAD_RE.match(tgt.lower()):
+            return False, f"oggetto '{tgt}' non è una classe (testa partitiva)", canonical
         return True, "ok", canonical
 
     def validate_edge(

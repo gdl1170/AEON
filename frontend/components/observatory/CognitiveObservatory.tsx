@@ -6,15 +6,18 @@ import UnderstandingMap from './UnderstandingMap';
 import SimulationViewer from './SimulationViewer';
 import CognitiveTimeline from './CognitiveTimeline';
 import CognitiveCapabilities from './CognitiveCapabilities';
+import { authedFetch } from "../../lib/api";
+import { useLiveRefresh } from "../../lib/polling";
 
 const API_BASE = `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1`;
 
 interface ObservableState {
   knowledge: { objects: number; validated: number; domains: string[] };
   belief: { total: number; supported: number; uncertain: number };
-  understanding: { average_level: number; gaps: number };
-  simulation: { total: number; accuracy: number };
-  metacognition: { known_unknowns: number; confidence_calibration: number };
+  understanding: { average_level: number | null; gaps: number };
+  simulation: { total: number; accuracy: number | null };
+  answers?: { total: number; questions: number; accuracy: number | null };
+  metacognition: { known_unknowns: number; confidence_calibration: number | null };
   evolution: { learning_events: number; growth_index: number };
 }
 
@@ -23,31 +26,24 @@ type TabId = 'dashboard' | 'capabilities' | 'knowledge' | 'beliefs' | 'understan
 const CognitiveObservatory: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [observableState, setObservableState] = useState<ObservableState | null>(null);
-  const [fitness, setFitness] = useState<Record<string, number> | null>(null);
+  const [fitness, setFitness] = useState<Record<string, number | null | Record<string, string>> | null>(null);
   const [loading, setLoading] = useState(false);
 
   const fetchState = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/observatory/v2/state`);
+      const res = await authedFetch(`${API_BASE}/observatory/v2/state`);
       const json = await res.json();
       if (json.observable) setObservableState(json.observable);
       if (json.fitness) setFitness(json.fitness);
     } catch {
-      // Fallback: show default state
-      setObservableState({
-        knowledge: { objects: 0, validated: 0, domains: [] },
-        belief: { total: 0, supported: 0, uncertain: 0 },
-        understanding: { average_level: 0, gaps: 0 },
-        simulation: { total: 0, accuracy: 0 },
-        metacognition: { known_unknowns: 0, confidence_calibration: 0 },
-        evolution: { learning_events: 0, growth_index: 0 },
-      });
+      // Keep the last measured state: a failed refresh is not a reset of
+      // what AEON knows, and zeros would be invented values.
     }
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchState(); }, [fetchState]);
+  useLiveRefresh(fetchState, 5000);
 
   const tabs: { id: TabId; label: string; icon: string }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: '📊' },
@@ -60,7 +56,7 @@ const CognitiveObservatory: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+    <div className="p-4 sm:p-6">
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
@@ -88,10 +84,8 @@ const CognitiveObservatory: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? 'bg-pink-600 text-white'
-                : 'bg-gray-800/60 text-gray-400 hover:bg-gray-700/60'
+            className={`flex items-center gap-1.5 tab-pill ${
+              activeTab === tab.id ? "is-active" : ""
             }`}
           >
             <span>{tab.icon}</span>
@@ -110,14 +104,8 @@ const CognitiveObservatory: React.FC = () => {
         {activeTab === 'beliefs' && <BeliefMonitor baseUrl={API_BASE} />}
         {activeTab === 'understanding' && (
           <UnderstandingMap
-            data={observableState ? {
-              recognition: observableState.understanding.average_level,
-              description: Math.max(0, observableState.understanding.average_level - 0.1),
-              structure: Math.max(0, observableState.understanding.average_level - 0.2),
-              explanation: Math.max(0, observableState.understanding.average_level - 0.3),
-              prediction: Math.max(0, observableState.understanding.average_level - 0.4),
-              transfer: Math.max(0, observableState.understanding.average_level - 0.5),
-            } : null}
+            average={observableState ? observableState.understanding.average_level : null}
+            gaps={observableState ? observableState.understanding.gaps : null}
             baseUrl={API_BASE}
           />
         )}

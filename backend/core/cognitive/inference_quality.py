@@ -13,10 +13,9 @@ Composite score based on 7 factors:
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-
-import numpy as np
 
 from .evidence_graph import EvidenceGraph, EvidenceNode
 

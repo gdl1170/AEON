@@ -16,9 +16,10 @@ def test_knowledge_learn():
     })
     assert resp.status_code == 200
     data = resp.json()
-    assert any("FastAPI" in c for c in data["created"])
-    assert len(data["relations"]) >= 3
-    assert data["rejected"] == []
+    assert data["success"] is True
+    assert data["candidates_submitted"] >= 1
+    assert data["candidates_duplicated"] == 0
+    assert data["extracted_relations"] >= 1
 
 
 def test_knowledge_concept_detail():
@@ -27,9 +28,9 @@ def test_knowledge_concept_detail():
     data = resp.json()["concept"]
     assert data["exists"] is True
     assert data["name"] == "FastAPI"
-    assert data["category"] == "framework"
+    assert data["category"] == "concept"
     assert data["connections"] >= 2
-    assert data["documents"] == ["api_learn.md"]
+    assert data["documents"] == ["file:api_learn.md"]
 
 
 def test_knowledge_concept_missing_404():

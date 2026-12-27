@@ -10,10 +10,7 @@ Tests validate that:
 """
 from __future__ import annotations
 
-import numpy as np
-
-from core.candidate_knowledge import STATE_VALIDATED
-from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
+from core.evolutionary_memory import EvolutionaryMemory
 from core.fase54 import (
     MODE_LEGACY,
     MODE_PILOT,
@@ -21,7 +18,6 @@ from core.fase54 import (
     KnowledgePipelineRolloutConfig,
     run_shadow_knowledge_pipeline,
 )
-from core.knowledge_state import KnowledgeState
 
 DOC = """# Trading Strategy
 A momentum strategy buys assets that have recently exhibited strong upward
@@ -69,10 +65,9 @@ def test_shadow_pipeline_no_side_effects():
     (FASE 5.4.C)"""
     from core.candidate_knowledge import CandidateKnowledgeStore
     from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
-    from core.knowledge_state import KnowledgeStateBuilder
 
     kg = EnhancedKnowledgeGraph()
-    store = CandidateKnowledgeStore()
+    _store = CandidateKnowledgeStore()
     mem = EvolutionaryMemory()
 
     before_kg_nodes = len(kg.nodes)

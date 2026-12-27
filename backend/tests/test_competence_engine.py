@@ -4,7 +4,6 @@ A competence is derived from consolidation level + real evidence
 (concepts, relations, procedures, examples), never from word matching.
 """
 
-import pytest
 
 from core.competence_engine import (
     COMPETENCE_CODE,

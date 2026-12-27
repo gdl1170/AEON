@@ -6,6 +6,7 @@ import CognitiveFitnessPanel from './CognitiveFitnessPanel';
 import CognitiveEvolutionTimeline from './CognitiveEvolutionTimeline';
 import SnapshotComparisonPanel from './SnapshotComparisonPanel';
 import AlgebraActions from './AlgebraActions';
+import { visibleInterval } from "../../lib/polling";
 
 interface AlgebraState {
   algebra_state: {
@@ -79,7 +80,7 @@ const CognitiveAlgebraTab: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { fetchState(); const interval = setInterval(fetchState, 5000); return () => clearInterval(interval); }, [fetchState]);
+  useEffect(() => { fetchState(); const interval = visibleInterval(fetchState, 5000); return () => clearInterval(interval); }, [fetchState]);
 
   const tabs: { id: TabId; label: string; icon: string }[] = [
     { id: 'state', label: t.algebra?.state ?? 'State', icon: '⊞' },
@@ -102,7 +103,7 @@ const CognitiveAlgebraTab: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-sm font-bold">A</div>
@@ -123,10 +124,8 @@ const CognitiveAlgebraTab: React.FC = () => {
       <div className="flex gap-1 mb-6 overflow-x-auto pb-2">
         {tabs.map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? 'bg-indigo-600 text-white'
-                : 'bg-gray-800/60 text-gray-400 hover:bg-gray-700/60'
+            className={`flex items-center gap-1.5 tab-pill ${
+              activeTab === tab.id ? "is-active" : ""
             }`}>
             <span>{tab.icon}</span>
             <span>{tab.label}</span>
@@ -164,7 +163,7 @@ const CognitiveAlgebraTab: React.FC = () => {
                   <div className={`w-2 h-2 rounded-full ${active ? 'bg-green-400' : 'bg-gray-600'}`} />
                   <span className="text-sm font-medium text-white capitalize">{name.replace(/_/g, ' ')}</span>
                 </div>
-                <span className={`text-[10px] ${active ? 'text-green-400' : 'text-gray-500'}`}>{active ? 'Active' : 'Inactive'}</span>
+                <span className={`text-2xs ${active ? 'text-green-400' : 'text-gray-500'}`}>{active ? 'Active' : 'Inactive'}</span>
               </div>
             ))}
             {!operators && <div className="col-span-full text-center py-8 text-gray-500">Loading operators...</div>}
@@ -178,12 +177,12 @@ const CognitiveAlgebraTab: React.FC = () => {
             {opTypes.length > 0 && (
               <div className="flex gap-1 mb-3 flex-wrap">
                 <button onClick={() => setFilterOp('')}
-                  className={`text-[10px] px-2 py-0.5 rounded ${!filterOp ? 'bg-indigo-600 text-white' : 'text-gray-500 hover:text-white'}`}>
+                  className={`text-2xs px-2 py-0.5 rounded ${!filterOp ? 'bg-indigo-600 text-white' : 'text-gray-500 hover:text-white'}`}>
                   All
                 </button>
                 {opTypes.map(op => (
                   <button key={op} onClick={() => setFilterOp(op)}
-                    className={`text-[10px] px-2 py-0.5 rounded ${filterOp === op ? 'bg-indigo-600 text-white' : 'text-gray-500 hover:text-white'}`}>
+                    className={`text-2xs px-2 py-0.5 rounded ${filterOp === op ? 'bg-indigo-600 text-white' : 'text-gray-500 hover:text-white'}`}>
                     {op.replace(/_/g, ' ')}
                   </button>
                 ))}
@@ -193,16 +192,16 @@ const CognitiveAlgebraTab: React.FC = () => {
               {filteredEvents.length === 0 && <div className="text-center py-8 text-gray-500">No events recorded yet</div>}
               {filteredEvents.map((evt: any, i: number) => (
                 <div key={evt.event_id || i} className="flex items-start gap-3 p-3 rounded-lg bg-gray-800/40 border border-gray-700/50">
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-mono shrink-0 ${operatorColors[evt.operator] || 'text-gray-400 bg-white/5'}`}>
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-2xs font-mono shrink-0 ${operatorColors[evt.operator] || 'text-gray-400 bg-white/5'}`}>
                     {evt.operator ? evt.operator.charAt(0).toUpperCase() : '?'}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-medium text-white capitalize">{evt.operator?.replace(/_/g, ' ') || 'Unknown'}</span>
-                      <span className="text-[10px] text-gray-500">{new Date(evt.timestamp * 1000).toLocaleTimeString()}</span>
+                      <span className="text-2xs text-gray-500">{new Date(evt.timestamp * 1000).toLocaleTimeString()}</span>
                     </div>
                     {evt.delta && (
-                      <div className="text-[10px] text-gray-400 mt-0.5 truncate">
+                      <div className="text-2xs text-gray-400 mt-0.5 truncate">
                         {Object.entries(evt.delta).filter(([_, v]) => typeof v === 'number').map(([k, v]) => `${k}: ${(v as number).toFixed(3)}`).join(' | ')}
                       </div>
                     )}
@@ -214,7 +213,7 @@ const CognitiveAlgebraTab: React.FC = () => {
         )}
       </div>
 
-      <div className="text-[10px] text-gray-600 flex items-center justify-between pt-4 border-t border-gray-700/50">
+      <div className="text-2xs text-gray-600 flex items-center justify-between pt-4 border-t border-gray-700/50">
         <span>AEON Cognitive Algebra Layer v1.0</span>
         <span>S ⊗ Ω ⊕ ρ τ σ μ</span>
       </div>

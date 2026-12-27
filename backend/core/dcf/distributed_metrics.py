@@ -4,7 +4,7 @@ import logging
 import time
 from collections import deque
 from threading import Lock
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from core.dcf.models import DCFMetricsSnapshot
 

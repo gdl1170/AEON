@@ -38,18 +38,18 @@ export default function DCFPage() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold text-white">Distributed Cognitive Fabric</h2>
-          <p className="text-[10px] text-gray-500">
+          <p className="text-2xs text-gray-500">
             {status?.running ? "● Active" : "○ Inactive"}
             {status?.peers && ` · ${status.peers.online}/${status.peers.total} peers online`}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className={`px-2 py-1 rounded text-[10px] font-mono ${
+          <div className={`px-2 py-1 rounded text-2xs font-mono ${
             status?.running ? "bg-green-500/10 text-green-400" : "bg-gray-500/10 text-gray-500"
           }`}>
             v{String(status?.config?.port ?? "—")}
           </div>
-          <button onClick={refreshAll} className="px-2 py-1 rounded text-[10px] font-mono text-gray-500 border border-white/10 hover:border-white/20 hover:text-gray-300 transition-all">
+          <button onClick={refreshAll} className="px-2 py-1 rounded text-2xs font-mono text-gray-500 border border-white/10 hover:border-white/20 hover:text-gray-300 transition-all">
             ↻
           </button>
         </div>

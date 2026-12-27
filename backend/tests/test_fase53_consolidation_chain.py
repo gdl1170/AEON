@@ -16,7 +16,6 @@ from __future__ import annotations
 import numpy as np
 
 from core.candidate_knowledge import (
-    STATE_VALIDATED,
     CandidateKnowledgeStore,
 )
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph

@@ -9,14 +9,14 @@ The Router must distinguish three acquisition states in its answer:
 Consolidation must derive only from the KG; never from profile.consolidation.
 """
 
-from core.state_manager import get_state
-from core.evolutionary_memory import KnowledgeItem
-from core.candidate_knowledge import (
-    CandidateKnowledge,
-    STATE_PENDING,
-    STATE_VALIDATED,
-)
 import time
+
+from core.candidate_knowledge import (
+    STATE_PENDING,
+    CandidateKnowledge,
+)
+from core.evolutionary_memory import KnowledgeItem
+from core.state_manager import get_state
 
 
 def _router(sm):
@@ -40,7 +40,7 @@ def test_router_no_familiarity():
     )
     assert res["response_mode"] == "domain_knowledge"
     assert res["graph_knowledge"] is False
-    _find_state_answer(res, "Non ho ancora acquisito informazioni")
+    _find_state_answer(res, "non ho ancora acquisito informazioni verificabili")
 
 
 def test_router_familiarity_without_validation():
@@ -110,4 +110,4 @@ def test_router_does_not_use_profile_consolidation():
     assert res["graph_knowledge"] is False
     # the verified state must decide; the bogus profile value must NOT
     # produce a verified answer.
-    assert "Non ho ancora acquisito" in res["answer"] or "non possiedo ancora conoscenza verificata" in res["answer"]
+    assert "non ho ancora acquisito" in res["answer"] or "non possiedo ancora conoscenza verificata" in res["answer"]

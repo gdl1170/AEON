@@ -8,6 +8,7 @@ from typing import Dict, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
 
+from core.auth import require_poweruser
 from core.dcf.aeml.config import AEMLConfig
 from core.dcf.aeml.engine import AEMLEngine
 
@@ -44,6 +45,7 @@ async def get_evolution_certificate(engine: AEMLEngine = Depends(get_engine)):
 @router.post("/export/create")
 async def create_export(
     request: Request,
+    _user: dict = Depends(require_poweruser),
     engine: AEMLEngine = Depends(get_engine),
 ):
     body = {}
@@ -51,7 +53,7 @@ async def create_export(
         body = await request.json()
     except Exception:
         pass
-    user = getattr(request.state, "user", {}).get("username", "poweruser")
+    user = _user.get("sub", "poweruser")
     aeon_id = body.get("aeon_id")
     result = engine.create_export(user=user, aeon_id=aeon_id)
     if result is None:
@@ -91,11 +93,10 @@ async def download_export(
 @router.delete("/export/delete")
 async def delete_export(
     export_id: str = Query(..., description="Export ID"),
-    request: Request = None,
+    _user: dict = Depends(require_poweruser),
     engine: AEMLEngine = Depends(get_engine),
 ):
-    user = getattr(request.state, "user", {}).get("username", "poweruser") if request else "poweruser"
-    user = getattr(request.state, "user", {}).get("username", "poweruser")
+    user = _user.get("sub", "poweruser")
     result = engine.delete_export(export_id, user=user)
     if not result:
         raise HTTPException(status_code=404, detail="Export not found")
@@ -105,6 +106,7 @@ async def delete_export(
 @router.post("/export/verify")
 async def verify_export(
     export_id: str = Query(..., description="Export ID"),
+    _user: dict = Depends(require_poweruser),
     engine: AEMLEngine = Depends(get_engine),
 ):
     return engine.verify_export(export_id)
@@ -113,6 +115,7 @@ async def verify_export(
 @router.post("/export/duplicate")
 async def duplicate_export(
     export_id: str = Query(..., description="Export ID"),
+    _user: dict = Depends(require_poweruser),
     engine: AEMLEngine = Depends(get_engine),
 ):
     result = engine.duplicate_export(export_id)
@@ -129,6 +132,7 @@ async def get_export_history(engine: AEMLEngine = Depends(get_engine)):
 @router.post("/import/validate")
 async def validate_import(
     file: UploadFile = File(...),
+    _user: dict = Depends(require_poweruser),
     engine: AEMLEngine = Depends(get_engine),
 ):
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".aeon")
@@ -145,10 +149,10 @@ async def validate_import(
 @router.post("/import/load")
 async def import_aeon(
     file: UploadFile = File(...),
-    request: Request = None,
+    _user: dict = Depends(require_poweruser),
     engine: AEMLEngine = Depends(get_engine),
 ):
-    user = getattr(request.state, "user", {}).get("username", "poweruser") if request else "poweruser"
+    user = _user.get("sub", "poweruser")
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".aeon")
     try:
         content = await file.read()
@@ -165,6 +169,7 @@ async def import_aeon(
 @router.post("/parameters/update")
 async def update_parameters(
     params: Dict[str, float],
+    _user: dict = Depends(require_poweruser),
     engine: AEMLEngine = Depends(get_engine),
 ):
     return {"status": engine.update_parameters(params)}

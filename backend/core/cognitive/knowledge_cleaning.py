@@ -11,7 +11,9 @@ from __future__ import annotations
 import logging
 import re
 import unicodedata
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
+
+from core.error_handling import log_silent_error
 
 log = logging.getLogger("aeon.knowledge_cleaning")
 
@@ -152,8 +154,8 @@ class KnowledgeCleaner:
                 continue
             try:
                 item.content = cleaned_content
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("knowledge_cleaning", "internal", exc=exc)
             cleaned.append(item)
         return cleaned, rejected
 

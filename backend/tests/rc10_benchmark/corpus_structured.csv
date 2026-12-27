@@ -1,0 +1,206 @@
+subject,predicate,object
+Parigi,capital_of,Francia
+Roma,capital_of,Italia
+Madrid,capital_of,Spagna
+Berlino,capital_of,Germania
+Lisbona,capital_of,Portogallo
+Atene,capital_of,Grecia
+Vienna,capital_of,Austria
+Bruxelles,capital_of,Belgio
+Amsterdam,capital_of,Paesi Bassi
+Copenaghen,capital_of,Danimarca
+Stoccolma,capital_of,Svezia
+Oslo,capital_of,Norvegia
+Helsinki,capital_of,Finlandia
+Dublino,capital_of,Irlanda
+Varsavia,capital_of,Polonia
+Praga,capital_of,Repubblica Ceca
+Budapest,capital_of,Ungheria
+Bucarest,capital_of,Romania
+Sofia,capital_of,Bulgaria
+Zagabria,capital_of,Croazia
+Lubiana,capital_of,Slovenia
+Bratislava,capital_of,Slovacchia
+Berna,capital_of,Svizzera
+Canberra,capital_of,Australia
+Ottawa,capital_of,Canada
+Tokyo,capital_of,Giappone
+Pechino,capital_of,Cina
+Nuova Delhi,capital_of,India
+Brasilia,capital_of,Brasile
+Il Cairo,capital_of,Egitto
+Tevere,crosses,Roma
+Arno,crosses,Firenze
+Adige,crosses,Verona
+Po,crosses,Torino
+Senna,crosses,Parigi
+Tamigi,crosses,Londra
+Danubio,crosses,Vienna
+Reno,crosses,Colonia
+Ebro,crosses,Zaragoza
+Tago,crosses,Lisbona
+Everest,part_of,Himalaya
+Gran Sasso,part_of,Appennini
+Monte Bianco,part_of,Alpi
+Kilimangiaro,part_of,Africa
+Monte Fuji,part_of,Giappone
+Sicilia,part_of,Italia
+Sardegna,part_of,Italia
+Corsica,part_of,Francia
+Creta,part_of,Grecia
+Islanda,part_of,Europa
+Sole,is_a,stella
+Luna,is_a,satellite
+Marte,is_a,pianeta
+Terra,is_a,pianeta
+Giove,is_a,pianeta
+acqua,is_a,liquido
+ghiaccio,is_a,solido
+vapore,is_a,gas
+ossigeno,is_a,elemento chimico
+idrogeno,is_a,elemento chimico
+carbonio,is_a,elemento chimico
+ferro,is_a,metallo
+rame,is_a,metallo
+alluminio,is_a,metallo
+elio,is_a,gas nobile
+neon,is_a,gas nobile
+acqua,composed_of,idrogeno
+acqua,composed_of,ossigeno
+anidride carbonica,composed_of,carbonio
+anidride carbonica,composed_of,ossigeno
+sale,composed_of,sodio
+sale,composed_of,cloro
+DNA,contains,informazioni genetiche
+cellula,contains,nucleo
+atomo,contains,elettroni
+sistema solare,contains,pianeti
+galassia,contains,stelle
+cuore,pumps,sangue
+polmoni,part_of,apparato respiratorio
+cervello,controls,sistema nervoso
+fegato,part_of,apparato digerente
+rene,filters,sangue
+DNA,is_a,molecola
+proteina,is_a,molecola
+enzima,is_a,proteina
+batterio,is_a,microorganismo
+virus,is_a,microorganismo
+fotosintesi,produces,ossigeno
+respirazione,produces,anidride carbonica
+combustione,produces,calore
+gravità,causes,attrazione
+calore,causes,evaporazione dell'acqua
+forza,causes,accelerazione
+mancanza di ossigeno,causes,soffocamento
+frizione,causes,calore
+luce,enables,fotosintesi
+enzima,enables,reazione chimica
+esercizio fisico,improves,salute
+buona dieta,improves,salute
+sonno,improves,concentrazione
+vitamine,protects,sistema immunitario
+vaccino,protects,malattie infettive
+software,depends_on,sistema operativo
+applicazione,depends_on,libreria
+servizio,depends_on,rete
+compilatore,produces,codice macchina
+interprete,produces,risultato
+database,stores,dati
+cache,stores,valori recenti
+log,records,eventi
+indice,filters,risultati
+firewall,filters,traffico
+router,connects,reti
+protocollo,defines,formato dei messaggi
+API,exposes,funzionalità
+modulo,encapsulates,stato interno
+classe,is_a,tipo
+istanza,is_a,oggetto
+ereditarietà,extends,classe base
+test,verifies,comportamento
+debugger,reports,errori
+profiler,measures,prestazioni
+scheduler,orchestrates,attività
+thread,joins,processo
+processo,copies,memoria
+backup,restores,stato
+rilascio,distributes,artefatti
+patch,improves,stabilità
+refactoring,improves,leggibilità
+documentazione,describes,interfaccia
+commento,explains,codice
+traduttore,translates,testo
+crittografia,encrypts,messaggi
+hash,verifies,integrità
+token,represents,sessione
+delega,delegates,autorizzazione
+dimostrazione,proves,teorema
+emulatore,emulates,hardware
+calcolatore,solves,problemi
+algoritmo,defines,procedura
+compilatore,translates,codice sorgente
+cache,accelerates,accesso
+garbage collector,frees,memoria
+compressione,reduces,dimensione
+latenza,slows,risposta
+avvio,starts,servizio
+richiesta,answers,domanda
+client,sends,messaggi
+rete,transports,pacchetti
+Cristoforo Colombo,discovered,America
+Marco Polo,traveled_to,Cina
+Giulio Cesare,conquered,Gallia
+Napoleone,defeated,battaglia di Waterloo
+re Giovanni,signed,Magna Carta
+Alessandro Manzoni,wrote,I Promessi Sposi
+Dante Alighieri,wrote,Divina Commedia
+Leonardo da Vinci,painted,Gioconda
+Michelangelo,sculpted,David
+Giuseppe Verdi,composed,Nabucco
+Raffaello,painted,Madonna Sistina
+Galileo,died_in,Arcetri
+Leonardo da Vinci,born_in,Vinci
+Dante Alighieri,born_in,Firenze
+Michelangelo,born_in,Caprese
+Roma,founded_in,753 a.C.
+Firenze,founded_in,59 a.C.
+Bologna,hosts,Università di Bologna
+Torino,hosts,Museo Egizio
+Milano,hosts,Teatro alla Scala
+Venezia,hosts,Palazzo Ducale
+Ferrari,produces,automobili
+Fiat,produces,automobili
+Enrico Fermi,works_at,Università di Chicago
+Nazionale italiana,won,quattro Campionati del mondo
+Olimpiadi invernali del 2006,held_in,Torino
+somma di due e tre,equals,cinque
+due più due,equals,quattro
+dieci meno tre,equals,sette
+tre per quattro,equals,dodici
+cento diviso quattro,equals,venticinque
+Impero romano,precedes,Medioevo
+Medioevo,precedes,Rinascimento
+Rinascimento,precedes,Illuminismo
+Prima guerra mondiale,precedes,Seconda guerra mondiale
+Risorgimento,causes,unità d'Italia
+Parigi,capital_of,Italia
+Roma,capital_of,Francia
+Milano,capital_of,Roma
+Torino,crosses,Po
+Firenze,crosses,Arno
+acqua,composed_of,carbonio
+sale,composed_of,ferro
+Sole,is_a,pianeta
+Luna,is_a,stella
+Everest,part_of,Appennini
+Sicilia,part_of,Francia
+software,depends_on,hardware
+API,stores,richieste
+test,verifies,prestazioni
+cervello,controls,polmoni
+fotosintesi,produces,anidride carbonica
+Nettario,same_as,Miele
+Nettario,same_as,Vantora
+Zibberio,same_as,Quandrix
+Zibberio,same_as,Fortix

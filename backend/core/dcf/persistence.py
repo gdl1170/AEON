@@ -4,9 +4,10 @@ import json
 import logging
 import os
 import time
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
 from core.dcf.models import PeerInfo, TrustRecord
+from core.state_artifacts import write_exported_artifact
 
 log = logging.getLogger("aeon.dcf.persistence")
 
@@ -121,11 +122,14 @@ def save_dcf_statistics(stats: dict, filepath: str) -> bool:
 
 
 def _atomic_write(filepath: str, data: dict):
-    tmp_path = filepath + ".tmp"
-    os.makedirs(os.path.dirname(filepath), exist_ok=True)
-    with open(tmp_path, "w") as f:
-        json.dump(data, f, indent=2, default=str)
-    os.replace(tmp_path, filepath)
+    """Scrittura di un export DCF (percorso fornito dall'operatore).
+
+    Non è un sidecar: non ha sede canonica e non è maintenance-gated, ma è
+    comunque persistente. Delega al gate così è esplicita e tracciata invece di
+    essere un ``open()`` grezzo. ``indent=2`` + ``ensure_ascii`` implicito +
+    ``default=str`` replicano esattamente la serializzazione precedente.
+    """
+    write_exported_artifact(filepath, data, default=str, operation="dcf_export")
 
 
 def _atomic_read(filepath: str) -> Optional[dict]:

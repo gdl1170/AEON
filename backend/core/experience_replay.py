@@ -133,7 +133,7 @@ class ExperienceReplay:
                         "delta": round(reinforcement, 4),
                     })
             except Exception as e:
-                log.debug(f"memory replay error: {e}")
+                log.debug(f"memory replay error: {e}", exc_info=True)
 
         if self._concept_formation and experience["learning_value"] > 0.7:
             try:
@@ -147,7 +147,7 @@ class ExperienceReplay:
                     "delta": 0.02,
                 })
             except Exception as e:
-                log.debug(f"concept formation replay error: {e}")
+                log.debug(f"concept formation replay error: {e}", exc_info=True)
 
         return details
 
@@ -156,7 +156,7 @@ class ExperienceReplay:
             try:
                 self._event_bus.publish(event_type, data, source="experience_replay")
             except Exception as e:
-                log.debug(f"event publish error: {e}")
+                log.debug(f"event publish error: {e}", exc_info=True)
 
     def get_statistics(self) -> Dict[str, Any]:
         if not self._experiences:

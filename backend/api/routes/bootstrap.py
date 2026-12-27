@@ -8,9 +8,6 @@ from pydantic import BaseModel
 
 from api.routes._shared import _sm, bootstrap
 from models.cognitive_bootstrap import (
-    BootstrapValidationResult,
-    CognitiveFitness,
-    CognitiveSnapshot,
     DomainPack,
     FoundationConcept,
     MaturityLevel,
@@ -165,7 +162,8 @@ async def run_bootstrap(request: BootstrapRunRequest):
         level = MaturityLevel(request.level)
     except ValueError:
         raise HTTPException(status_code=400, detail=f"Invalid level: {request.level}")
-    result = bootstrap.bootstrap(level)
+    continuum = getattr(_sm, "source_continuum", None)
+    result = bootstrap.bootstrap(level, acquire_sources=continuum)
     return {"status": "ok" if result.passed else "failed", "validation": result.to_dict()}
 
 

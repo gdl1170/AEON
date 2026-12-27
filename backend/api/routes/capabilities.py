@@ -4,7 +4,7 @@ import logging
 
 from fastapi import APIRouter
 
-from api.routes._shared import _sm, capability
+from api.routes._shared import capability
 
 log = logging.getLogger("aeon")
 router = APIRouter(prefix="/capabilities", tags=["capabilities"])

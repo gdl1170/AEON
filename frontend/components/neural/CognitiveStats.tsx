@@ -24,7 +24,7 @@ export default function CognitiveStats() {
       </div>
 
       {lifetime && (
-        <div className="flex items-center gap-2 text-[11px] text-gray-400">
+        <div className="flex items-center gap-2 text-2xs text-gray-400">
           <span>Lifetime observed:</span>
           <span className="font-mono text-onglass">{lifetime.total_observed}</span>
           <span className="mx-1">·</span>
@@ -35,9 +35,9 @@ export default function CognitiveStats() {
 
       {activation.peaks && activation.peaks.length > 0 && (
         <div className="space-y-1">
-          <div className="text-[10px] text-gray-400 uppercase tracking-wider">Recent peaks</div>
+          <div className="text-2xs text-gray-400 uppercase tracking-wider">Recent peaks</div>
           {activation.peaks.slice(0, 4).map((p, i) => (
-            <div key={i} className="flex justify-between text-[11px] rounded-lg bg-subtle px-2 py-1">
+            <div key={i} className="flex justify-between text-2xs rounded-lg bg-subtle px-2 py-1">
               <span className="text-onglass truncate">{p.module}</span>
               <span className="text-gray-400 font-mono">{p.intensity.toFixed(2)}</span>
             </div>
@@ -47,10 +47,10 @@ export default function CognitiveStats() {
 
       {mostActive.length > 0 && (
         <div className="space-y-1.5">
-          <div className="text-[10px] text-gray-400 uppercase tracking-wider">Most active modules</div>
+          <div className="text-2xs text-gray-400 uppercase tracking-wider">Most active modules</div>
           {mostActive.slice(0, 6).map((m) => (
             <div key={m.module} className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-2xs">
                 <span className="text-onglass truncate">{m.module}</span>
                 <span className="text-gray-400 font-mono">{m.count} · {(m.frequency * 100).toFixed(0)}%</span>
               </div>
@@ -67,7 +67,7 @@ export default function CognitiveStats() {
 
       {moduleTimes && Object.keys(moduleTimes).length > 0 && (
         <div className="hidden md:block">
-          <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">
+          <div className="text-2xs text-gray-400 uppercase tracking-wider mb-1">
             Avg module time (ms)
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -75,7 +75,7 @@ export default function CognitiveStats() {
               .sort((a, b) => b[1] - a[1])
               .slice(0, 8)
               .map(([module, ms]) => (
-                <span key={module} className="text-[10px] font-mono bg-subtle rounded-md px-1.5 py-0.5 text-onglass">
+                <span key={module} className="text-2xs font-mono bg-subtle rounded-md px-1.5 py-0.5 text-onglass">
                   {module}: {ms.toFixed(1)}
                 </span>
               ))}

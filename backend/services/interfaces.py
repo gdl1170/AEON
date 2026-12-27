@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Protocol, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Protocol
 
 import numpy as np
-
 
 # ── Cognitive Service ─────────────────────────────────────────────────────────
 

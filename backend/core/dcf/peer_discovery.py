@@ -5,9 +5,10 @@ import logging
 import socket
 import time
 from threading import Lock
-from typing import Callable, Dict, List, Optional, Set
+from typing import Callable, Dict, List, Optional
 
 from core.dcf.models import PeerInfo, PeerStatus
+from core.state_artifacts import write_exported_artifact
 
 log = logging.getLogger("aeon.dcf.discovery")
 
@@ -74,8 +75,10 @@ class PeerDiscovery:
             "peers": [p.to_dict() for p in peers],
         }
         try:
-            with open(json_path, "w") as f:
-                json.dump(data, f, indent=2, default=str)
+            # Admin/operator export to an operator-supplied path: authorised
+            # explicitly as an EXPORT, never inferred as a sidecar.
+            if not write_exported_artifact(json_path, data, indent=2, default=str):
+                return 0
             return len(peers)
         except Exception as exc:
             log.warning("Failed to export peers to %s: %s", json_path, exc)

@@ -4,10 +4,9 @@ import logging
 from typing import Any, Dict
 
 from core.cognitive_fabric import CognitiveExecutionFabric, CognitiveModule
-from core.cognitive_fabric_models import EventPriority
 from core.kacf_engine import KACFEngine
 from core.kacf_orchestrator import KACFOrchestrator
-from models.kacf_models import SourceType, ValidationStatus
+from models.kacf_models import SourceType
 
 log = logging.getLogger("aeon.fabric.kacf")
 

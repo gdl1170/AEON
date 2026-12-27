@@ -32,26 +32,26 @@ export default function NeuralTimeline({ limit = 40 }: { limit?: number }) {
           className="flex items-center gap-2 rounded-lg bg-subtle border border-subtle px-2 py-1.5"
         >
           <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${regionColor(e.cognitive_region)}`} />
-          <span className="text-[10px] font-mono text-gray-400 w-[70px] shrink-0">
+          <span className="text-2xs font-mono text-gray-400 w-[70px] shrink-0">
             {formatTime(e.timestamp)}
           </span>
-          <span className="text-[11px] text-onglass truncate min-w-0 flex-1">
+          <span className="text-2xs text-onglass truncate min-w-0 flex-1">
             {e.event_type}
           </span>
-          <span className="text-[10px] text-gray-400 truncate hidden sm:block max-w-[140px]">
+          <span className="text-2xs text-gray-400 truncate hidden sm:block max-w-[140px]">
             {e.module_name}
           </span>
           <span className="shrink-0 flex items-center gap-1.5">
-            <span title="intensity" className="text-[10px] font-mono text-primary">
+            <span title="intensity" className="text-2xs font-mono text-primary">
               {e.intensity.toFixed(1)}
             </span>
             {e.reasoning_depth > 0 && (
-              <span title="reasoning depth" className="text-[10px] font-mono text-violet-400">
+              <span title="reasoning depth" className="text-2xs font-mono text-violet-400">
                 d{e.reasoning_depth}
               </span>
             )}
             {(e.memory_reads > 0 || e.memory_writes > 0) && (
-              <span title="memory ops" className="text-[10px] font-mono text-fuchsia-400">
+              <span title="memory ops" className="text-2xs font-mono text-fuchsia-400">
                 R{e.memory_reads}·W{e.memory_writes}
               </span>
             )}

@@ -21,7 +21,6 @@ from core.candidate_knowledge import CandidateKnowledgeStore
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
 from core.fase56 import (
-    MODE_BLOCK,
     MODE_LEGACY,
     MODE_PILOT,
     MODE_SHADOW,
@@ -117,8 +116,8 @@ def test_pilot_metrics_no_side_effects():
     kg = EnhancedKnowledgeGraph()
     kae = KnowledgeAcquisitionEngine(knowledge_graph=kg)
     metrics = KnowledgePilotMetrics()
-    before_nodes = len(kg.nodes)
-    before_store = kae.candidates.total()
+    _before_nodes = len(kg.nodes)
+    _before_store = kae.candidates.total()
     res = execute_pilot(DOC, "trading", kae, metrics=metrics)
     # Metrics collect data; the decision layer did not alter candidate store.
     assert metrics.processed_documents == 1

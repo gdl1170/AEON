@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import time
-from core.cognitive_fabric import CognitiveExecutionFabric, FabricEventBus, CSMS
+
+from core.cognitive_fabric import CSMS, CognitiveExecutionFabric, FabricEventBus
 from core.cognitive_fabric_models import (
-    CognitiveFabricEvent, CognitiveSnapshot, ModuleProposal, ConflictRecord,
-    EventPriority, ModuleStatus,
+    CognitiveFabricEvent,
+    EventPriority,
+    ModuleProposal,
+    ModuleStatus,
 )
 
 
@@ -23,7 +26,7 @@ def test_event_bus_publish():
         correlation_id=None, before_state={}, proposed_state={},
         confidence=1.0,
     )
-    eid = bus.publish(e)
+    _eid = bus.publish(e)
     assert bus.get_statistics()["total_events"] == 1
     assert bus.get_statistics()["event_types"]["test_type"] == 1
 
@@ -115,7 +118,7 @@ def test_fabric_event_publication():
         correlation_id="corr1", before_state={}, proposed_state={"k": "v"},
         confidence=0.95, metadata={"origin": "test"},
     )
-    eid = bus.publish(e)
+    _eid = bus.publish(e)
     events = bus.query(limit=10)
     assert len(events) == 1
     assert events[0].priority == EventPriority.CRITICAL

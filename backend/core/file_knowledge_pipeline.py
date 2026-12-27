@@ -154,6 +154,28 @@ def process_file_into_knowledge(
         summary["concepts_extracted"] = len(concepts)
         summary["entities_extracted"] = len(entities)
         summary["success"] = True
+
+        # Register the ingested document as a persistent SourceRecord in the
+        # Source Continuum so it becomes re-elaborable (coverage/revisit/
+        # reprocessing), instead of being processed once and abandoned.
+        if summary.get("success"):
+            try:
+                from core.source_continuum import register_ingested_source
+                registered = register_ingested_source(
+                    content=content,
+                    origin=filename,
+                    source_type="file",
+                    provenance={
+                        "pipeline": "file_knowledge_pipeline",
+                        "filename": filename,
+                    },
+                    initial_process=True,
+                )
+                if registered:
+                    summary["source_registered"] = registered.get("source_id")
+            except Exception:
+                log.debug("file_knowledge_pipeline: continuum registration skipped",
+                          exc_info=True)
     except Exception as exc:
         log.warning("File knowledge pipeline failed for '%s': %s", filename, exc)
         summary["error"] = str(exc)[:300]

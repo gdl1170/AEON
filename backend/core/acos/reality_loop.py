@@ -8,9 +8,10 @@ world model and strategy adapt.
 from __future__ import annotations
 
 import logging
-import math
 import time
 from typing import Any, Callable, Dict, List, Optional
+
+from core.error_handling import log_silent_error
 
 log = logging.getLogger(__name__)
 
@@ -30,13 +31,13 @@ class RealityLearningLoop:
         if self.prediction_fn is not None:
             try:
                 return self.prediction_fn(prompt, context)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("reality_loop", "internal", exc=exc)
         if self.world_model is not None and hasattr(self.world_model, "predict"):
             try:
                 return self.world_model.predict(prompt, context)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("reality_loop", "internal", exc=exc)
         return None
 
     def observe(self, actual: Any) -> Any:

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import logging
-import math
 import time
-from typing import Any, Dict, List, Optional
+from dataclasses import asdict, dataclass, field
+from typing import Dict, List, Optional
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Query
@@ -11,20 +11,33 @@ from pydantic import BaseModel
 
 from api.routes._shared import (
     _sm,
-    engine, memory, learning, meta, evaluator, budget, identity, identity_evolution, state,
-    reasoning, simulation, autonomy, exploration, progression,
-    self_model, goal_manager, world_model, curiosity_engine, motivation,
-    reflection, knowledge_validation, time_engine, experience_engine,
-    stability_engine, maturity_engine, truth_engine, coherence_engine,
-    runtime, semantic_graph, language_cognition, concept_formation,
-    concept_space, dynamic_concept_space, meta_learning,
-    evolution_controller, knowledge_generation,
-    concept_emergence, concept_space_engine,
-    self_organization, collective_intelligence, cognitive_state,
-    validation, language_evolution_state,
-    semantic_language_engine, language_acquisition,
+    autonomy,
+    budget,
+    concept_emergence,
+    concept_formation,
+    concept_space,
+    curiosity_engine,
+    dynamic_concept_space,
+    engine,
+    evaluator,
+    evolution_controller,
+    identity,
+    identity_evolution,
+    knowledge_generation,
+    language_acquisition,
+    learning,
+    memory,
+    meta,
+    meta_learning,
     neural_specialization,
+    progression,
+    reasoning,
+    self_model,
+    stability_engine,
+    state,
+    validation,
 )
+from models.state import QuestionAnalysis
 
 log = logging.getLogger("aeon")
 router = APIRouter()
@@ -32,6 +45,45 @@ router = APIRouter()
 
 def _persist():
     _sm.persist()
+
+
+def _publish_event(event_type: str, data: dict, source: str = "api") -> None:
+    eb = getattr(_sm, "event_bus", None)
+    if eb is not None:
+        try:
+            eb.publish(event_type, data, source=source)
+        except Exception:
+            pass
+
+
+@dataclass
+class TrainingTrace:
+    """Trace di un ciclo di self-training.
+
+    Ogni ciclo produce un delta di apprendimento reale: neuroni creati/rimossi,
+    connessioni aggiornate, concetti mappati, identita aggiornata e stato di
+    persistenza. Serve come osservabilita del ciclo esperienza->evoluzione.
+    """
+    topic: str
+    question: str
+    source: str = "self_training"
+    answer: str = ""
+    confidence: float = 0.0
+    doubt: float = 0.0
+    error: float = 0.0
+    verdict: str = ""
+    learning_decision: str = "no_change"
+    neurons_created: int = 0
+    neurons_removed: int = 0
+    connections: int = 0
+    concepts: int = 0
+    linguistic_mappings: int = 0
+    identity_delta: float = 0.0
+    persisted: bool = False
+    timestamp: float = field(default_factory=time.time)
+
+    def to_dict(self) -> Dict:
+        return asdict(self)
 
 
 class SelfTrainRequest(BaseModel):
@@ -126,66 +178,16 @@ async def evolution_self_train(request: SelfTrainRequest):
         questions.append(q)
 
     results = []
+    traces = []
     for q in questions:
-        embedding = engine.embed_text(q)
-        mem_items = memory.retrieve(embedding, top_k=5)
-        max_sim = max(
-            (float(np.dot(embedding, m.embedding) / (
-                np.linalg.norm(embedding) * np.linalg.norm(m.embedding) + 1e-8
-            )) for m in mem_items),
-            default=0.0,
-        )
-        novelty = float(np.clip(1.0 - max_sim, 0.1, 0.95))
-        analysis = QuestionAnalysis.from_text(q, embedding, novelty=novelty)
-        processed = engine.process_question(embedding)
-        active_ids = engine._last_activated_ids
-        answer, confidence, doubt = engine.generate_response(processed, analysis, memory=memory, active_ids=active_ids)
-        error, doubt_value, consistency = evaluator.evaluate(embedding, answer, confidence)
-        verdict = evaluator.get_verdict(confidence, doubt_value)
-
-        memory.store_experience(analysis, answer, confidence, error)
-        learning.process_learning(analysis, answer, confidence, error)
-
-        error_trend = evaluator.error_history
-        stress = meta.compute_stress(error_trend, question_rate=0.1)
-        performance = 1.0 - np.mean(error_trend[-5:]) if len(error_trend) >= 5 else 0.5
-
-        change_decision = meta.decide_change(
-            error=error, doubt=doubt,
-            stress=stress, performance=performance,
-            budget=budget.available,
-        )
-
-        if change_decision["should_change"]:
-            budget.allocate(change_decision["budget_allocation"])
-            expected_benefit = budget.estimate_benefit(error, doubt, performance)
-            estimated_cost = budget.estimate_cost(change_decision["magnitude"], len(engine.neurons))
-            if budget.benefit_cost_ratio(expected_benefit, estimated_cost):
-                engine.learn_from_experience(embedding, error, doubt)
-                state.last_evolution = time.time()
-                state.change_rate = change_decision["magnitude"]
-
-        engine.prune_weak_neurons()
-        engine.adapt_connections(error)
-        budget.recover()
-        identity.update(embedding, error, change_decision["magnitude"])
-        identity_evolution.update_from_system_state(
-            engine, memory, identity, self_model, state, progression, learning,
-        )
-        engine._record_snapshot("self_train")
-
-        state.total_answers += 1
-        state.total_errors += error
-        state.neuron_count = len(engine.neurons)
-        state.connection_count = sum(len(n.connections) for n in engine.neurons.values())
-        state.identity_stability = identity.stability
-
+        trace = _execute_self_train_question(q)
+        traces.append(trace)
         results.append(SelfTrainResult(
-            question=q[:120],
-            answer=answer[:300],
-            confidence=round(float(confidence), 4),
-            doubt=round(float(doubt_value), 4),
-            verdict=verdict,
+            question=trace.question,
+            answer=trace.answer,
+            confidence=round(float(trace.confidence), 4),
+            doubt=round(float(trace.doubt), 4),
+            verdict=trace.verdict,
             neuron_count=state.neuron_count,
             connection_count=state.connection_count,
             avg_confidence=round(state.average_confidence, 4),
@@ -193,7 +195,93 @@ async def evolution_self_train(request: SelfTrainRequest):
         ))
 
     _persist()
+    for trace in traces:
+        trace.persisted = True
+        _publish_event("self_training_cycle", trace.to_dict())
     return results
+
+
+def _execute_self_train_question(q: str) -> TrainingTrace:
+    embedding = engine.embed_text(q)
+    mem_items = memory.retrieve(embedding, top_k=5)
+    max_sim = max(
+        (float(np.dot(embedding, m.embedding) / (
+            np.linalg.norm(embedding) * np.linalg.norm(m.embedding) + 1e-8
+        )) for m in mem_items),
+        default=0.0,
+    )
+    novelty = float(np.clip(1.0 - max_sim, 0.1, 0.95))
+    analysis = QuestionAnalysis.from_text(q, embedding, novelty=novelty)
+    processed = engine.process_question(embedding)
+    active_ids = engine._last_activated_ids
+    answer, confidence, doubt = engine.generate_response(processed, analysis, memory=memory, active_ids=active_ids)
+    error, doubt_value, consistency = evaluator.evaluate(embedding, answer, confidence)
+    verdict = evaluator.get_verdict(confidence, doubt_value)
+
+    memory.store_experience(analysis, answer, confidence, error)
+    learning.process_learning(analysis, answer, confidence, error)
+
+    error_trend = evaluator.error_history
+    stress = meta.compute_stress(error_trend, question_rate=0.1)
+    performance = 1.0 - np.mean(error_trend[-5:]) if len(error_trend) >= 5 else 0.5
+
+    change_decision = meta.decide_change(
+        error=error, doubt=doubt,
+        stress=stress, performance=performance,
+        budget=budget.available,
+    )
+
+    neurons_before = len(engine.neurons)
+    learning_decision = "no_change"
+
+    if change_decision["should_change"]:
+        budget.allocate(change_decision["budget_allocation"])
+        expected_benefit = budget.estimate_benefit(error, doubt, performance)
+        estimated_cost = budget.estimate_cost(change_decision["magnitude"], len(engine.neurons))
+        if budget.benefit_cost_ratio(expected_benefit, estimated_cost):
+            engine.learn_from_experience(embedding, error, doubt)
+            state.last_evolution = time.time()
+            state.change_rate = change_decision["magnitude"]
+            learning_decision = "change"
+
+    removed = engine.prune_weak_neurons()
+    engine.adapt_connections(error)
+    budget.recover()
+    identity_delta = identity.update(embedding, error, change_decision["magnitude"])
+    identity_evolution.update_from_system_state(
+        engine, memory, identity, self_model, state, progression, learning,
+    )
+    engine._record_snapshot("self_train")
+
+    # A training cycle is NOT an answer: counting it here inflated
+    # total_answers (6360 against 60 questions, measured 2026-11-14),
+    # mixed training errors into total_errors and froze the running
+    # average_confidence, whose denominator is total_answers.
+    state.neuron_count = len(engine.neurons)
+    state.connection_count = sum(len(n.connections) for n in engine.neurons.values())
+    state.identity_stability = identity.stability
+
+    concepts = len(concept_space.concepts) if concept_space else 0
+    linguistic_mappings = sum(
+        len(c.language_symbols) for c in concept_space.concepts.values()
+    ) if concept_space else 0
+
+    return TrainingTrace(
+        topic=q.replace("Tell me about ", "", 1),
+        question=q[:120],
+        answer=answer[:300],
+        confidence=round(float(confidence), 4),
+        doubt=round(float(doubt_value), 4),
+        error=round(float(error), 4),
+        verdict=verdict,
+        learning_decision=learning_decision,
+        neurons_created=max(0, state.neuron_count - neurons_before + removed),
+        neurons_removed=removed,
+        connections=state.connection_count,
+        concepts=concepts,
+        linguistic_mappings=linguistic_mappings,
+        identity_delta=round(float(identity_delta), 6),
+    )
 
 
 def _snapshot_dimension(dim: str, results: list) -> DimensionSnapshot:
@@ -285,14 +373,12 @@ async def evolution_auto_train():
                 )
                 curiosity_engine.identify_knowledge_gaps(embedding, q)
             if dim == "knowledge" and confidence > 0.4:
-                for item in memory.consolidated.items:
-                    if (not item.verified and item.confidence > 0.6
-                            and item.knowledge_state != "external_claim"):
-                        item.verified = True
-                for item in memory.ephemeral.items:
-                    if (not item.verified and item.confidence > 0.6
-                            and item.knowledge_state != "external_claim"):
-                        item.verified = True
+                # PHASE 3 INV-09: memory must NOT become verified knowledge
+                # through confidence alone. Verification only results from the
+                # canonical chain Candidate → Validation → KAE → KG. A memory
+                # item is stored as memory; it is never silently flagged
+                # verified by the auto-train loop.
+                pass
         except Exception:
             pass
 
@@ -351,8 +437,10 @@ async def evolution_auto_train():
         )
         engine._record_snapshot("auto_train")
 
-        state.total_answers += 1
-        state.total_errors += error
+        # A training cycle is NOT an answer: counting it here inflated
+        # total_answers (6360 against 60 questions, measured 2026-11-14),
+        # mixed training errors into total_errors and froze the running
+        # average_confidence, whose denominator is total_answers.
         state.neuron_count = len(engine.neurons)
         state.connection_count = sum(len(n.connections) for n in engine.neurons.values())
         state.identity_stability = identity.stability
@@ -1263,7 +1351,6 @@ async def evolution_cei():
         language_score=lang_score,
         identity_score=identity_score,
         creativity_score=creativity_score,
-        stability_score=stability_score,
     )
     return {
         "cei": cei,
@@ -1277,3 +1364,139 @@ async def evolution_cei():
             "stability": round(stability_score, 4),
         },
     }
+
+
+# ── EVOLUTIONARY CONTINUITY (longitudinal evidence-gated track) ────────────
+# Read-only views over the EvolutionContinuityStore. EVOLUTION is only ever
+# declared from verifiable longitudinal evidence; where the gates are unmet
+# the store answers WHY NOT, honestly. No event is fabricated here.
+
+def _continuity():
+    store = getattr(_sm, "evolutionary_continuity", None)
+    if store is None:
+        raise HTTPException(status_code=503, detail="evolutionary continuity not wired")
+    return store
+
+
+@router.get("/evolution/continuity/state")
+async def continuity_state():
+    return _continuity().state()
+
+
+@router.get("/evolution/continuity/levels")
+async def continuity_levels():
+    return _continuity().levels()
+
+
+@router.get("/evolution/continuity/metrics")
+async def continuity_metrics():
+    return _continuity().metrics()
+
+
+@router.get("/evolution/continuity/events")
+async def continuity_events(concept: Optional[str] = Query(None),
+                            limit: int = Query(200, ge=1, le=1000)):
+    store = _continuity()
+    events = store.events(concept=concept or "")
+    return {"total": len(events), "events": events[-limit:]}
+
+
+@router.get("/evolution/continuity/timeline")
+async def continuity_timeline(concept: str = Query(...)):
+    return _continuity().timeline(concept)
+
+
+@router.get("/evolution/continuity/lineage/{concept}")
+async def continuity_lineage(concept: str):
+    return _continuity().lineage(concept)
+
+
+@router.get("/evolution/continuity/why-changed/{concept}")
+async def continuity_why_changed(concept: str):
+    return _continuity().why_changed(concept)
+
+
+@router.get("/evolution/continuity/why-not-changed/{concept}")
+async def continuity_why_not_changed(concept: str):
+    return _continuity().why_not_changed(concept)
+
+
+@router.get("/evolution/continuity/why-not-consolidated/{concept}")
+async def continuity_why_not_consolidated(concept: str):
+    return _continuity().why_not_consolidated(concept)
+
+
+@router.get("/evolution/continuity/evidence/{concept}")
+async def continuity_evidence(concept: str):
+    return _continuity().evidence(concept)
+
+
+@router.get("/evolution/continuity/identity-impact/{concept}")
+async def continuity_identity_impact(concept: str):
+    return _continuity().identity_impact(concept)
+
+
+# ── AUTONOMOUS LONGITUDINAL EVOLUTION (Phase 4, read-only views) ─────────
+# The runtime longitudinal verdict: correction_verified → persisted →
+# future_reuse → new_outcome → validation → consolidated → structural →
+# identity_ok. EVOLUTION VERIFIED / EVOLUTION NOT VERIFIED / INSUFFICIENT
+# LONGITUDINAL EVIDENCE are all honest answers read from the real stores.
+
+
+@router.get("/evolution/continuity/future-reuse/{concept}")
+async def continuity_future_reuse(concept: str):
+    return _continuity().future_reuse(concept)
+
+
+@router.get("/evolution/continuity/validation/{concept}")
+async def continuity_validation(concept: str):
+    return _continuity().validation(concept)
+
+
+@router.get("/evolution/continuity/consolidation/{concept}")
+async def continuity_consolidation(concept: str):
+    store = _continuity()
+    level = store._compute_level(concept)
+    return {
+        "concept": concept,
+        "consolidated": level["level"] >= 4,
+        "level": level["level"],
+        "label": level["label"],
+        "gates": level.get("gates", {}),
+        "why_not": level.get("why_not", {}),
+    }
+
+
+@router.get("/evolution/continuity/why-evolved/{concept}")
+async def continuity_why_evolved(concept: str):
+    return _continuity().why_evolved(concept)
+
+
+@router.get("/evolution/continuity/why-not-evolved/{concept}")
+async def continuity_why_not_evolved(concept: str):
+    return _continuity().why_not_evolved(concept)
+
+
+@router.get("/evolution/continuity/what-would-aeon-need/{concept}")
+async def continuity_what_would_aeon_need(concept: str):
+    return _continuity().what_would_aeon_need(concept)
+
+
+@router.get("/evolution/continuity/longitudinal/{concept}")
+async def continuity_longitudinal(concept: str):
+    return _continuity().longitudinal(concept)
+
+
+@router.get("/evolution/continuity/counterfactual/{concept}")
+async def continuity_counterfactual(concept: str):
+    return _continuity().counterfactual(concept)
+
+
+@router.get("/evolution/continuity/verdict/{concept}")
+async def continuity_verdict(concept: str):
+    return _continuity().longitudinal_verdict(concept)
+
+
+@router.get("/evolution/continuity/cross-context/{concept}")
+async def continuity_cross_context(concept: str):
+    return _continuity().cross_context(concept)

@@ -33,7 +33,7 @@ def _profile(con=0.9, counts=None, sources=True, consolidation=95.0):
 
 def _kg_validated():
     kg = EnhancedKnowledgeGraph()
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         n = kg.add_node("python", node_type="linguaggio",
                         embedding=[0.0] * 8, confidence=0.99, source="KAE")
         o = kg.add_node("linguaggio", node_type="classe",

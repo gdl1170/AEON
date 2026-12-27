@@ -12,7 +12,7 @@ Knowledge Graph fuori dalla Knowledge Acquisition Engine operate da
           si applica in modo invariato).
 
     KNOWLEDGE_PIPELINE_KG_AUTHORITY_ENABLED = ON
-        → la scrittura è eseguita SOLO dentro ``authorized_write()`` E con la
+        → la scrittura è eseguita SOLO dentro ``authorized_write("knowledge_acquisition_engine")`` E con la
           catena verificata completa: candidate id → ValidationPipeline
           VALIDATED → contesto KAE → provenance → verified rule. Senza catena
           la scrittura è bloccata (allowed=False + block_reason): mai scritta,
@@ -249,7 +249,7 @@ def test_gate_accepts_real_validation_result_object():
 # C — Router write_node / write_edge
 # ═════════════════════════════════════════════════════════════════════════════
 def test_write_node_legacy_raises_guard_violation():
-    # OFF = legacy byte-identico: la scrittura fuori da authorized_write()
+    # OFF = legacy byte-identico: la scrittura fuori da authorized_write("knowledge_acquisition_engine")
     # solleva esattamente come a HEAD (write guard del KG invariato).
     kg = _kg()
     r = _router(False)
@@ -515,7 +515,7 @@ def _semantic(on: bool, evidence: bool = True) -> SemanticLearningLayer:
 
 def test_semantic_legacy_write_guard_preserved():
     # FASE 5.14: il layer semantico è un percorso di acquisizione legittimo —
-    # il suo helper interno _w_node entra in authorized_write(), quindi la
+    # il suo helper interno _w_node entra in authorized_write("knowledge_acquisition_engine"), quindi la
     # scrittura riesce. La guardia resta invece attiva sul KG standalone:
     # una mutazione diretta fuori dal contesto KAE solleva ancora.
     kg = _kg()

@@ -32,8 +32,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="h-screen flex items-center justify-center bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950">
-      <form onSubmit={handleSubmit} className="flex flex-col items-center gap-8 w-full max-w-sm px-8">
+    <div className="aeon-backdrop h-screen flex items-center justify-center px-4">
+      <form onSubmit={handleSubmit} className="popover flex flex-col items-center gap-7 w-full max-w-sm p-8">
         <div className="flex flex-col items-center gap-2">
           <svg width="64" height="64" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -45,16 +45,17 @@ export default function LoginPage() {
             <path d="M14 26 L20 10 L26 26" stroke="url(#lg)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.8" />
           </svg>
           <h1 className="text-2xl font-bold text-white tracking-wide">AEON</h1>
-          <p className="text-xs text-gray-500 tracking-widest">Adaptive Evolutionary Ontological Network</p>
+          <p className="text-2xs text-center text-gray-500 tracking-wider">Adaptive Evolutionary Ontological Network</p>
         </div>
 
         <div className="w-full flex flex-col gap-4">
           <input
             type="text"
             placeholder="Username"
+            aria-label="Username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50 transition-colors"
+            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary/60 transition-colors"
             required
             autoFocus
             autoComplete="username"
@@ -63,9 +64,10 @@ export default function LoginPage() {
             <input
               type={showPassword ? "text" : "password"}
               placeholder="Password"
+              aria-label="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50 transition-colors pr-10"
+              className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary/60 transition-colors pr-10"
               required
               autoComplete="current-password"
             />
@@ -96,16 +98,16 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-sm font-semibold text-white hover:from-purple-500 hover:to-pink-500 disabled:opacity-50 transition-all"
+            className="w-full py-2.5 rounded-xl btn-accent text-sm font-semibold !text-white hover:opacity-90 disabled:opacity-50 transition-all"
           >
-            {loading ? "..." : mode === "login" ? "Login" : "Register"}
+            {loading ? "..." : mode === "login" ? "Accedi" : "Registrati"}
           </button>
 
           <p className="text-xs text-gray-500 text-center">
             {mode === "login" ? (
-              <>No account?{" "}<button type="button" onClick={() => { setMode("register"); clearError(); }} className="text-purple-400 hover:text-purple-300 underline">Register</button></>
+              <>Non hai un account?{" "}<button type="button" onClick={() => { setMode("register"); clearError(); }} className="text-primary hover:opacity-80 underline">Registrati</button></>
             ) : (
-              <>Already have an account?{" "}<button type="button" onClick={() => { setMode("login"); clearError(); }} className="text-purple-400 hover:text-purple-300 underline">Login</button></>
+              <>Hai già un account?{" "}<button type="button" onClick={() => { setMode("login"); clearError(); }} className="text-primary hover:opacity-80 underline">Accedi</button></>
             )}
           </p>
         </div>

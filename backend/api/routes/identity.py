@@ -6,18 +6,28 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
-from api.routes._shared import _sm, identity_evolution, identity, self_model, state
-from core.identity_evolution_engine import IdentityEvolutionEngine
-from models.identity_evolution import SelfEvaluation, SelfKnowledgeRow
+from api.routes._shared import identity_evolution, self_model, state
+from models.identity_evolution import SelfKnowledgeRow
 
 log = logging.getLogger("aeon")
 
 router = APIRouter()
 
 
+def _measured(report: Dict[str, Any]) -> Dict[str, Any]:
+    """One stability for every panel, and no calibration before it can be
+    measured (the engine returns a constant 0.5 below three evaluations)."""
+    report["identity_stability"] = round(state.identity_stability, 4)
+    if len(identity_evolution.evaluations) < 3:
+        report["confidence_calibration"] = None
+    return report
+
+
 @router.get("/identity/state")
 async def get_identity_state():
-    return identity_evolution.get_state()
+    data = identity_evolution.get_state()
+    data["self_awareness_report"] = _measured(data["self_awareness_report"])
+    return data
 
 
 @router.get("/identity/snapshots")
@@ -79,7 +89,7 @@ async def get_autobiography(max_entries: int = Query(20, le=100)):
 @router.get("/identity/report")
 async def get_self_awareness_report():
     report = identity_evolution.generate_self_awareness_report()
-    return {"report": report.to_dict()}
+    return {"report": _measured(report.to_dict())}
 
 
 @router.get("/identity/conflicts")

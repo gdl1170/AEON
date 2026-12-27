@@ -30,7 +30,7 @@ export default function CognitiveParameters({ status }: Props) {
           const color = val >= 85 ? "bg-green-500" : val >= 70 ? "bg-yellow-500" : "bg-red-500";
           return (
             <div key={key}>
-              <div className="flex justify-between text-[10px] mb-0.5">
+              <div className="flex justify-between text-2xs mb-0.5">
                 <span className="text-gray-400">{label}</span>
                 <span className={`font-mono ${val >= 70 ? "text-gray-300" : "text-red-400"}`}>
                   {val.toFixed(0)}%

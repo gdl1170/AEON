@@ -20,7 +20,6 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from core.candidate_knowledge import (
-    STATE_PENDING,
     STATE_REJECTED,
     STATE_VALIDATED,
     CandidateKnowledgeStore,

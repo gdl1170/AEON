@@ -33,6 +33,7 @@ import os
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
+from core.error_handling import log_silent_error
 from core.fase514 import (
     CLASS_AUTHORIZED,
     CLASS_BLOCKED,
@@ -333,8 +334,8 @@ class KGWriteRouter:
         try:
             from core.persistence import mark_dirty
             mark_dirty("knowledge_graph")
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("kg_authority_router", "internal", exc=exc)
 
 
 def classify_attempt(enabled: bool, allowed: bool, block_reason: str = "",

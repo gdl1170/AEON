@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
 from core.dcf.aeml.models import (
-    AeonManifest, CognitiveParameters, CompatibilityResult,
-    EvolutionCertificate, EvolutionReadinessResult, TargetSystem,
+    AeonManifest,
+    CognitiveParameters,
+    CompatibilityResult,
+    EvolutionCertificate,
+    TargetSystem,
 )
 
 log = logging.getLogger("aeon.aeml.compatibility")

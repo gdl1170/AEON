@@ -117,7 +117,7 @@ const LineageExplorer: React.FC = () => {
                   : 'hover:bg-white/5 border border-transparent'
               }`}>
               <div className={`w-2 h-2 rounded-full ${n.fitness > 0.6 ? 'bg-green-400' : n.fitness > 0.3 ? 'bg-amber-400' : 'bg-red-400'}`} />
-              <span className={`px-1.5 py-0.5 rounded text-[10px] ${typeColor(n.snap_type)}`}>{n.snap_type}</span>
+              <span className={`px-1.5 py-0.5 rounded text-2xs ${typeColor(n.snap_type)}`}>{n.snap_type}</span>
               <span className="text-gray-200 font-medium">{n.name}</span>
               <span className="text-gray-500 ml-auto">{new Date(n.timestamp * 1000).toLocaleDateString()}</span>
               <span className="text-amber-400 font-mono">{(n.fitness * 100).toFixed(0)}%</span>
@@ -140,7 +140,7 @@ const LineageExplorer: React.FC = () => {
     <div className="space-y-4 max-w-5xl mx-auto">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-white">Cognitive Lineage</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-white">Cognitive Lineage</h2>
           {lineageId && <p className="text-xs text-gray-500 font-mono">Lineage: {lineageId}</p>}
         </div>
         <div className="flex gap-1">
@@ -185,13 +185,13 @@ const LineageExplorer: React.FC = () => {
                     {i < timeline.length - 1 && (
                       <div className="absolute left-[11px] top-5 bottom-0 w-0.5 bg-white/10" />
                     )}
-                    <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 ${
-                      i === 0 ? 'bg-emerald-600 text-white' : 'glass border border-white/10 text-gray-400'
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center text-2xs font-bold shrink-0 mt-0.5 ${
+                      i === 0 ? 'bg-emerald-700 text-white' : 'glass border border-white/10 text-gray-400'
                     }`}>{i + 1}</div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-gray-200 truncate">{entry.name}</span>
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] ${typeColor(entry.snap_type)}`}>{entry.snap_type}</span>
+                        <span className={`px-1.5 py-0.5 rounded text-2xs ${typeColor(entry.snap_type)}`}>{entry.snap_type}</span>
                       </div>
                       <div className="flex gap-3 text-xs text-gray-500 mt-0.5">
                         <span>v{entry.version}</span>
@@ -234,7 +234,7 @@ const LineageExplorer: React.FC = () => {
               </div>
 
               <div className="border-t border-white/10 pt-2 mt-2">
-                <div className="flex justify-between"><span className="text-gray-500">Parent:</span><span className="text-gray-400 font-mono text-[10px]">{selectedNode.parent || 'ROOT'}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">Parent:</span><span className="text-gray-400 font-mono text-2xs">{selectedNode.parent || 'ROOT'}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">Children:</span><span className="text-gray-400">{selectedNode.children.length}</span></div>
               </div>
 
@@ -242,16 +242,16 @@ const LineageExplorer: React.FC = () => {
 
               {snapshotDetail && (
                 <div className="border-t border-white/10 pt-2 mt-2 space-y-2">
-                  <h4 className="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Expanded State</h4>
+                  <h4 className="text-2xs font-medium text-gray-400 uppercase tracking-wider">Expanded State</h4>
 
                   {fitness && (
                     <div className="grid grid-cols-2 gap-2">
                       <div className="bg-white/5 rounded-lg p-2 text-center">
-                        <div className="text-[9px] text-gray-500">Overall</div>
+                        <div className="text-2xs text-gray-500">Overall</div>
                         <div className="text-sm font-bold text-amber-400">{(fitness.overall * 100).toFixed(0)}%</div>
                       </div>
                       <div className="bg-white/5 rounded-lg p-2 text-center">
-                        <div className="text-[9px] text-gray-500">Understanding</div>
+                        <div className="text-2xs text-gray-500">Understanding</div>
                         <div className="text-sm font-bold text-cyan-400">{typeof understandingLevel === 'number' ? `${(understandingLevel * 100).toFixed(0)}%` : 'N/A'}</div>
                       </div>
                     </div>
@@ -259,43 +259,43 @@ const LineageExplorer: React.FC = () => {
 
                   {genome.length > 0 && (
                     <div>
-                      <div className="text-[10px] text-gray-500 mb-1">Genome ({genome.length})</div>
+                      <div className="text-2xs text-gray-500 mb-1">Genome ({genome.length})</div>
                       <div className="flex flex-wrap gap-1">
                         {genome.slice(0, 8).map((g: string) => (
-                          <span key={g} className="px-1 py-0.5 rounded bg-white/5 text-[9px] text-gray-400">{g}</span>
+                          <span key={g} className="px-1 py-0.5 rounded bg-white/5 text-2xs text-gray-400">{g}</span>
                         ))}
-                        {genome.length > 8 && <span className="text-[9px] text-gray-600">+{genome.length - 8}</span>}
+                        {genome.length > 8 && <span className="text-2xs text-gray-600">+{genome.length - 8}</span>}
                       </div>
                     </div>
                   )}
 
                   {entries.length > 0 && (
                     <div>
-                      <div className="text-[10px] text-gray-500 mb-1">Knowledge State ({entries.length})</div>
+                      <div className="text-2xs text-gray-500 mb-1">Knowledge State ({entries.length})</div>
                       <div className="flex flex-wrap gap-1">
                         {entries.slice(0, 6).map(([k, v]) => (
-                          <span key={k} className="px-1 py-0.5 rounded bg-white/5 text-[9px] text-gray-400">
+                          <span key={k} className="px-1 py-0.5 rounded bg-white/5 text-2xs text-gray-400">
                             {k}: {typeof v === 'number' ? (v as number).toFixed(2) : String(v).slice(0, 20)}
                           </span>
                         ))}
-                        {entries.length > 6 && <span className="text-[9px] text-gray-600">+{entries.length - 6}</span>}
+                        {entries.length > 6 && <span className="text-2xs text-gray-600">+{entries.length - 6}</span>}
                       </div>
                     </div>
                   )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <div className="bg-white/5 rounded p-2">
-                      <div className="text-[9px] text-gray-500">Beliefs</div>
+                      <div className="text-2xs text-gray-500">Beliefs</div>
                       <div className="text-sm font-bold text-blue-400">{beliefCount}</div>
                     </div>
                     <div className="bg-white/5 rounded p-2">
-                      <div className="text-[9px] text-gray-500">World Model</div>
+                      <div className="text-2xs text-gray-500">World Model</div>
                       <div className="text-sm font-bold text-purple-400">{worldModelKeys.length} keys</div>
                     </div>
                   </div>
 
                   {snapshotDetail.description && (
-                    <div className="text-[10px] text-gray-500 italic">"{snapshotDetail.description}"</div>
+                    <div className="text-2xs text-gray-500 italic">"{snapshotDetail.description}"</div>
                   )}
                 </div>
               )}

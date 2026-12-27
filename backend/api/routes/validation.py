@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
@@ -55,3 +54,22 @@ async def validation_history(limit: int = Query(50)):
         "history": validation.get_history(limit=limit),
         "reports": validation.get_all_reports(),
     }
+
+
+@router.get("/validation/snapshots")
+async def validation_snapshots():
+    return {
+        "snapshots": [
+            {"id": sid, "timestamp": s.timestamp, "label": s.label}
+            for sid, s in validation.snapshots.items()
+        ],
+        "count": len(validation.snapshots),
+    }
+
+
+@router.get("/validation/snapshot/{snapshot_id}")
+async def validation_snapshot(snapshot_id: str):
+    s = validation.get_snapshot(snapshot_id)
+    if s is None:
+        raise HTTPException(status_code=404, detail="Snapshot not found")
+    return {"snapshot": s}

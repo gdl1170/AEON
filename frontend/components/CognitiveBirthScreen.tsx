@@ -24,11 +24,12 @@ interface CapabilityProfileItem {
 }
 
 interface PreviewData {
-  knowledge_level_pct: number;
-  understanding_level_pct: number;
-  autonomy_level_pct: number;
-  curiosity_level_pct: number;
-  fitness_pct: number;
+  knowledge_level_pct: number | null;
+  understanding_level_pct: number | null;
+  autonomy_level_pct: number | null;
+  curiosity_level_pct: number | null;
+  fitness_pct: number | null;
+  calibrated_at_load?: boolean;
   domain_count: number;
   capability_count: number;
   capability_profile?: CapabilityProfileItem[];
@@ -46,8 +47,8 @@ const CATEGORY_ICONS: Record<string, string> = {
 const CATEGORY_COLORS: Record<string, string> = {
   'New Birth': '#7c3aed',
   'Learning': '#2563eb',
-  'Expert': '#d97706',
-  'Enterprise': '#059669',
+  'Expert': '#b45309',
+  'Enterprise': '#047857',
   'Continue': '#e11d48',
 };
 
@@ -124,6 +125,11 @@ const CognitiveBirthScreen: React.FC<{
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ snapshot_id: selectedSnapshot.snapshot_id, user_choice: selectedSnapshot.name }),
       });
+      if (res.status === 403) {
+        // Only a poweruser may change the shared state: enter on the current one.
+        onEnter();
+        return;
+      }
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.detail || 'Birth failed');
@@ -144,7 +150,7 @@ const CognitiveBirthScreen: React.FC<{
   };
 
   return (
-    <div className="h-screen flex flex-col bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 overflow-hidden">
+    <div className="aeon-backdrop h-screen flex flex-col overflow-hidden">
 
       {/* Header with official logo */}
       <div className="shrink-0 px-6 pt-6 pb-3 text-center">
@@ -171,11 +177,8 @@ const CognitiveBirthScreen: React.FC<{
       <div className="shrink-0 flex gap-1.5 overflow-x-auto px-4 pb-3 justify-center">
         {categories.map(cat => (
           <button key={cat} onClick={() => setSelectedCategory(cat)}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-              CATEGORY_BG_CLASSES[cat] || 'bg-gray-700'
-            } text-white hover:opacity-80 ${
-              selectedCategory === cat ? 'ring-2 ring-white/40 shadow-lg' : ''
-            }`}>
+            className={`tab-pill ${selectedCategory === cat ? 'is-active' : ''}`} aria-pressed={selectedCategory === cat}>
+            <span aria-hidden="true" className={`w-2 h-2 rounded-full ${CATEGORY_BG_CLASSES[cat] || 'bg-gray-600'}`} />
             {cat}
           </button>
         ))}
@@ -183,7 +186,7 @@ const CognitiveBirthScreen: React.FC<{
 
       {/* Snapshot grid + Preview */}
       <div className="flex-1 flex gap-3 min-h-0 px-4 pb-4">
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-3 overflow-y-auto">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 auto-rows-min gap-3 overflow-y-auto">
           {snapshots.map(snap => {
             const isSelected = selectedSnapshot?.snapshot_id === snap.snapshot_id;
             return (
@@ -195,17 +198,17 @@ const CognitiveBirthScreen: React.FC<{
                 }`}>
                 <div className="flex items-start justify-between mb-1.5">
                   <h3 className="text-sm font-semibold text-gray-200">{snap.name}</h3>
-                  <span className="px-2 py-0.5 rounded text-[10px] bg-gray-700/80 text-gray-400 font-mono">
-                    {(snap.cognitive_fitness * 100).toFixed(0)}%
+                  <span className="px-2 py-0.5 rounded text-2xs bg-gray-700/80 text-gray-400 font-mono">
+                    {snap.category === 'continuation' ? '—' : `${(snap.cognitive_fitness * 100).toFixed(0)}%`}
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-500 line-clamp-2 mb-2">{snap.description}</p>
+                <p className="text-2xs text-gray-500 line-clamp-2 mb-2">{snap.description}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {snap.domains.slice(0, 3).map(d => (
-                    <span key={d} className="px-1.5 py-0.5 rounded bg-gray-700/50 text-[10px] text-gray-400">{d.replace(/_/g, ' ')}</span>
+                    <span key={d} className="px-1.5 py-0.5 rounded bg-gray-700/50 text-2xs text-gray-400">{d.replace(/_/g, ' ')}</span>
                   ))}
                   {snap.domains.length > 3 && (
-                    <span className="text-[10px] text-gray-600">+{snap.domains.length - 3}</span>
+                    <span className="text-2xs text-gray-600">+{snap.domains.length - 3}</span>
                   )}
                 </div>
               </button>
@@ -221,11 +224,11 @@ const CognitiveBirthScreen: React.FC<{
           {selectedSnapshot && preview ? (
             <div className="bg-gray-800/60 rounded-xl border border-gray-700/50 p-4 h-full overflow-y-auto">
               <h3 className="text-sm font-semibold text-gray-200 mb-1">{selectedSnapshot.name}</h3>
-              <p className="text-[10px] text-gray-500 mb-3">{selectedSnapshot.description}</p>
+              <p className="text-2xs text-gray-500 mb-3">{selectedSnapshot.description}</p>
 
               {/* Knowledge Coverage */}
               <div className="mb-3">
-                <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-2">Knowledge Coverage</div>
+                <div className="text-2xs text-gray-500 uppercase tracking-wider mb-2">Knowledge Coverage</div>
                 <MiniBar label="Conoscenza" value={preview.knowledge_level_pct} color="bg-purple-500" />
                 <MiniBar label="Comprensione" value={preview.understanding_level_pct} color="bg-blue-500" />
               </div>
@@ -233,7 +236,7 @@ const CognitiveBirthScreen: React.FC<{
               {/* Cognitive Capabilities */}
               {preview.capability_profile && preview.capability_profile.length > 0 && (
                 <div className="mb-3">
-                  <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-2">Cognitive Capabilities</div>
+                  <div className="text-2xs text-gray-500 uppercase tracking-wider mb-2">Cognitive Capabilities</div>
                   {preview.capability_profile.slice(0, 5).map((cap: CapabilityProfileItem) => (
                     <MiniBar key={cap.name} label={cap.name} value={Math.round(cap.value * 100)} color="bg-emerald-500" />
                   ))}
@@ -241,8 +244,11 @@ const CognitiveBirthScreen: React.FC<{
               )}
 
               <div className="text-center mb-3">
-                <div className="text-[10px] text-gray-500 uppercase tracking-wider">Cognitive Fitness</div>
-                <div className="text-2xl font-bold text-white">{preview.fitness_pct}%</div>
+                <div className="text-2xs text-gray-500 uppercase tracking-wider">Cognitive Fitness</div>
+                <div className="text-2xl font-bold text-white">{preview.fitness_pct == null ? '—' : `${preview.fitness_pct}%`}</div>
+                {preview.calibrated_at_load && (
+                  <div className="text-2xs text-gray-500 mt-1">Calibrato sullo stato effettivo al caricamento</div>
+                )}
               </div>
 
               <div className="text-xs text-gray-500 space-y-1 mb-3">
@@ -251,7 +257,7 @@ const CognitiveBirthScreen: React.FC<{
                 {selectedSnapshot.domains.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-2">
                     {selectedSnapshot.domains.map(d => (
-                      <span key={d} className="px-1.5 py-0.5 rounded bg-gray-700/50 text-[10px] text-gray-400">{d.replace(/_/g, ' ')}</span>
+                      <span key={d} className="px-1.5 py-0.5 rounded bg-gray-700/50 text-2xs text-gray-400">{d.replace(/_/g, ' ')}</span>
                     ))}
                   </div>
                 )}
@@ -262,7 +268,7 @@ const CognitiveBirthScreen: React.FC<{
                 {loading ? 'Creazione in corso...' : `Crea come ${selectedSnapshot.name}`}
               </button>
 
-              <p className="text-[10px] text-gray-600 text-center mt-2">
+              <p className="text-2xs text-gray-600 text-center mt-2">
                 Dopo la creazione potrai esplorare e far evolvere il tuo AEON
               </p>
             </div>
@@ -279,14 +285,14 @@ const CognitiveBirthScreen: React.FC<{
   );
 };
 
-const MiniBar: React.FC<{ label: string; value: number; color: string }> = ({ label, value, color }) => (
+const MiniBar: React.FC<{ label: string; value: number | null; color: string }> = ({ label, value, color }) => (
   <div>
-    <div className="flex justify-between text-[10px] mb-0.5">
+    <div className="flex justify-between text-2xs mb-0.5">
       <span className="text-gray-500">{label}</span>
-      <span className="text-gray-400">{value}%</span>
+      <span className="text-gray-400">{value == null ? 'non misurato' : `${value}%`}</span>
     </div>
     <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden">
-      <div className={`h-full rounded-full ${color} transition-all duration-500`} style={{ width: `${value}%` }} />
+      <div className={`h-full rounded-full ${color} transition-all duration-500`} style={{ width: `${value ?? 0}%` }} />
     </div>
   </div>
 );

@@ -112,9 +112,9 @@ export default function EvolutionHeaderIndicator() {
                   }}
                 />
               </div>
-              <span className="text-[7px] text-gray-500 mt-0.5 font-mono">{label}</span>
+              <span className="text-2xs text-gray-500 mt-0.5 font-mono">{label}</span>
               <div className="absolute bottom-full mb-1 hidden group-hover:block z-50">
-                <div className="glass rounded px-1.5 py-0.5 text-[9px] font-mono text-gray-300 whitespace-nowrap shadow-lg">
+                <div className="glass rounded px-1.5 py-0.5 text-2xs font-mono text-gray-300 whitespace-nowrap shadow-lg">
                   {key}: {val.toFixed(1)}%
                 </div>
               </div>
@@ -128,14 +128,14 @@ export default function EvolutionHeaderIndicator() {
           <div className={`text-xs font-bold font-mono ${(cei.cei ?? 0) >= 0.5 ? "text-green-400" : "text-yellow-400"}`}>
             {((cei.cei ?? 0) * 100).toFixed(1)}%
           </div>
-          <div className="text-[7px] text-gray-600 font-mono">CEI</div>
+          <div className="text-2xs text-gray-600 font-mono">CEI</div>
         </div>
         {progression && (
           <div className="text-center ml-1">
             <div className="text-xs font-bold font-mono text-primary">
               {((progression.current.composite ?? 0) * 100).toFixed(1)}%
             </div>
-            <div className="text-[7px] text-gray-600 font-mono">PROG</div>
+            <div className="text-2xs text-gray-600 font-mono">PROG</div>
           </div>
         )}
       </div>

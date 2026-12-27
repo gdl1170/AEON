@@ -1,12 +1,9 @@
 from __future__ import annotations
 
 import logging
-import math
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import numpy as np
-
-from core.utils import safe_confidence
 
 log = logging.getLogger("aeon")
 

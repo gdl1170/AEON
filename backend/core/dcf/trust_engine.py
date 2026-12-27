@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import time
 from threading import Lock
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional
 
 from core.dcf.models import CognitiveArtifact, TrustRecord
 

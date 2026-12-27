@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import numpy as np
 
 from core.evolutionary_memory import EvolutionaryMemory
-from models.state import Experience, KnowledgeStatus
+from models.state import Experience
 
 
 class ExperienceEngine:

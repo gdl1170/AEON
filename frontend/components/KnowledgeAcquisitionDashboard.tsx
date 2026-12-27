@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -72,7 +73,7 @@ function Badge({ children, color = "gray" }: { children: React.ReactNode; color?
     cyan: "text-cyan-400 bg-cyan-400/10",
     pink: "text-pink-400 bg-pink-400/10",
   };
-  return <span className={`text-[9px] px-1.5 py-0.5 rounded ${colors[color] || colors.gray}`}>{children}</span>;
+  return <span className={`text-2xs px-1.5 py-0.5 rounded ${colors[color] || colors.gray}`}>{children}</span>;
 }
 
 function MetricCard({ label, value, color = "text-white", sub }: {
@@ -81,8 +82,8 @@ function MetricCard({ label, value, color = "text-white", sub }: {
   return (
     <div className="bg-gray-800/40 rounded-lg p-3 border border-gray-700/50 text-center">
       <div className={`text-lg font-bold font-mono ${color}`}>{value}</div>
-      <div className="text-[9px] text-gray-500 mt-0.5">{label}</div>
-      {sub && <div className="text-[8px] text-gray-600 mt-0.5">{sub}</div>}
+      <div className="text-2xs text-gray-500 mt-0.5">{label}</div>
+      {sub && <div className="text-2xs text-gray-600 mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -167,13 +168,13 @@ export default function KnowledgeAcquisitionDashboard() {
 
   useEffect(() => {
     fetchAll();
-    const interval = setInterval(fetchAll, 8000);
+    const interval = visibleInterval(fetchAll, 8000);
     return () => clearInterval(interval);
   }, [fetchAll]);
 
   if (loading && !data) {
     return (
-      <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+      <div className="p-4 sm:p-6">
         <div className="flex items-center justify-center h-full">
           <div className="text-gray-500 text-sm">Loading knowledge data...</div>
         </div>
@@ -183,7 +184,7 @@ export default function KnowledgeAcquisitionDashboard() {
 
   if (error && !data) {
     return (
-      <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+      <div className="p-4 sm:p-6">
         <div className="flex items-center justify-center h-full">
           <div className="text-red-400 text-sm">Failed to load knowledge data</div>
         </div>
@@ -217,14 +218,14 @@ export default function KnowledgeAcquisitionDashboard() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center text-sm font-bold">K</div>
           <div>
             <h1 className="text-xl font-bold">Knowledge Acquisition</h1>
             <p className="text-xs text-gray-400">Learning Pipeline — Acquisition — Integration</p>
-            <p className="text-[10px] text-gray-500 mt-1">Cosa sta imparando e evolvendo il sistema in tempo reale</p>
+            <p className="text-2xs text-gray-500 mt-1">Cosa sta imparando e evolvendo il sistema in tempo reale</p>
           </div>
         </div>
       </div>
@@ -239,10 +240,8 @@ export default function KnowledgeAcquisitionDashboard() {
       <div className="flex gap-1 mb-6 overflow-x-auto pb-2">
         {subTabs.map(st => (
           <button key={st.key} onClick={() => setSubTab(st.key)}
-            className={`px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
-              subTab === st.key
-                ? "bg-emerald-600 text-white"
-                : "bg-gray-800/60 text-gray-400 hover:bg-gray-700/60"
+            className={`tab-pill ${
+              subTab === st.key ? "is-active" : ""
             }`}>
             {st.label}
           </button>
@@ -283,7 +282,7 @@ export default function KnowledgeAcquisitionDashboard() {
                               </Badge>
                             </div>
                           </div>
-                          <div className="flex items-center gap-3 mt-1.5 text-[9px] text-gray-500">
+                          <div className="flex items-center gap-3 mt-1.5 text-2xs text-gray-500">
                             <span>conf: {(item.confidence * 100).toFixed(0)}%</span>
                             {item.creation_time && <TimeAgo ts={item.creation_time} />}
                             {item.access_count !== undefined && <span>accessi: {item.access_count}</span>}
@@ -306,7 +305,7 @@ export default function KnowledgeAcquisitionDashboard() {
                           <span className="text-xs text-gray-300">{c.label}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[9px] text-gray-500">{(c.confidence * 100).toFixed(0)}%</span>
+                          <span className="text-2xs text-gray-500">{(c.confidence * 100).toFixed(0)}%</span>
                           <Badge color="blue">{c.id.slice(0, 8)}</Badge>
                         </div>
                       </div>
@@ -331,10 +330,10 @@ export default function KnowledgeAcquisitionDashboard() {
                         {ev.event_type}
                       </Badge>
                       <span className="text-xs text-gray-300 flex-1 truncate">{ev.description}</span>
-                      <span className="text-[9px] text-gray-500 shrink-0">
+                      <span className="text-2xs text-gray-500 shrink-0">
                         impact: {(ev.impact * 100).toFixed(0)}%
                       </span>
-                      <span className="text-[9px] text-gray-600 shrink-0">
+                      <span className="text-2xs text-gray-600 shrink-0">
                         {ev.module}
                       </span>
                     </div>
@@ -360,7 +359,7 @@ export default function KnowledgeAcquisitionDashboard() {
                           {item.verified && <Badge color="blue">verificato</Badge>}
                         </div>
                         <p className="text-xs text-gray-300 leading-relaxed">{item.content}</p>
-                        <div className="flex items-center gap-3 mt-2 text-[9px] text-gray-500">
+                        <div className="flex items-center gap-3 mt-2 text-2xs text-gray-500">
                           <span>ID: {item.id}</span>
                           <span>Confidenza: {(item.confidence * 100).toFixed(0)}%</span>
                           {item.source && <span>Fonte: {item.source}</span>}
@@ -382,7 +381,7 @@ export default function KnowledgeAcquisitionDashboard() {
                           <Badge color="yellow">ephemeral</Badge>
                         </div>
                         <p className="text-xs text-gray-300 leading-relaxed">{item.content}</p>
-                        <div className="flex items-center gap-3 mt-2 text-[9px] text-gray-500">
+                        <div className="flex items-center gap-3 mt-2 text-2xs text-gray-500">
                           <span>ID: {item.id}</span>
                           <span>Confidenza: {(item.confidence * 100).toFixed(0)}%</span>
                           {item.source && <span>Fonte: {item.source}</span>}
@@ -398,7 +397,7 @@ export default function KnowledgeAcquisitionDashboard() {
 
         {subTab === "vocabulary" && (
           <Section title="Vocabolario Appreso">
-            <p className="text-[10px] text-gray-500 mb-3">
+            <p className="text-2xs text-gray-500 mb-3">
               Parole e bigrammi acquisiti permanentemente dal motore cognitivo.
               Il vocabolario cresce senza limiti: ogni token incontrato viene memorizzato.
             </p>
@@ -430,8 +429,8 @@ export default function KnowledgeAcquisitionDashboard() {
               <MetricCard label="Relazioni" value={d.knowledge_graph.edge_count} color="text-cyan-400" />
               {d.ontology_summary && typeof d.ontology_summary === "object" && (
                 <>
-                  <MetricCard label="Entità Ontologia" value={(d.ontology_summary as Record<string, unknown>).total_nodes as number || "N/A"} color="text-purple-400" />
-                  <MetricCard label="Relazioni Ontologia" value={(d.ontology_summary as Record<string, unknown>).total_relations as number || "N/A"} color="text-pink-400" />
+                  <MetricCard label="Entità Ontologia" value={(d.ontology_summary as Record<string, unknown>).total_nodes as number ?? "N/A"} color="text-purple-400" />
+                  <MetricCard label="Relazioni Ontologia" value={(d.ontology_summary as Record<string, unknown>).total_relations as number ?? "N/A"} color="text-pink-400" />
                 </>
               )}
             </div>
@@ -447,7 +446,7 @@ export default function KnowledgeAcquisitionDashboard() {
                         <div className="w-3 h-3 rounded-full border-2 border-blue-400 bg-blue-400/20" />
                         <div>
                           <span className="text-xs text-gray-200 font-medium">{c.label}</span>
-                          <span className="text-[9px] text-gray-500 ml-2">ID: {c.id}</span>
+                          <span className="text-2xs text-gray-500 ml-2">ID: {c.id}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -455,7 +454,7 @@ export default function KnowledgeAcquisitionDashboard() {
                           <div className="h-full rounded-full bg-blue-400 transition-all"
                             style={{ width: `${c.confidence * 100}%` }} />
                         </div>
-                        <span className="text-[9px] text-gray-400 w-8 text-right">{(c.confidence * 100).toFixed(0)}%</span>
+                        <span className="text-2xs text-gray-400 w-8 text-right">{(c.confidence * 100).toFixed(0)}%</span>
                       </div>
                     </div>
                   ))}
@@ -483,15 +482,15 @@ export default function KnowledgeAcquisitionDashboard() {
                         }>
                           {ev.event_type}
                         </Badge>
-                        <span className="text-[9px] text-gray-600">{ev.module}</span>
-                        <span className="text-[9px] text-gray-600 ml-auto">
+                        <span className="text-2xs text-gray-600">{ev.module}</span>
+                        <span className="text-2xs text-gray-600 ml-auto">
                           {new Date(ev.timestamp * 1000).toLocaleString()}
                         </span>
                       </div>
                       <p className="text-xs text-gray-300">{ev.description}</p>
                       <div className="mt-1.5">
                         <div className="flex items-center gap-2">
-                          <span className="text-[9px] text-gray-500">Impatto:</span>
+                          <span className="text-2xs text-gray-500">Impatto:</span>
                           <div className="flex-1 h-1 rounded-full bg-gray-700 overflow-hidden max-w-[200px]">
                             <div className="h-full rounded-full transition-all"
                               style={{
@@ -499,7 +498,7 @@ export default function KnowledgeAcquisitionDashboard() {
                                 backgroundColor: ev.impact > 0.7 ? "#22c55e" : ev.impact > 0.4 ? "#eab308" : "#ef4444"
                               }} />
                           </div>
-                          <span className="text-[9px] text-gray-500">{(ev.impact * 100).toFixed(0)}%</span>
+                          <span className="text-2xs text-gray-500">{(ev.impact * 100).toFixed(0)}%</span>
                         </div>
                       </div>
                     </div>
@@ -512,13 +511,13 @@ export default function KnowledgeAcquisitionDashboard() {
 
         {subTab === "procedures" && (
           <Section title="Memoria Procedurale">
-            <p className="text-[10px] text-gray-500 mb-3">
+            <p className="text-2xs text-gray-500 mb-3">
               Procedenze e sequenze di azioni apprese dal sistema.
             </p>
             {!d.procedures || (Array.isArray(d.procedures) && d.procedures.length === 0) ? (
               <div className="text-center py-8">
                 <p className="text-xs text-gray-500">Nessuna procedura appresa ancora</p>
-                <p className="text-[9px] text-gray-600 mt-1">
+                <p className="text-2xs text-gray-600 mt-1">
                   Le procedure vengono acquisite quando il sistema impara sequenze di azioni ripetute.
                 </p>
               </div>
@@ -534,12 +533,12 @@ export default function KnowledgeAcquisitionDashboard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[9px] text-gray-500">Confidenza:</span>
+                      <span className="text-2xs text-gray-500">Confidenza:</span>
                       <div className="flex-1 h-1.5 rounded-full bg-gray-700 overflow-hidden max-w-[200px]">
                         <div className="h-full rounded-full bg-purple-400 transition-all"
                           style={{ width: `${proc.confidence * 100}%` }} />
                       </div>
-                      <span className="text-[9px] text-gray-400">{(proc.confidence * 100).toFixed(0)}%</span>
+                      <span className="text-2xs text-gray-400">{(proc.confidence * 100).toFixed(0)}%</span>
                     </div>
                   </div>
                 ))}
@@ -575,7 +574,7 @@ export default function KnowledgeAcquisitionDashboard() {
                   )}
                 </Section>
                 <Section title="Catena di Validazione">
-                  <p className="text-[10px] text-gray-500 leading-relaxed">
+                  <p className="text-2xs text-gray-500 leading-relaxed">
                     Percorso FASE-5: estrazione → candidato → ValidationPipeline →
                     KAE → Knowledge Graph verified → KnowledgeState. Consolidation
                     &gt; 0 solo se il candidato è stato validato e il nodo/relazione
@@ -584,8 +583,8 @@ export default function KnowledgeAcquisitionDashboard() {
                   <div className="mt-3 space-y-2">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] text-gray-500">Candidati validati → KG</span>
-                        <span className="text-[10px] font-mono text-green-300">{candidates.validated} / {candidates.total}</span>
+                        <span className="text-2xs text-gray-500">Candidati validati → KG</span>
+                        <span className="text-2xs font-mono text-green-300">{candidates.validated} / {candidates.total}</span>
                       </div>
                       <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
                         <div className="h-full bg-green-500/60 transition-all"
@@ -595,8 +594,8 @@ export default function KnowledgeAcquisitionDashboard() {
                     {ks && (
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-[10px] text-gray-500">Consolidamento (KG verified)</span>
-                          <span className="text-[10px] font-mono text-cyan-300">{ks.consolidation.toFixed(2)}</span>
+                          <span className="text-2xs text-gray-500">Consolidamento (KG verified)</span>
+                          <span className="text-2xs font-mono text-cyan-300">{ks.consolidation.toFixed(2)}</span>
                         </div>
                         <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
                           <div className="h-full bg-cyan-500/60 transition-all"
@@ -619,13 +618,13 @@ export default function KnowledgeAcquisitionDashboard() {
 
         {subTab === "adaptations" && (
           <Section title="Adattamenti Evolutivi">
-            <p className="text-[10px] text-gray-500 mb-3">
+            <p className="text-2xs text-gray-500 mb-3">
               Modifiche applicate alla memoria e alla conoscenza del sistema.
             </p>
             {!d.adaptations || (Array.isArray(d.adaptations) && d.adaptations.length === 0) ? (
               <div className="text-center py-8">
                 <p className="text-xs text-gray-500">Nessun adattamento registrato</p>
-                <p className="text-[9px] text-gray-600 mt-1">
+                <p className="text-2xs text-gray-600 mt-1">
                   Gli adattamenti vengono registrati quando il sistema modifica la propria ontologia o conoscenza.
                 </p>
               </div>
@@ -640,7 +639,7 @@ export default function KnowledgeAcquisitionDashboard() {
                       </Badge>
                     </div>
                     <p className="text-xs text-gray-400">{adapt.reason}</p>
-                    <div className="mt-1.5 text-[9px] text-gray-600">
+                    <div className="mt-1.5 text-2xs text-gray-600">
                       {adapt.timestamp && new Date(adapt.timestamp * 1000).toLocaleString()}
                     </div>
                   </div>

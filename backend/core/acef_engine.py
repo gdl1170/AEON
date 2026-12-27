@@ -6,18 +6,18 @@ import random
 import time
 import uuid
 from collections import defaultdict
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional
 
 import numpy as np
 
+from core.curiosity_engine import CuriosityEngine
+from core.error_evaluator import ErrorEvaluator
 from core.evolutionary_memory import EvolutionaryMemory
+from core.goal_manager import GoalManager
+from core.kacf_engine import KACFEngine
 from core.ontology_engine import OntologyEngine
 from core.reasoning_module import ReasoningModule
 from core.simulation_module import SimulationModule
-from core.goal_manager import GoalManager
-from core.curiosity_engine import CuriosityEngine
-from core.kacf_engine import KACFEngine
-from core.error_evaluator import ErrorEvaluator
 from models.acef_models import (
     ACEFMetrics,
     CognitiveProfile,
@@ -192,7 +192,7 @@ class AdaptiveCognitiveEducationFramework:
 
         for i, concept in enumerate(ordered):
             nid = f"cur_{domain}_{concept}_{uuid.uuid4().hex[:6]}"
-            prereqs = [f"cur_{domain}_{c}_{n}" for c in ordered[:i] for n in [""]]
+            _prereqs = [f"cur_{domain}_{c}_{n}" for c in ordered[:i] for n in [""]]
             node = CurriculumNode(
                 node_id=nid,
                 topic=concept,
@@ -323,7 +323,7 @@ class AdaptiveCognitiveEducationFramework:
         record.current_phase = EducationPhase.GOAL
         record.phases.append({"phase": "goal", "status": "started", "timestamp": time.time()})
 
-        profile = self.analyze_profile(goal.domain)
+        _profile = self.analyze_profile(goal.domain)
         gaps = self.detect_gaps()
         goal_gaps = [g for g in gaps if g.concept in goal.description or goal.domain in g.concept]
 
@@ -339,7 +339,7 @@ class AdaptiveCognitiveEducationFramework:
             if not target_concepts:
                 target_concepts = [goal.domain]
 
-        curriculum_nodes = self.build_curriculum(goal.domain)
+        _curriculum_nodes = self.build_curriculum(goal.domain)
 
         tasks = []
         for tc in target_concepts:
@@ -445,7 +445,7 @@ class AdaptiveCognitiveEducationFramework:
         self._learning_memory[task.topic] = mem
 
     async def _acquire_documents(self, task: LearningTask, goal: EducationGoal) -> None:
-        query = f"fundamentals of {task.topic} in {goal.domain}"
+        _query = f"fundamentals of {task.topic} in {goal.domain}"
         source = f"acef_acquisition_{task.topic}"
 
         item = self._kacf.acquire(
@@ -569,7 +569,7 @@ class AdaptiveCognitiveEducationFramework:
         for gid, goal in self._goals.items():
             if not goal.active:
                 continue
-            profile = self.analyze_profile(goal.domain)
+            _profile = self.analyze_profile(goal.domain)
 
             for gap in self._gaps.values():
                 if gap.severity < 0.2:

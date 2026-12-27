@@ -120,7 +120,7 @@ export default function CognitiveReplay() {
             <button
               key={s}
               onClick={() => setSpeed(s)}
-              className={`px-2 py-1 rounded text-[11px] font-mono border transition-all ${
+              className={`px-2 py-1 rounded text-2xs font-mono border transition-all ${
                 speed === s
                   ? "bg-primary/20 text-primary border-primary/40"
                   : "bg-white/5 text-gray-400 border-white/10 hover:bg-white/10"
@@ -133,13 +133,13 @@ export default function CognitiveReplay() {
 
         <button
           onClick={resetWindow}
-          className="px-2.5 py-1.5 rounded-lg text-[11px] bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10"
+          className="px-2.5 py-1.5 rounded-lg text-2xs bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10"
         >
           ↺ window
         </button>
         <button
           onClick={clear}
-          className="px-2.5 py-1.5 rounded-lg text-[11px] bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10"
+          className="px-2.5 py-1.5 rounded-lg text-2xs bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10"
         >
           clear
         </button>
@@ -197,12 +197,12 @@ export default function CognitiveReplay() {
           <line x1={playheadFrac * BUCKETS} x2={playheadFrac * BUCKETS} y1={0} y2={100} stroke="#00d4aa" strokeWidth={0.9} />
           <circle cx={playheadFrac * BUCKETS} cy={8} r={1.4} fill="#00d4aa" />
         </svg>
-        <div className="absolute top-2 left-2 text-[10px] text-gray-500 uppercase tracking-wider">Cognitive Replay · {fmt(t0)} → {fmt(t1)}</div>
+        <div className="absolute top-2 left-2 text-2xs text-gray-500 uppercase tracking-wider">Cognitive Replay · {fmt(t0)} → {fmt(t1)}</div>
       </div>
 
       {/* Now playing */}
       <div className="glass rounded-xl px-4 py-3 border border-white/10 flex flex-wrap items-center gap-4">
-        <div className="text-[10px] uppercase tracking-wider text-gray-500 w-16">Now</div>
+        <div className="text-2xs uppercase tracking-wider text-gray-500 w-16">Now</div>
         {current ? (
           <>
             <div className="flex items-center gap-2">
@@ -210,14 +210,14 @@ export default function CognitiveReplay() {
               <span className="text-sm font-semibold text-onglass">{getModule(current.module).label}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-gray-500">intensity</span>
+              <span className="text-2xs text-gray-500">intensity</span>
               <div className="w-32 h-2 rounded-full bg-white/5 overflow-hidden">
                 <div className="h-full rounded-full" style={{ width: `${current.intensity * 100}%`, backgroundColor: getModule(current.module).color }} />
               </div>
               <span className="font-mono text-xs text-gray-400">{(current.intensity * 100).toFixed(0)}%</span>
             </div>
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-[10px] text-gray-500">flow</span>
+              <span className="text-2xs text-gray-500">flow</span>
               {current.flowTo ? (
                 <>
                   <span style={{ color: getModule(current.module).color }}>{getModule(current.module).label}</span>
@@ -228,7 +228,7 @@ export default function CognitiveReplay() {
                 <span className="text-gray-600">→ core</span>
               )}
             </div>
-            <span className="ml-auto font-mono text-[11px] text-gray-500">{fmt(current.ts)}</span>
+            <span className="ml-auto font-mono text-2xs text-gray-500">{fmt(current.ts)}</span>
           </>
         ) : (
           <span className="text-gray-600 text-xs">no events recorded — start a live session, then press Play</span>

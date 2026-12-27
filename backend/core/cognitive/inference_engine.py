@@ -14,7 +14,6 @@ from typing import Any, Dict, List, Optional, Tuple
 from .evidence_graph import (
     CertaintyLevel,
     EdgeRelation,
-    EvidenceEdge,
     EvidenceGraph,
     EvidenceNode,
     _cosine_similarity,
@@ -66,6 +65,64 @@ class InferenceEngine:
         self.max_rounds = max_propagation_rounds
         self.threshold = convergence_threshold
 
+    @staticmethod
+    def infer_transitive_relations(
+        relations: List[Dict[str, Any]],
+        subject: str,
+        predicate: str,
+        object_: str,
+        max_depth: int = 5,
+    ) -> Optional[Inference]:
+        """Return a proof-backed transitive conclusion, never a neural guess.
+
+        ``relations`` are evidence records with subject/predicate/object and
+        optional provenance/evidence fields. Only the requested predicate is
+        traversed, so unrelated graph edges cannot manufacture a conclusion.
+        The returned basis contains every premise in the proof path.
+        """
+        if not subject or not predicate or not object_ or max_depth < 1:
+            return None
+        adjacency: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+        for relation in relations or []:
+            if not isinstance(relation, dict):
+                continue
+            if relation.get("predicate") != predicate:
+                continue
+            source = str(relation.get("subject") or "").strip()
+            target = str(relation.get("object") or "").strip()
+            if source and target:
+                adjacency[source].append(relation)
+
+        queue: List[Tuple[str, List[Dict[str, Any]]]] = [(subject, [])]
+        visited = {subject}
+        while queue:
+            current, path = queue.pop(0)
+            if len(path) >= max_depth:
+                continue
+            for relation in adjacency.get(current, []):
+                next_node = str(relation.get("object") or "").strip()
+                next_path = path + [relation]
+                if next_node == object_:
+                    basis = [str(r.get("id") or r.get("evidence_id") or r) for r in next_path]
+                    provenance = [r.get("provenance") for r in next_path if r.get("provenance")]
+                    return Inference(
+                        type="transitive_relation",
+                        conclusion=f"{subject} {predicate} {object_}",
+                        confidence=min(float(r.get("confidence", 1.0)) for r in next_path),
+                        basis=basis,
+                        strength=len(next_path),
+                        metadata={
+                            "evidence_type": "INFERRED_EVIDENCE",
+                            "path": [f"{r.get('subject')} {predicate} {r.get('object')}" for r in next_path],
+                            "depth": len(next_path),
+                            "provenance": provenance,
+                        },
+                    )
+                if next_node not in visited:
+                    visited.add(next_node)
+                    queue.append((next_node, next_path))
+        return None
+
     def run(
         self,
         graph: EvidenceGraph,
@@ -116,7 +173,7 @@ class InferenceEngine:
             if len(active_nodes) < 2:
                 continue
             combined_conf = self._geometric_mean([n._activation for n in active_nodes])
-            sources = list(set(n.source_origin for n in active_nodes))
+            sources = list(dict.fromkeys(n.source_origin for n in active_nodes))
             if combined_conf > 0.2:
                 inferences.append(Inference(
                     type="convergent_evidence",

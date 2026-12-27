@@ -52,7 +52,7 @@ export default function ModuleGraph() {
 
   return (
     <div className="space-y-2">
-      <div className="text-[10px] text-gray-400 uppercase tracking-wider">
+      <div className="text-2xs text-gray-400 uppercase tracking-wider">
         Module flow graph · top {nodes.length} modules
       </div>
       <div className="w-full overflow-x-auto">
@@ -99,7 +99,7 @@ export default function ModuleGraph() {
           })}
         </svg>
       </div>
-      <div className="text-[10px] text-gray-400">
+      <div className="text-2xs text-gray-400">
         Node size = activation count · arrows = module flows
       </div>
     </div>

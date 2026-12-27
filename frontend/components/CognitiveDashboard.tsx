@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface ReasoningState {
   total_operations: number;
@@ -187,7 +188,7 @@ export default function CognitiveDashboard() {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, 5000);
+    const interval = visibleInterval(fetchData, 5000);
     return () => clearInterval(interval);
   }, []);
 
@@ -234,7 +235,7 @@ export default function CognitiveDashboard() {
   }
 
   const MetricCard = ({ label, value, color = "text-primary" }: { label: string; value: string | number; color?: string }) => (
-    <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
+    <div className="glass rounded-xl p-4">
       <div className="text-xs text-gray-400 mb-1">{label}</div>
       <div className={`text-lg font-mono font-bold ${color}`}>{value}</div>
     </div>
@@ -247,23 +248,8 @@ export default function CognitiveDashboard() {
   const s = data?.simulation;
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6 space-y-6">
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-violet-600 flex items-center justify-center text-sm font-bold">C</div>
-          <div>
-            <h1 className="text-xl font-bold">Cognitive Dashboard</h1>
-            <p className="text-xs text-gray-400">Cognitive Architecture — Neurons & Attention</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${data ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-        <span className="text-gray-400">{data ? `Phase: ${a?.phase ?? "---"}` : 'Disconnected'}</span>
-        {loading && <span className="text-gray-500 ml-2">loading...</span>}
-        <button onClick={fetchData} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
-      </div>
+    <div className="p-4 sm:p-6 space-y-6 overflow-y-auto h-full scrollbar-thin">
+      <h2 className="text-lg font-semibold tracking-tight text-white">Cognitive Modules</h2>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <MetricCard
@@ -285,11 +271,11 @@ export default function CognitiveDashboard() {
       </div>
 
       {p && (
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Progression Vector</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Progression Vector</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
             {[
-              { label: "Knowledge", key: "knowledge_growth" as const, color: "text-primary" },
+              { label: "Vocabulary", key: "knowledge_growth" as const, color: "text-primary" },
               { label: "Problem Solving", key: "problem_solving" as const, color: "text-secondary" },
               { label: "Adaptation", key: "adaptation_rate" as const, color: "text-yellow-400" },
               { label: "Efficiency", key: "efficiency" as const, color: "text-green-400" },
@@ -298,7 +284,7 @@ export default function CognitiveDashboard() {
               { label: "Creativity", key: "creativity" as const, color: "text-orange-400" },
             ].map((metric) => (
               <div key={metric.key} className="bg-white/5 rounded-lg p-3">
-                <div className="text-[10px] text-gray-500 mb-1">{metric.label}</div>
+                <div className="text-2xs text-gray-500 mb-1">{metric.label}</div>
                 <div className={`text-base font-mono font-bold ${metric.color}`}>
                   {(p[metric.key] * 100).toFixed(1)}%
                 </div>
@@ -321,14 +307,14 @@ export default function CognitiveDashboard() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Reasoning Engine</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Reasoning Engine</h3>
           <div className="flex gap-2 mb-3">
             {["deduction", "induction", "comparison", "analogy"].map((t) => (
               <button
                 key={t}
                 onClick={() => setReasoningType(t)}
-                className={`px-2 py-1 rounded text-[10px] font-medium transition-colors ${
+                className={`px-2 py-1 rounded text-2xs font-medium transition-colors ${
                   reasoningType === t
                     ? "bg-primary/20 text-primary border border-primary/30"
                     : "text-gray-500 border border-transparent hover:border-white/10"
@@ -364,9 +350,9 @@ export default function CognitiveDashboard() {
           )}
           {r?.recent_reasoning && r.recent_reasoning.length > 0 && (
             <div className="mt-3 space-y-1 max-h-32 overflow-y-auto scrollbar-thin">
-              <div className="text-[10px] text-gray-500 uppercase">Recent Reasoning</div>
+              <div className="text-2xs text-gray-500 uppercase">Recent Reasoning</div>
               {r.recent_reasoning.slice().reverse().slice(0, 5).map((item, i) => (
-                <div key={i} className="flex items-start gap-2 text-[11px]">
+                <div key={i} className="flex items-start gap-2 text-2xs">
                   <span className={`shrink-0 px-1 py-0.5 rounded ${
                     item.type === "deduction" ? "bg-blue-400/20 text-blue-400" :
                     item.type === "induction" ? "bg-green-400/20 text-green-400" :
@@ -380,8 +366,8 @@ export default function CognitiveDashboard() {
           )}
         </div>
 
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Simulation Engine</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Simulation Engine</h3>
           <div className="flex gap-2 mb-3">
             <input
               value={simulationInput}
@@ -420,11 +406,11 @@ export default function CognitiveDashboard() {
           )}
           {s?.recent_simulations && s.recent_simulations.length > 0 && (
             <div className="mt-3 space-y-1 max-h-32 overflow-y-auto scrollbar-thin">
-              <div className="text-[10px] text-gray-500 uppercase">Recent Simulations</div>
+              <div className="text-2xs text-gray-500 uppercase">Recent Simulations</div>
               {s.recent_simulations.slice().reverse().slice(0, 5).map((item, i) => (
-                <div key={i} className="flex items-center gap-2 text-[11px]">
+                <div key={i} className="flex items-center gap-2 text-2xs">
                   <span className="text-gray-400 truncate flex-1">{item.hypothesis.slice(0, 60)}</span>
-                  <span className={`text-[10px] ${item.confidence > 0.5 ? "text-green-400" : "text-yellow-400"}`}>
+                  <span className={`text-2xs ${item.confidence > 0.5 ? "text-green-400" : "text-yellow-400"}`}>
                     {((item.confidence ?? 0) * 100).toFixed(0)}%
                   </span>
                 </div>
@@ -434,15 +420,15 @@ export default function CognitiveDashboard() {
         </div>
       </div>
 
-      <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-        <h3 className="text-sm font-semibold text-gray-300 mb-3">Autonomy Details</h3>
+      <div className="glass rounded-xl p-4">
+        <h3 className="text-sm font-semibold mb-3">Autonomy Details</h3>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
             <div className="text-xs text-gray-400 mb-2">Allowed Modules</div>
             <div className="flex flex-wrap gap-1.5">
               {(a?.allowed_modules ?? []).length > 0 ? (
                 a?.allowed_modules.map((mod, i) => (
-                  <span key={i} className="px-2 py-0.5 rounded text-[10px] bg-white/5 text-gray-300 border border-white/10">
+                  <span key={i} className="px-2 py-0.5 rounded text-2xs bg-white/5 text-gray-300 border border-white/10">
                     {mod}
                   </span>
                 ))
@@ -454,7 +440,7 @@ export default function CognitiveDashboard() {
               <div className="mt-3">
                 <div className="text-xs text-gray-400 mb-1">Phase Transitions</div>
                 {a.phase_transitions.slice(-3).map((t, i) => (
-                  <div key={i} className="text-[11px] text-gray-500">
+                  <div key={i} className="text-2xs text-gray-500">
                     {t.from_phase} → {t.to_phase}
                   </div>
                 ))}
@@ -463,7 +449,7 @@ export default function CognitiveDashboard() {
           </div>
           <div>
             <div className="text-xs text-gray-400 mb-2">Capabilities by Phase</div>
-            <div className="space-y-1.5 text-[11px]">
+            <div className="space-y-1.5 text-2xs">
               <div className="flex items-center gap-2">
                 <span className={`w-2 h-2 rounded-full ${a?.phase === "formation" || a?.phase === "assisted" || a?.phase === "evolutionary" ? "bg-green-500" : "bg-gray-600"}`} />
                 <span className={a?.phase === "formation" ? "text-gray-300" : "text-gray-500"}>Phase 1: Formation — passive learning</span>
@@ -486,8 +472,8 @@ export default function CognitiveDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Self Model</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Self Model</h3>
           <div className="space-y-2 text-xs">
             <div className="bg-white/5 rounded-lg p-2">
               <div className="text-gray-400 mb-1">Summary</div>
@@ -508,27 +494,27 @@ export default function CognitiveDashboard() {
           </div>
         </div>
 
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Curiosity & Motivation</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Curiosity & Motivation</h3>
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-white/5 rounded-lg p-3">
-              <div className="text-[10px] text-gray-400 mb-1">Curiosity Score</div>
+              <div className="text-2xs text-gray-400 mb-1">Curiosity Score</div>
               <div className={`text-lg font-mono font-bold ${(data?.curiosity_engine?.curiosity_score ?? 0) > 0.5 ? "text-yellow-400" : "text-primary"}`}>
                 {((data?.curiosity_engine?.curiosity_score ?? 0) * 100).toFixed(1)}%
               </div>
-              <div className="mt-1 text-[10px] text-gray-500">Questions: {data?.curiosity_engine?.total_questions_generated ?? 0}</div>
-              <div className="text-[10px] text-gray-500">Gaps: {data?.curiosity_engine?.active_gaps ?? 0}</div>
+              <div className="mt-1 text-2xs text-gray-500">Questions: {data?.curiosity_engine?.total_questions_generated ?? 0}</div>
+              <div className="text-2xs text-gray-500">Gaps: {data?.curiosity_engine?.active_gaps ?? 0}</div>
               {data?.curiosity_engine?.recent_questions && data.curiosity_engine.recent_questions.length > 0 && (
                 <div className="mt-2">
-                  <div className="text-[10px] text-gray-400 mb-1">Recent Questions</div>
+                  <div className="text-2xs text-gray-400 mb-1">Recent Questions</div>
                   {data.curiosity_engine.recent_questions.slice(-2).map((q, i) => (
-                    <div key={i} className="text-[10px] text-gray-500 truncate">• {q.slice(0, 50)}</div>
+                    <div key={i} className="text-2xs text-gray-500 truncate">• {q.slice(0, 50)}</div>
                   ))}
                 </div>
               )}
             </div>
             <div className="bg-white/5 rounded-lg p-3">
-              <div className="text-[10px] text-gray-400 mb-1">Dominant Drive</div>
+              <div className="text-2xs text-gray-400 mb-1">Dominant Drive</div>
               <div className={`text-lg font-mono font-bold ${
                 data?.motivation?.dominant_drive === "knowledge_acquisition" ? "text-blue-400" :
                 data?.motivation?.dominant_drive === "error_reduction" ? "text-red-400" :
@@ -539,7 +525,7 @@ export default function CognitiveDashboard() {
               </div>
               <div className="mt-2 space-y-1">
                 {Object.entries(data?.motivation?.drives ?? {}).map(([drive, val]) => (
-                  <div key={drive} className="flex items-center gap-1 text-[10px]">
+                  <div key={drive} className="flex items-center gap-1 text-2xs">
                     <span className="text-gray-500">{drive.replace(/_/g, " ")}</span>
                     <span className="ml-auto text-gray-400 font-mono">{(val * 100).toFixed(0)}%</span>
                   </div>
@@ -551,8 +537,8 @@ export default function CognitiveDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">World Model</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">World Model</h3>
           <div className="grid grid-cols-2 gap-3">
             {[
               { label: "Entities", value: data?.world_model?.entity_count ?? 0, color: "text-primary" },
@@ -561,17 +547,17 @@ export default function CognitiveDashboard() {
               { label: "Events", value: data?.world_model?.event_count ?? 0, color: "text-secondary" },
             ].map((m) => (
               <div key={m.label} className="bg-white/5 rounded-lg p-3">
-                <div className="text-[10px] text-gray-500 mb-1">{m.label}</div>
+                <div className="text-2xs text-gray-500 mb-1">{m.label}</div>
                 <div className={`text-base font-mono font-bold ${m.color}`}>{m.value}</div>
               </div>
             ))}
           </div>
           {data?.world_model?.recent_entities && data.world_model.recent_entities.length > 0 && (
             <div className="mt-3">
-              <div className="text-[10px] text-gray-400 mb-1">Recent Entities</div>
+              <div className="text-2xs text-gray-400 mb-1">Recent Entities</div>
               <div className="flex flex-wrap gap-1.5">
                 {data.world_model.recent_entities.slice(-6).map((e, i) => (
-                  <span key={i} className="px-2 py-0.5 rounded text-[10px] bg-white/5 text-gray-300 border border-white/10">
+                  <span key={i} className="px-2 py-0.5 rounded text-2xs bg-white/5 text-gray-300 border border-white/10">
                     {e.name.slice(0, 20)}
                   </span>
                 ))}
@@ -580,30 +566,30 @@ export default function CognitiveDashboard() {
           )}
         </div>
 
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Goals & Reflection</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Goals & Reflection</h3>
           <div className="grid grid-cols-2 gap-3 mb-3">
             <div className="bg-white/5 rounded-lg p-3">
-              <div className="text-[10px] text-gray-400 mb-1">Active Goals</div>
+              <div className="text-2xs text-gray-400 mb-1">Active Goals</div>
               <div className="text-lg font-mono font-bold text-primary">{data?.goal_manager?.active_goals?.length ?? 0}</div>
-              <div className="text-[10px] text-gray-500">Completed: {data?.goal_manager?.completed_count ?? 0}</div>
+              <div className="text-2xs text-gray-500">Completed: {data?.goal_manager?.completed_count ?? 0}</div>
               {data?.goal_manager?.highest_priority && (
-                <div className="mt-1 text-[10px] text-gray-400 truncate">
+                <div className="mt-1 text-2xs text-gray-400 truncate">
                   Top: {(data.goal_manager.highest_priority.description ?? "").slice(0, 40)}
                 </div>
               )}
             </div>
             <div className="bg-white/5 rounded-lg p-3">
-              <div className="text-[10px] text-gray-400 mb-1">Reflections</div>
+              <div className="text-2xs text-gray-400 mb-1">Reflections</div>
               <div className="text-lg font-mono font-bold text-secondary">{data?.reflection?.total_reflections ?? 0}</div>
-              <div className="text-[10px] text-gray-500">Insights: {data?.reflection?.insights?.length ?? 0}</div>
+              <div className="text-2xs text-gray-500">Insights: {data?.reflection?.insights?.length ?? 0}</div>
             </div>
           </div>
           {data?.reflection?.insights && data.reflection.insights.length > 0 && (
             <div>
-              <div className="text-[10px] text-gray-400 mb-1">Recent Insights</div>
+              <div className="text-2xs text-gray-400 mb-1">Recent Insights</div>
               {data.reflection.insights.slice(-3).map((insight, i) => (
-                <div key={i} className="text-[10px] text-gray-500 truncate">• {insight.slice(0, 80)}</div>
+                <div key={i} className="text-2xs text-gray-500 truncate">• {insight.slice(0, 80)}</div>
               ))}
             </div>
           )}
@@ -611,8 +597,8 @@ export default function CognitiveDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Knowledge Validation</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Knowledge Validation</h3>
           <div className="grid grid-cols-2 gap-3">
             {[
               { label: "Nodes", value: data?.knowledge_validation?.total_nodes ?? 0, color: "text-primary" },
@@ -620,17 +606,17 @@ export default function CognitiveDashboard() {
               { label: "Unresolved", value: data?.knowledge_validation?.contradictions_unresolved ?? 0, color: "text-yellow-400" },
             ].map((m) => (
               <div key={m.label} className="bg-white/5 rounded-lg p-3">
-                <div className="text-[10px] text-gray-500 mb-1">{m.label}</div>
+                <div className="text-2xs text-gray-500 mb-1">{m.label}</div>
                 <div className={`text-base font-mono font-bold ${m.color}`}>{m.value}</div>
               </div>
             ))}
           </div>
           {data?.knowledge_validation?.status_distribution && (
             <div className="mt-3">
-              <div className="text-[10px] text-gray-400 mb-1">Status Distribution</div>
+              <div className="text-2xs text-gray-400 mb-1">Status Distribution</div>
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(data.knowledge_validation.status_distribution).map(([status, count]) => (
-                  <span key={status} className="px-2 py-0.5 rounded text-[10px] bg-white/5 text-gray-300 border border-white/10">
+                  <span key={status} className="px-2 py-0.5 rounded text-2xs bg-white/5 text-gray-300 border border-white/10">
                     {status}: {count}
                   </span>
                 ))}
@@ -639,24 +625,24 @@ export default function CognitiveDashboard() {
           )}
         </div>
 
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Cognitive Maturity</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Cognitive Maturity</h3>
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-white/5 rounded-lg p-3 col-span-2">
-              <div className="text-[10px] text-gray-400 mb-1">Maturity Score</div>
+              <div className="text-2xs text-gray-400 mb-1">Maturity Score</div>
               <div className={`text-lg font-mono font-bold ${(data?.maturity_engine?.maturity_score ?? 0) > 0.5 ? "text-green-400" : "text-primary"}`}>
                 {((data?.maturity_engine?.maturity_score ?? 0) * 100).toFixed(1)}%
               </div>
             </div>
             {Object.entries(data?.maturity_engine?.factors ?? {}).map(([factor, val]) => (
               <div key={factor} className="bg-white/5 rounded p-2">
-                <div className="text-[9px] text-gray-500 capitalize">{factor.replace(/_/g, " ")}</div>
+                <div className="text-2xs text-gray-500 capitalize">{factor.replace(/_/g, " ")}</div>
                 <div className="text-xs font-mono text-gray-300">{(val * 100).toFixed(0)}%</div>
               </div>
             ))}
           </div>
           {data?.maturity_engine?.can_transition && (
-            <div className="mt-2 text-[10px] text-gray-500">
+            <div className="mt-2 text-2xs text-gray-500">
               Can transition: {Object.entries(data.maturity_engine.can_transition)
                 .filter(([, v]) => v).map(([k]) => k).join(", ") || "none"}
             </div>
@@ -665,8 +651,8 @@ export default function CognitiveDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Time & Experience</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Time & Experience</h3>
           <div className="space-y-2 text-xs">
             <div className="flex justify-between">
               <span className="text-gray-500">Tracked Items</span>
@@ -692,8 +678,8 @@ export default function CognitiveDashboard() {
           </div>
         </div>
 
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Stability & Coherence</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Stability & Coherence</h3>
           <div className="space-y-2 text-xs">
             <div className="flex justify-between">
               <span className="text-gray-500">Stability</span>
@@ -719,8 +705,8 @@ export default function CognitiveDashboard() {
           </div>
         </div>
 
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Truth</h3>
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-sm font-semibold mb-3">Truth</h3>
           <div className="space-y-2 text-xs">
             <div className="flex justify-between">
               <span className="text-gray-500">Statements</span>

@@ -39,7 +39,7 @@ async def start_session(request: StartSessionRequest):
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     session_id = engine.start_session(request.user_id)
     return {"session_id": session_id, "status": "started"}
 
@@ -49,7 +49,7 @@ async def add_turn(request: AddTurnRequest):
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     turn = engine.add_turn(
         role=request.role,
         content=request.content,
@@ -57,7 +57,7 @@ async def add_turn(request: AddTurnRequest):
         entities=request.entities,
         topics=request.topics,
     )
-    
+
     return {
         "turn_id": turn.id,
         "session_id": request.session_id or engine.current_session_id,
@@ -70,11 +70,11 @@ async def end_session(request: EndSessionRequest):
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     session = engine.end_session(request.session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
-    
+
     return {
         "session_id": session.id,
         "turn_count": len(session.turns),
@@ -88,7 +88,7 @@ async def get_sessions(user_id: Optional[str] = None):
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     return {"sessions": engine.get_all_sessions(user_id)}
 
 
@@ -97,10 +97,10 @@ async def get_session(session_id: str):
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     if session_id not in engine.sessions:
         raise HTTPException(status_code=404, detail="Session not found")
-    
+
     session = engine.sessions[session_id]
     return {
         "id": session.id,
@@ -127,7 +127,7 @@ async def get_context(session_id: Optional[str] = None, max_turns: int = 10):
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     context = engine.get_session_context(session_id, max_turns)
     return {"context": context}
 
@@ -137,7 +137,7 @@ async def search_conversations(request: SearchRequest):
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     results = engine.search_conversations(request.query, request.max_results)
     return {"results": results}
 
@@ -147,7 +147,7 @@ async def get_knowledge(min_confidence: float = 0.5, limit: int = 50):
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     knowledge = engine.get_knowledge_from_conversations(min_confidence, limit)
     return {"knowledge": knowledge}
 
@@ -157,7 +157,7 @@ async def consolidate_knowledge():
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     consolidated = engine.consolidate_knowledge()
     return {"consolidated": consolidated, "status": "completed"}
 
@@ -167,7 +167,7 @@ async def get_stats():
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     return engine.get_stats()
 
 
@@ -176,5 +176,5 @@ async def get_state():
     engine = getattr(_sm, 'conversation_learning', None)
     if not engine:
         raise HTTPException(status_code=503, detail="Conversation learning engine not available")
-    
+
     return engine.get_state()

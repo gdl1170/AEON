@@ -7,19 +7,18 @@ HypothesisEngine, CognitiveEvaluator, and KnowledgeEvolution.
 
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from .evidence_graph import CertaintyLevel, EvidenceGraph, EvidenceGraphBuilder
+from .cognitive_evaluator import CognitiveEvaluator, MetacognitiveState
+from .evidence_graph import EvidenceGraph, EvidenceGraphBuilder
 from .evidence_ranking import EvidenceRankingResult, EvidenceRelevanceRankingLayer
-from .evidence_synthesizer import SynthesizedEvidence, EvidenceSynthesizer
+from .evidence_synthesizer import EvidenceSynthesizer, SynthesizedEvidence
+from .hypothesis_engine import Hypothesis, HypothesisEngine
 from .inference_engine import Conflict, Inference, InferenceEngine
 from .inference_quality import InferenceQualityScorer, QualityBreakdown
-from .hypothesis_engine import Hypothesis, HypothesisEngine
-from .cognitive_evaluator import CognitiveEvaluator, MetacognitiveState
 from .knowledge_evolution import KnowledgeEvolution
 from .narrative_builder import NarrativeBuilder, NarrativeResult
 
@@ -53,6 +52,7 @@ class CognitiveSynthesis:
     evolution_summary: Optional[Dict[str, Any]] = None
     structured_narrative: Dict[str, Any] = field(default_factory=dict)
     relevance_ranking: Optional[Dict[str, Any]] = None
+    inferences: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         d = {
@@ -82,6 +82,7 @@ class CognitiveSynthesis:
             "evolution_summary": self.evolution_summary,
             "structured_narrative": self.structured_narrative,
             "relevance_ranking": self.relevance_ranking,
+            "inferences": self.inferences,
         }
         return d
 
@@ -167,6 +168,38 @@ class CognitiveResponseBuilder:
 
         # 4. Run Inference Engine
         inferences, conflicts = self.inference_engine.run(graph, concepts)
+        # KG relations are structured premises, not merely labels.  Preserve
+        # proof-backed transitive conclusions in the response diagnostics.
+        if isinstance(kg_result, dict):
+            premises = []
+            for relation in kg_result.get("relations", []):
+                if not isinstance(relation, dict):
+                    continue
+                premises.append({
+                    **relation,
+                    "predicate": relation.get("predicate") or relation.get("relation_type"),
+                })
+            # No concept in the question, nothing to infer about: trying every
+            # pair of the graph never ended.
+            query_terms = {str(term).strip().casefold() for term in (concepts or []) if term}
+            subjects = {
+                str(r.get("subject")) for r in premises
+                if r.get("subject") and str(r.get("subject")).strip().casefold() in query_terms
+            }
+            objects = {
+                str(r.get("object")) for r in premises
+                if r.get("object") and str(r.get("object")).strip().casefold() in query_terms
+            }
+            for predicate in {str(r.get("predicate")) for r in premises if r.get("predicate")}:
+                for subject in subjects:
+                    for object_ in objects:
+                        if subject == object_:
+                            continue
+                        inferred = self.inference_engine.infer_transitive_relations(
+                            premises, subject, predicate, object_, max_depth=5
+                        )
+                        if inferred and inferred.metadata.get("depth", 0) > 1:
+                            inferences.append(inferred)
         resolved_conflicts = InferenceEngine.resolve_conflicts(conflicts)
 
         # 5. Generate hypotheses
@@ -270,7 +303,7 @@ class CognitiveResponseBuilder:
             elif isinstance(confidence_breakdown, dict):
                 overall_confidence = confidence_breakdown.get("overall", 0.5)
 
-        sources = list(set(n.source_type for n in graph.nodes))
+        sources = list(dict.fromkeys(n.source_type for n in graph.nodes))
         primary_source = "none"
         if sources:
             source_counts = {}
@@ -325,7 +358,7 @@ class CognitiveResponseBuilder:
             primary_evidence=primary_source,
             inference_count=len(inferences),
             inference_depth=max((i.strength for i in inferences), default=0),
-            inference_types=list(set(i.type for i in inferences)),
+            inference_types=list(dict.fromkeys(i.type for i in inferences)),
             neuron_agreement=neuron_agreement,
             neuron_count=neuron_count,
             majority_specialization=majority_spec,
@@ -349,6 +382,17 @@ class CognitiveResponseBuilder:
             evolution_summary=self.knowledge_evolution.get_evolution_summary(),
             structured_narrative=narrative_result.structured,
             relevance_ranking=ranking_result.to_dict(),
+            inferences=[
+                {
+                    "type": i.type,
+                    "conclusion": i.conclusion,
+                    "confidence": i.confidence,
+                    "basis": i.basis,
+                    "strength": i.strength,
+                    "metadata": i.metadata,
+                }
+                for i in inferences
+            ],
         )
 
     @staticmethod
@@ -359,7 +403,7 @@ class CognitiveResponseBuilder:
     ) -> List[str]:
         steps = []
         steps.append(f"Grafo delle evidenze: {len(graph.nodes)} nodi, {len(graph.edges)} connessioni")
-        steps.append(f"Propagazione dell'attivazione: 3 round con convergenza")
+        steps.append("Propagazione dell'attivazione: 3 round con convergenza")
         steps.append(f"Infereze generate: {len(inferences)}")
         for inf in inferences[:3]:
             steps.append(f"  - {inf.type}: {inf.conclusion[:80]}")

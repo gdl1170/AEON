@@ -42,7 +42,7 @@ const EventBusMonitor = memo(function EventBusMonitor() {
   if (!eventBus) {
     return (
       <div className="glass rounded-lg p-3">
-        <div className="text-[10px] text-gray-600 font-mono text-center py-4">
+        <div className="text-2xs text-gray-600 font-mono text-center py-4">
           Event Bus offline
         </div>
       </div>
@@ -52,17 +52,17 @@ const EventBusMonitor = memo(function EventBusMonitor() {
   return (
     <div className="glass rounded-lg p-3 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-gray-500 font-mono uppercase tracking-wider">
+        <span className="text-2xs text-gray-500 font-mono uppercase tracking-wider">
           Event Bus Monitor
         </span>
-        <span className="text-[10px] text-gray-600 font-mono">
+        <span className="text-2xs text-gray-600 font-mono">
           {eventBus.total_events} total · {eventBus.subscribers} subs
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <span className="text-[10px] text-gray-600 font-mono mb-1 block">
+          <span className="text-2xs text-gray-600 font-mono mb-1 block">
             Sources
           </span>
           {sourceStats.map((s) => (
@@ -74,10 +74,10 @@ const EventBusMonitor = memo(function EventBusMonitor() {
                 className="w-1.5 h-1.5 rounded-full shrink-0"
                 style={{ backgroundColor: s.color }}
               />
-              <span className="text-[10px] font-mono text-gray-400 flex-1 truncate">
+              <span className="text-2xs font-mono text-gray-400 flex-1 truncate">
                 {s.source}
               </span>
-              <span className="text-[10px] font-mono text-gray-500 tabular-nums">
+              <span className="text-2xs font-mono text-gray-500 tabular-nums">
                 {s.count}
               </span>
             </div>
@@ -85,15 +85,15 @@ const EventBusMonitor = memo(function EventBusMonitor() {
         </div>
 
         <div>
-          <span className="text-[10px] text-gray-600 font-mono mb-1 block">
+          <span className="text-2xs text-gray-600 font-mono mb-1 block">
             Event Types
           </span>
           {eventTypeStats.map((t) => (
             <div key={t.type} className="flex items-center gap-2 py-0.5">
-              <span className="text-[10px] font-mono text-gray-400 flex-1 truncate">
+              <span className="text-2xs font-mono text-gray-400 flex-1 truncate">
                 {t.type.split(".").pop()}
               </span>
-              <span className="text-[10px] font-mono text-gray-500 tabular-nums">
+              <span className="text-2xs font-mono text-gray-500 tabular-nums">
                 {t.count}
               </span>
             </div>
@@ -101,7 +101,7 @@ const EventBusMonitor = memo(function EventBusMonitor() {
         </div>
       </div>
 
-      <div className="flex gap-2 text-[10px] text-gray-600 font-mono">
+      <div className="flex gap-2 text-2xs text-gray-600 font-mono">
         <span>
           Bridges: F
           {eventBus.has_fabric_bridge ? "\u2713" : "\u2717"}

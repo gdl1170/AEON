@@ -4,7 +4,7 @@ import logging
 import time
 from typing import Any, Dict, List, Optional
 
-from core.dcf.models import CognitiveArtifact, MessageType, PeerInfo
+from core.dcf.models import MessageType, PeerInfo
 
 log = logging.getLogger("aeon.dcf.remote_state")
 

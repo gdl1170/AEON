@@ -1,18 +1,22 @@
 import React from 'react';
 
-interface UnderstandingData {
-  recognition: number;
-  description: number;
-  structure: number;
-  explanation: number;
-  prediction: number;
-  transfer: number;
-}
-
+// AEON measures ONE understanding quantity: 1 - the mean doubt of its answers.
+// The six Bloom-style levels are not measured by any store. This panel used to
+// draw them as that single number minus 0.1, 0.2, ... 0.5: six invented values.
 interface Props {
-  data: UnderstandingData | null;
+  average: number | null;
+  gaps: number | null;
   baseUrl: string;
 }
+
+const LEVELS: { label: string; icon: string; meaning: string }[] = [
+  { label: "Recognition", icon: "🔍", meaning: "AEON riconosce il concetto" },
+  { label: "Description", icon: "📝", meaning: "Può descriverne le proprietà" },
+  { label: "Structure", icon: "🏗️", meaning: "Comprende relazioni interne" },
+  { label: "Explanation", icon: "💡", meaning: "Può spiegare cause ed effetti" },
+  { label: "Prediction", icon: "🔮", meaning: "Può prevedere comportamenti" },
+  { label: "Transfer", icon: "🔄", meaning: "Applica in contesti diversi" },
+];
 
 const UnderstandingBar: React.FC<{ label: string; value: number; color: string; icon: string }> = ({ label, value, color, icon }) => (
   <div className="mb-4">
@@ -28,31 +32,36 @@ const UnderstandingBar: React.FC<{ label: string; value: number; color: string; 
   </div>
 );
 
-const UnderstandingMap: React.FC<Props> = ({ data, baseUrl }) => {
-  const levels = data || { recognition: 0, description: 0, structure: 0, explanation: 0, prediction: 0, transfer: 0 };
+const UnderstandingMap: React.FC<Props> = ({ average, gaps }) => {
+  const measured = typeof average === "number" && Number.isFinite(average);
 
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-bold text-white">Understanding Map</h3>
       <p className="text-xs text-gray-500">
-        Bloom-inspired cognitive levels showing how deeply AEON understands concepts.
+        Livello medio misurato: 1 − dubbio medio delle risposte.
       </p>
       <div className="bg-gray-800/40 rounded-xl p-5 border border-gray-700/50">
-        <UnderstandingBar label="Recognition" value={levels.recognition} color="bg-emerald-500" icon="🔍" />
-        <UnderstandingBar label="Description" value={levels.description} color="bg-blue-500" icon="📝" />
-        <UnderstandingBar label="Structure" value={levels.structure} color="bg-violet-500" icon="🏗️" />
-        <UnderstandingBar label="Explanation" value={levels.explanation} color="bg-amber-500" icon="💡" />
-        <UnderstandingBar label="Prediction" value={levels.prediction} color="bg-rose-500" icon="🔮" />
-        <UnderstandingBar label="Transfer" value={levels.transfer} color="bg-cyan-500" icon="🔄" />
+        {measured ? (
+          <UnderstandingBar label="Livello medio" value={average as number} color="bg-violet-500" icon="🧭" />
+        ) : (
+          <div className="text-sm text-gray-400" data-testid="understanding-not-measured">— non misurato (nessuna risposta valutata)</div>
+        )}
+        <div className="text-xs text-gray-500 mt-2" data-testid="understanding-gaps">
+          Lacune aperte: {gaps == null ? "—" : gaps}
+        </div>
       </div>
       <div className="bg-gray-800/30 rounded-xl p-4 border border-gray-700/50">
+        <div className="text-xs text-gray-400 mb-2">
+          Livelli di comprensione (non misurati singolarmente):
+        </div>
         <div className="text-xs text-gray-400 space-y-1">
-          <p><span className="text-emerald-400">Recognition</span>: AEON riconosce il concetto</p>
-          <p><span className="text-blue-400">Description</span>: Può descriverne le proprietà</p>
-          <p><span className="text-violet-400">Structure</span>: Comprende relazioni interne</p>
-          <p><span className="text-amber-400">Explanation</span>: Può spiegare cause ed effetti</p>
-          <p><span className="text-rose-400">Prediction</span>: Può prevedere comportamenti</p>
-          <p><span className="text-cyan-400">Transfer</span>: Applica in contesti diversi</p>
+          {LEVELS.map((level) => (
+            <p key={level.label} data-testid="understanding-level">
+              <span className="mr-1">{level.icon}</span>
+              <span className="text-gray-300">{level.label}</span>: {level.meaning} — <span className="text-gray-500">non misurato</span>
+            </p>
+          ))}
         </div>
       </div>
     </div>

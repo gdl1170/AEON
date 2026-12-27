@@ -1,23 +1,22 @@
 from __future__ import annotations
 
 import pytest
-import time
+
 from core.acef_engine import AdaptiveCognitiveEducationFramework
+from core.evolutionary_memory import EvolutionaryMemory
+from core.goal_manager import GoalManager
+from core.kacf_engine import KACFEngine
+from core.ontology_engine import OntologyEngine
 from models.acef_models import (
+    ACEFMetrics,
     ConceptMastery,
+    CurriculumNode,
     EducationGoal,
+    EducationPhase,
     KnowledgeGap,
     LearningStrategy,
     LearningTask,
-    CurriculumNode,
-    EducationPhase,
-    ACEFMetrics,
 )
-
-from core.evolutionary_memory import EvolutionaryMemory
-from core.ontology_engine import OntologyEngine
-from core.kacf_engine import KACFEngine
-from core.goal_manager import GoalManager
 
 
 def _make_acef():
@@ -42,7 +41,8 @@ def _make_acef():
         "generate_internal_questions": lambda *a, **kw: [],
     })()
     evaluator = type("E", (), {"error_history": [0.1, 0.2, 0.15]})()
-    embed_fn = lambda x: [0.0] * 384
+    def embed_fn(x):
+        return [0.0] * 384
 
     return AdaptiveCognitiveEducationFramework(
         memory=memory,

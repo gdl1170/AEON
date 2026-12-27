@@ -40,6 +40,9 @@ def router() -> CognitiveQueryRouter:
     ("quanto fa 5 per 9", "5*9 = 45"),
     ("12 + 7", "12+7 = 19"),
     ("20/4", "20/4 = 5"),
+    ("quanto fa 153 diviso 3", "153/3 = 51"),
+    ("153 diviso per 3", "153/3 = 51"),
+    ("quanto fa 5/2", "5/2 = 2.5"),
     ("5^2", "5**2 = 25"),
     ("5**2", "5**2 = 25"),
     ("2 x 3", "2*3 = 6"),
@@ -222,9 +225,9 @@ def test_unsafe_input_never_evaluates_in_router(router):
 
 
 def test_python_syntax_never_executed_via_regex(router):
+    # Parentheses are evaluated by the safe AST walker (was cut at "(", giving 8).
     route = router.route("5 + 3 * (2+1)")
-    assert route.answer.startswith("5+3")
-    assert route.answer.endswith("8")
+    assert route.answer == "5+3*(2+1) = 14"
 
 
 # ── Dataclass ────────────────────────────────────────────────────────────

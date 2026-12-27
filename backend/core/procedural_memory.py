@@ -94,6 +94,10 @@ class ExecutionRecord:
         }
 
 
+#: Procedures recording how AEON itself answered; never retrieved as domain content.
+ANSWER_PROCEDURE_CATEGORY = "answer_strategy"
+
+
 class ProceduralMemory:
     def __init__(self, embed_fn=None):
         self.embed_fn = embed_fn or (lambda x: np.zeros(384))
@@ -224,7 +228,7 @@ class ProceduralMemory:
     def remove_procedure(self, proc_id: str) -> bool:
         if proc_id not in self.procedures:
             return False
-        proc = self.procedures.pop(proc_id)
+        _proc = self.procedures.pop(proc_id)
         self._name_index = {k: v for k, v in self._name_index.items() if v != proc_id}
         self._category_index = {k: [v for v in vs if v != proc_id]
                                 for k, vs in self._category_index.items()}

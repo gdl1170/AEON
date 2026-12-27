@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional, Protocol, Type
+from typing import Any, Callable, Dict, List, Optional, Protocol
+
+from core.error_handling import log_silent_error
 
 
 class CognitivePlugin(Protocol):
@@ -46,8 +48,8 @@ class PluginRegistry:
         if plugin_name in self._enabled_plugins:
             try:
                 self._plugins[plugin_name].shutdown()
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("plugin_registry", "internal", exc=exc)
             self._enabled_plugins.remove(plugin_name)
             self._plugin_metadata[plugin_name]["enabled"] = False
             return True
@@ -64,8 +66,8 @@ class PluginRegistry:
             try:
                 result = callback(**kwargs)
                 results.append(result)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("plugin_registry", "internal", exc=exc)
         return results
 
     def get_plugin(self, name: str) -> Optional[CognitivePlugin]:
@@ -78,8 +80,8 @@ class PluginRegistry:
                 plugin = self._plugins[plugin_name]
                 plugin_result = plugin.process(result)
                 result.update(plugin_result)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("plugin_registry", "internal", exc=exc)
         return result
 
     def get_state(self) -> Dict[str, Any]:

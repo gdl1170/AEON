@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
+import { useCognitiveStore } from "../stores/cognitiveStore";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+export type AnswerMode = "conversation" | "collaboration" | "research" | "supervision";
 
 export interface CognitiveResponseData {
   response_id: string;
@@ -13,364 +14,345 @@ export interface CognitiveResponseData {
   confidence_motivation: string;
   knowledge_state: { status: string; label: string; description: string } | null;
   sources: { name: string; source_type: string; reliability: number; relevance: number; excerpt: string; selection_reason: string }[];
-  evidence_details: { origin: string; concepts: string[]; weight: number; reliability: number }[];
-  reasoning_steps: { step: number; rule: string; input: string; inference: string; assumptions: string[]; confidence: number }[];
-  knowledge_used: { num_concepts: number; num_relations: number; num_sources: number; num_documents: number; num_inferences: number };
-  knowledge_produced: { new_entities: number; new_concepts: number; new_relations: number; new_rules: number; new_hypotheses: number; new_capabilities: number; memory_updated: boolean };
-  knowledge_evolution: { memory_changed: boolean; ontology_changed: boolean; world_model_changed: boolean; capabilities_changed: boolean; identity_changed: boolean; before: string; after: string } | null;
+  evidence_details: { origin: string; concepts: string[]; weight: number; reliability: number; source: string }[];
+  reasoning_steps: { step: number; rule: string; input: string; inference: string; confidence: number }[];
   missing_information: string[];
-  contradictions: { source_a: string; conclusion_a: string; source_b: string; conclusion_b: string }[];
-  cognitive_version: { state_id: string; knowledge_version: string; ontology_version: string; memory_version: string; timestamp: number };
-  cer: { reliability: string; num_sources: number; num_evidence: number; num_concepts: number; num_relations: number; num_inferences: number; quality: number; coverage: number; uncertainty_areas: string[] };
+  contradictions: { statement_a: string; statement_b: string; severity: string }[];
+  cognitive_version?: { state_id?: string; knowledge_version?: string; ontology_version?: string; memory_version?: string };
 }
 
-const KNOWLEDGE_ICONS: Record<string, string> = {
-  confirmed: "\u2714", hypothesis: "\u26A0", incomplete: "\u2753", evolving: "\uD83D\uDD04", contradictory: "\u26D4",
-};
+export interface AnswerMeta {
+  responseMode?: string;
+  confidence?: number;
+  processingPath?: string[];
+  confidenceBreakdown?: Record<string, unknown>;
+}
 
-const KNOWLEDGE_COLORS: Record<string, string> = {
+const ABSTENTION_MODES = new Set(["no_knowledge", "low_confidence"]);
+const NON_KNOWLEDGE_MODES = new Set(["conversational", "self_reflection"]);
+
+export function isAbstention(responseMode?: string): boolean {
+  return ABSTENTION_MODES.has(responseMode ?? "");
+}
+
+/** Excerpts retrieved for an answer that abstains or chats are not its evidence. */
+export function evidenceApplies(responseMode?: string): boolean {
+  return !isAbstention(responseMode) && !NON_KNOWLEDGE_MODES.has(responseMode ?? "");
+}
+
+export function starsFor(confidence: number): number {
+  if (confidence >= 0.9) return 5;
+  if (confidence >= 0.75) return 4;
+  if (confidence >= 0.5) return 3;
+  if (confidence >= 0.25) return 2;
+  return 1;
+}
+
+/** Which panels a mode opens. Modes change what is shown, never the reasoning. */
+export function panelDefaults(mode: string) {
+  return {
+    reasoning: mode === "collaboration" || mode === "supervision",
+    sources: mode === "research" || mode === "supervision",
+    supervision: mode === "supervision",
+  };
+}
+
+const STATE_STYLES: Record<string, string> = {
   confirmed: "text-green-400 border-green-500/30 bg-green-500/10",
   hypothesis: "text-yellow-400 border-yellow-500/30 bg-yellow-500/10",
   incomplete: "text-blue-400 border-blue-500/30 bg-blue-500/10",
-  evolving: "text-purple-400 border-purple-500/30 bg-purple-500/10",
   contradictory: "text-red-400 border-red-500/30 bg-red-500/10",
+  conversational: "text-gray-400 border-white/10 bg-white/5",
+  self_report: "text-gray-400 border-white/10 bg-white/5",
 };
 
-function Panel({ title, icon, open, onToggle, children }: { title: string; icon: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+function Panel({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-white/10 overflow-hidden transition-all">
-      <button onClick={onToggle} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/[0.02] transition-colors">
-        <span className="text-sm">{icon}</span>
-        <span className="text-[12px] font-semibold text-gray-200 flex-1">{title}</span>
-        <span className={`text-[10px] text-gray-600 transition-transform ${open ? "rotate-180" : ""}`}>\u25BC</span>
+    <div className="rounded-xl border border-white/10 overflow-hidden">
+      <button onClick={onToggle} aria-expanded={open} className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-white/[0.02] transition-colors">
+        <span className="text-xs font-medium text-gray-300 flex-1">{title}</span>
+        <span className="text-gray-600 text-xs" aria-hidden="true">{open ? "−" : "+"}</span>
       </button>
-      {open && <div className="px-4 pb-3 pt-1 border-t border-white/5">{children}</div>}
+      {open && <div className="px-3 pb-3 pt-1 border-t border-white/5 space-y-2">{children}</div>}
     </div>
   );
 }
 
-function ConfidenceStars({ level }: { level: string }) {
-  const stars = level.includes("\u2605\u2605\u2605\u2605\u2605") ? 5
-    : level.includes("\u2605\u2605\u2605\u2605") ? 4
-    : level.includes("\u2605\u2605\u2605") ? 3
-    : level.includes("\u2605\u2605") ? 2
-    : level.includes("\u2605") ? 1 : 0;
+function usePanel(initial: boolean): [boolean, () => void] {
+  const [open, setOpen] = useState(initial);
+  return [open, () => setOpen((v) => !v)];
+}
+
+function Stars({ count, label }: { count: number; label: string }) {
   return (
-    <span className="text-yellow-400 text-xs tracking-wider">
-      {"\u2605".repeat(stars)}{"\u2606".repeat(5 - stars)}
+    <span role="img" aria-label={label} title={label} className="text-yellow-400 text-xs tracking-wider">
+      {"★".repeat(count)}{"☆".repeat(5 - count)}
     </span>
   );
 }
 
-export default function CognitiveResponse({ data, onClose }: { data: CognitiveResponseData; onClose?: () => void }) {
-  const { t } = useLanguage();
-  const [panels, setPanels] = useState<Record<string, boolean>>({
-    summary: true, sources: false, evidence: false, reasoning: false,
-    knowledge: false, evolution: false, missing: false, contradictions: false,
-    version: false, cer: false,
-  });
-  const toggle = (key: string) => setPanels(p => ({ ...p, [key]: !p[key] }));
+export default function CognitiveResponse({ data, meta = {}, mode, onTeach }: {
+  data: CognitiveResponseData | null;
+  meta?: AnswerMeta;
+  mode: string;
+  onTeach?: () => void;
+}) {
+  const defaults = panelDefaults(mode);
+  return <CardBody key={mode} data={data} meta={meta} mode={mode} onTeach={onTeach} defaults={defaults} />;
+}
 
-  const kstate = data.knowledge_state;
-  const kv = data.cognitive_version || {};
-  const cer = data.cer;
+function CardBody({ data, meta, mode, onTeach, defaults }: {
+  data: CognitiveResponseData | null;
+  meta: AnswerMeta;
+  mode: string;
+  onTeach?: () => void;
+  defaults: ReturnType<typeof panelDefaults>;
+}) {
+  const { t } = useLanguage();
+  const responseMode = meta.responseMode ?? "";
+  const nonKnowledge = NON_KNOWLEDGE_MODES.has(responseMode);
+  const [reasoningOpen, toggleReasoning] = usePanel(defaults.reasoning);
+  const [sourcesOpen, toggleSources] = usePanel(defaults.sources);
+  const [detailsOpen, toggleDetails] = usePanel(defaults.supervision);
+
+  let status = data?.knowledge_state?.status ?? "";
+  if (responseMode === "self_reflection") status = "self_report";
+  if (responseMode === "conversational") status = "conversational";
+  // An answer that abstains cannot be presented as confirmed knowledge.
+  if (isAbstention(responseMode) && status === "confirmed") status = "incomplete";
+
+  const stateLabels: Record<string, string> = {
+    confirmed: t.cre.stateConfirmed,
+    hypothesis: t.cre.stateHypothesis,
+    incomplete: t.cre.stateIncomplete,
+    contradictory: t.cre.stateContradictory,
+    conversational: t.cre.stateConversational,
+    self_report: t.cre.stateSelfReport,
+  };
+  const ruleLabels: Record<string, string> = {
+    comprensione: t.cre.ruleUnderstanding,
+    relazione: t.cre.ruleRelation,
+    verifica: t.cre.ruleVerification,
+    ricerca: t.cre.ruleSearch,
+    recupero: t.cre.ruleRetrieval,
+    inferenza: t.cre.ruleInference,
+  };
+
+  const confidence = data?.confidence_score ?? meta.confidence;
+  const steps = data?.reasoning_steps ?? [];
+  const sources = evidenceApplies(responseMode) ? data?.sources ?? [] : [];
+  const contradictions = data?.contradictions ?? [];
+  const missing = data?.missing_information ?? [];
+  const breakdown = Object.entries(meta.confidenceBreakdown ?? {}).filter(([, v]) => typeof v === "number") as [string, number][];
 
   return (
-    <div className="space-y-2 text-sm text-gray-300">
-      {/* Header: question + version badge */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-bold text-white mb-1">{data.question}</h3>
-          <p className="text-[12px] text-gray-400 leading-relaxed">{data.answer}</p>
-        </div>
-        <div className="flex flex-col items-end gap-1 shrink-0">
-          {data.response_id && (
-            <button onClick={onClose} className="text-[9px] font-mono text-gray-600 hover:text-gray-300 px-1.5 py-0.5 rounded border border-white/10 hover:border-white/20 transition-all">
-              #{data.response_id.slice(0, 8)}
-            </button>
-          )}
-        </div>
+    <div className="mt-2.5 space-y-1.5" data-testid="answer-card">
+      <div className="flex flex-wrap items-center gap-2">
+        {status && (
+          <span data-testid="knowledge-state" className={`px-2 py-0.5 rounded-lg border text-2xs font-medium ${STATE_STYLES[status] ?? "text-gray-400 border-white/10"}`}>
+            {stateLabels[status] ?? data?.knowledge_state?.label}
+          </span>
+        )}
+        {!nonKnowledge && typeof confidence === "number" && (
+          <Stars count={starsFor(confidence)} label={`${t.cre.confidence}: ${Math.round(confidence * 100)}%`} />
+        )}
+        {data?.response_id && (
+          <span data-testid="response-id" className="text-2xs font-mono text-gray-500">#{data.response_id.slice(0, 8)}</span>
+        )}
       </div>
 
-      {/* Confidence bar */}
-      <div className="flex items-center gap-2">
-        <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-500"
-            style={{
-              width: `${data.confidence_score * 100}%`,
-              backgroundColor: data.confidence_score > 0.7 ? "#22c55e" : data.confidence_score > 0.4 ? "#eab308" : "#ef4444",
-            }}
-          />
-        </div>
-        <span className="text-[10px] font-mono text-gray-500">{Math.round(data.confidence_score * 100)}%</span>
-      </div>
+      {!data && !nonKnowledge && <p className="text-2xs text-gray-500">{t.cre.recordUnavailable}</p>}
 
-      {/* Knowledge state badge */}
-      {kstate && (
-        <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-medium ${KNOWLEDGE_COLORS[kstate.status] || "text-gray-400 border-white/10"}`}>
-          <span>{KNOWLEDGE_ICONS[kstate.status] || "\u2753"}</span>
-          <span>{kstate.label}</span>
+      {contradictions.length > 0 && (
+        <div className="rounded-xl border border-red-500/20 bg-red-500/5 px-3 py-2 space-y-1.5">
+          <div className="text-xs font-medium text-red-300">{t.cre.contradictions}</div>
+          {contradictions.map((c, i) => (
+            <div key={i} className="text-2xs text-gray-300 leading-snug">
+              {c.statement_a && <div>{c.statement_a}</div>}
+              {c.statement_b && <div>{c.statement_b}</div>}
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Panels */}
-      <div className="space-y-1.5 mt-3">
-        <Panel title={t.cre.executiveSummary} icon={"\uD83D\uDCCB"} open={panels.summary} onToggle={() => toggle("summary")}>
-          <p className="text-[12px] text-gray-400 leading-relaxed">{data.executive_summary}</p>
-          {data.confidence_motivation && (
-            <p className="text-[10px] text-gray-500 mt-2 italic">{data.confidence_motivation}</p>
-          )}
-        </Panel>
-
-        <Panel title={`${t.cre.sources} (${data.sources.length})`} icon={"\uD83D\uDCC4"} open={panels.sources} onToggle={() => toggle("sources")}>
-          {data.sources.length === 0 ? (
-            <p className="text-[11px] text-gray-500">{t.cre.noSources}</p>
-          ) : (
-            <div className="space-y-2">
-              {data.sources.map((s, i) => (
-                <div key={i} className="p-2.5 rounded-lg border border-white/5 bg-white/[0.015]">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[12px] font-semibold text-gray-200">{s.name}</span>
-                    <span className="text-[9px] font-mono text-gray-600 uppercase">{s.source_type}</span>
-                  </div>
-                  {s.excerpt && <p className="text-[11px] text-gray-500 mb-1.5 leading-relaxed">{s.excerpt}</p>}
-                  <div className="flex items-center gap-3 text-[10px] text-gray-600">
-                    <span>{t.cre.reliability}: <span className="text-gray-400">{Math.round(s.reliability * 100)}%</span></span>
-                    <span>{t.cre.relevance}: <span className="text-gray-400">{Math.round(s.relevance * 100)}%</span></span>
-                  </div>
-                  {s.selection_reason && <p className="text-[10px] text-gray-600 mt-1 italic">{s.selection_reason}</p>}
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-
-        <Panel title={`${t.cre.evidence} (${data.evidence_details.length})`} icon={"\uD83D\uDD0D"} open={panels.evidence} onToggle={() => toggle("evidence")}>
-          {data.evidence_details.length === 0 ? (
-            <p className="text-[11px] text-gray-500">{t.cre.noEvidence}</p>
-          ) : (
-            <div className="space-y-1.5">
-              {data.evidence_details.map((e, i) => (
-                <div key={i} className="flex items-center justify-between p-2 rounded-lg border border-white/5">
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[11px] text-gray-300">{e.origin}</span>
-                    {e.concepts.length > 0 && (
-                      <div className="flex gap-1 mt-0.5 flex-wrap">
-                        {e.concepts.map((c, ci) => <span key={ci} className="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-gray-500">{c}</span>)}
-                      </div>
-                    )}
-                  </div>
-                  <div className="text-right shrink-0 ml-2">
-                    <div className="text-[10px] font-mono text-gray-500">{Math.round(e.weight * 100)}%</div>
-                    <div className="text-[9px] text-gray-600">{t.cre.weight}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-
-        <Panel title={`${t.cre.reasoning} (${data.reasoning_steps.length} steps)`} icon={"\uD83E\uDDE0"} open={panels.reasoning} onToggle={() => toggle("reasoning")}>
-          {data.reasoning_steps.length === 0 ? (
-            <p className="text-[11px] text-gray-500">{t.cre.noReasoning}</p>
-          ) : (
-            <div className="space-y-2">
-              {data.reasoning_steps.map((s, i) => (
-                <div key={i} className="relative pl-5 border-l-2 border-primary/30 pb-2 last:pb-0">
-                  <div className="absolute -left-[5px] top-0 w-2 h-2 rounded-full bg-primary/50" />
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[10px] font-bold text-primary uppercase">{s.rule}</span>
-                    <span className="text-[9px] text-gray-600">step {s.step}</span>
-                    <span className="text-[9px] text-gray-600 ml-auto">{Math.round(s.confidence * 100)}%</span>
-                  </div>
-                  <p className="text-[11px] text-gray-400 leading-relaxed">{s.inference}</p>
-                  {s.assumptions.length > 0 && (
-                    <div className="flex gap-1 mt-1 flex-wrap">
-                      {s.assumptions.map((a, ai) => <span key={ai} className="text-[9px] px-1.5 py-0.5 rounded bg-yellow-500/10 text-yellow-500/70">{a}</span>)}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-
-        <Panel title={t.cre.knowledgeUsed} icon={"\uD83D\uDCDA"} open={panels.knowledge} onToggle={() => toggle("knowledge")}>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <h4 className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">{t.cre.used}</h4>
-              <div className="space-y-1 text-[11px] text-gray-400">
-                <div className="flex justify-between"><span>Concepts</span><span className="font-mono text-gray-300">{data.knowledge_used?.num_concepts ?? 0}</span></div>
-                <div className="flex justify-between"><span>Relations</span><span className="font-mono text-gray-300">{data.knowledge_used?.num_relations ?? 0}</span></div>
-                <div className="flex justify-between"><span>Sources</span><span className="font-mono text-gray-300">{data.knowledge_used?.num_sources ?? 0}</span></div>
-                <div className="flex justify-between"><span>Inferences</span><span className="font-mono text-gray-300">{data.knowledge_used?.num_inferences ?? 0}</span></div>
-              </div>
-            </div>
-            <div>
-              <h4 className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">{t.cre.produced}</h4>
-              <div className="space-y-1 text-[11px] text-gray-400">
-                <div className="flex justify-between"><span>New entities</span><span className="font-mono text-gray-300">{data.knowledge_produced?.new_entities ?? 0}</span></div>
-                <div className="flex justify-between"><span>New concepts</span><span className="font-mono text-gray-300">{data.knowledge_produced?.new_concepts ?? 0}</span></div>
-                <div className="flex justify-between"><span>New hypotheses</span><span className="font-mono text-gray-300">{data.knowledge_produced?.new_hypotheses ?? 0}</span></div>
-                <div className="flex items-center gap-1.5">
-                  <span className={`w-1.5 h-1.5 rounded-full ${data.knowledge_produced?.memory_updated ? "bg-green-500" : "bg-gray-600"}`} />
-                  <span className="text-[10px] text-gray-500">Memory {data.knowledge_produced?.memory_updated ? "updated" : "unchanged"}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Panel>
-
-        <Panel title={t.cre.knowledgeEvolution} icon={"\uD83D\uDD04"} open={panels.evolution} onToggle={() => toggle("evolution")}>
-          {data.knowledge_evolution ? (
-            <div>
-              <div className="grid grid-cols-2 gap-2 mb-3">
-                {[
-                  { key: "memory_changed", label: "Memory" },
-                  { key: "ontology_changed", label: "Ontology" },
-                  { key: "world_model_changed", label: "World Model" },
-                  { key: "identity_changed", label: "Identity" },
-                ].map(item => (
-                  <div key={item.key} className="flex items-center gap-2 p-1.5 rounded-lg border border-white/5">
-                    <span className={`w-2 h-2 rounded-full ${(data.knowledge_evolution as any)[item.key] ? "bg-green-500" : "bg-gray-600"}`} />
-                    <span className="text-[11px] text-gray-400">{item.label}</span>
-                    <span className="text-[9px] text-gray-600 ml-auto">{(data.knowledge_evolution as any)[item.key] ? "changed" : "unchanged"}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center gap-3 text-[10px] text-gray-600">
-                <span>{t.cre.before}: <span className="text-gray-500">{data.knowledge_evolution.before}</span></span>
-                <span>{t.cre.after}: <span className="text-gray-500">{data.knowledge_evolution.after}</span></span>
-              </div>
-            </div>
-          ) : (
-            <p className="text-[11px] text-gray-500">{t.cre.noEvolution}</p>
-          )}
-        </Panel>
-
-        <Panel title={`${t.cre.missingInfo} (${data.missing_information.length})`} icon={"\u2753"} open={panels.missing} onToggle={() => toggle("missing")}>
-          {data.missing_information.length === 0 ? (
-            <p className="text-[11px] text-gray-500">{t.cre.noMissingInfo}</p>
-          ) : (
-            <ul className="space-y-1">
-              {data.missing_information.map((m, i) => (
-                <li key={i} className="flex items-start gap-2 text-[11px] text-gray-400">
-                  <span className="text-yellow-500 mt-0.5">\u26A0</span>
-                  <span>{m}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel title={`${t.cre.contradictions} (${data.contradictions.length})`} icon={"\u26D4"} open={panels.contradictions} onToggle={() => toggle("contradictions")}>
-          {data.contradictions.length === 0 ? (
-            <p className="text-[11px] text-gray-500">{t.cre.noContradictions}</p>
-          ) : (
-            <div className="space-y-2">
-              {data.contradictions.map((c, i) => (
-                <div key={i} className="p-2.5 rounded-lg border border-red-500/20 bg-red-500/5">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <div className="text-[10px] font-semibold text-gray-300 mb-0.5">{c.source_a}</div>
-                      <div className="text-[11px] text-gray-500">{c.conclusion_a}</div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-semibold text-gray-300 mb-0.5">{c.source_b}</div>
-                      <div className="text-[11px] text-gray-500">{c.conclusion_b}</div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-
-        <Panel title={t.cre.cognitiveVersion} icon={"\uD83D\uDD22"} open={panels.version} onToggle={() => toggle("version")}>
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { label: t.cre.state, value: kv.state_id },
-              { label: t.cre.knowledge, value: kv.knowledge_version },
-              { label: t.cre.ontology, value: kv.ontology_version },
-              { label: t.cre.memory, value: kv.memory_version },
-            ].map(item => (
-              <div key={item.label} className="flex items-center justify-between p-2 rounded-lg border border-white/5">
-                <span className="text-[10px] text-gray-500">{item.label}</span>
-                <span className="text-[11px] font-mono text-gray-300">{item.value || "-"}</span>
-              </div>
+      {!nonKnowledge && data && steps.length > 0 && (
+        <Panel title={`${t.cre.reasoning} · ${steps.length} ${t.cre.stepsWord}`} open={reasoningOpen} onToggle={toggleReasoning}>
+          <ol className="space-y-1.5">
+            {steps.map((s) => (
+              <li key={s.step} className="flex gap-2 text-xs leading-snug">
+                <span className="shrink-0 w-4 text-right font-mono text-gray-500">{s.step}.</span>
+                <span className="min-w-0">
+                  <span className="text-gray-200">{s.inference}</span>
+                  <span className="block text-2xs text-gray-500">
+                    {ruleLabels[s.rule] ?? s.rule}{s.rule === "relazione" ? ` · ${s.input}` : ""}
+                  </span>
+                </span>
+              </li>
             ))}
-          </div>
-          {kv.timestamp > 0 && (
-            <p className="text-[10px] text-gray-600 mt-2">{new Date(kv.timestamp * 1000).toLocaleString()}</p>
-          )}
+          </ol>
         </Panel>
+      )}
 
-        <Panel title={t.cre.cer} icon={"\uD83D\uDCCA"} open={panels.cer} onToggle={() => toggle("cer")}>
-          {cer ? (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-gray-500">{t.cre.reliability}:</span>
-                <span className="text-[11px] font-semibold text-gray-200">{cer.reliability || "-"}</span>
-                <ConfidenceStars level={cer.reliability || ""} />
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { label: "Sources", value: cer.num_sources },
-                  { label: "Evidence", value: cer.num_evidence },
-                  { label: "Concepts", value: cer.num_concepts },
-                  { label: "Relations", value: cer.num_relations },
-                  { label: "Inferences", value: cer.num_inferences },
-                  { label: "Quality", value: cer.quality ? `${Math.round(cer.quality * 100)}%` : "-" },
-                ].map(item => (
-                  <div key={item.label} className="text-center p-2 rounded-lg border border-white/5">
-                    <div className="text-[13px] font-bold font-mono text-gray-200">{item.value}</div>
-                    <div className="text-[9px] text-gray-600">{item.label}</div>
-                  </div>
-                ))}
-              </div>
-              {cer.uncertainty_areas?.length > 0 && (
-                <div>
-                  <div className="text-[10px] font-semibold text-gray-500 mb-1">{t.cre.uncertainty}</div>
-                  <ul className="space-y-0.5">
-                    {cer.uncertainty_areas.map((u, i) => (
-                      <li key={i} className="text-[10px] text-gray-500 flex items-start gap-1.5">
-                        <span className="text-yellow-500">\u2022</span>
-                        {u}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+      {sources.length > 0 && (
+        <Panel title={`${t.cre.sourcesTraceable} · ${sources.length}`} open={sourcesOpen} onToggle={toggleSources}>
+          {sources.map((s, i) => (
+            <div key={i} className="text-2xs leading-snug">
+              <div className="text-gray-300 break-words">{s.name}</div>
+              {s.excerpt && <div className="text-gray-500 mt-0.5">{s.excerpt}</div>}
+              <div className="text-2xs text-gray-600 mt-0.5">{t.cre.reliability}: {Math.round(s.reliability * 100)}%</div>
             </div>
-          ) : (
-            <p className="text-[11px] text-gray-500">{t.cre.noCer}</p>
-          )}
+          ))}
         </Panel>
-      </div>
+      )}
 
-      {/* Actions */}
-      <div className="flex flex-wrap gap-1.5 pt-2">
-        <ActionButton label={t.cre.viewGraph} onClick={() => {}} />
-        <ActionButton label={t.cre.exportJson} onClick={() => {
-          const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a"); a.href = url; a.download = `cre-${data.response_id}.json`; a.click();
-          URL.revokeObjectURL(url);
-        }} />
-        <ActionButton label={t.cre.copyCitations} onClick={() => {
-          const text = data.sources.map(s => `${s.name} (${Math.round(s.reliability * 100)}%): ${s.excerpt}`).join("\n\n");
-          navigator.clipboard.writeText(text || "No citations available");
-        }} />
-      </div>
+      {mode === "collaboration" && !nonKnowledge && onTeach && (
+        <div className="flex flex-wrap items-center gap-2 text-2xs text-gray-400">
+          <span>{t.cre.teachInvite}</span>
+          <button onClick={onTeach} className="tool-button !h-7">/teach</button>
+        </div>
+      )}
+
+      {defaults.supervision && (
+        <Panel title={t.cre.supervisionDetails} open={detailsOpen} onToggle={toggleDetails}>
+          <dl data-testid="supervision-details" className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-2xs">
+            {data?.response_id && <><dt className="text-gray-500">{t.cre.responseId}</dt><dd className="font-mono text-gray-300 break-all">{data.response_id}</dd></>}
+            {status && <><dt className="text-gray-500">{t.cre.state}</dt><dd className="text-gray-300">{status}</dd></>}
+            {data?.knowledge_state?.description && <><dt className="text-gray-500">{t.cre.stateWhy}</dt><dd className="text-gray-300">{data.knowledge_state.description}</dd></>}
+            {responseMode && <><dt className="text-gray-500">{t.cre.responseMode}</dt><dd className="font-mono text-gray-300">{responseMode}</dd></>}
+            {(meta.processingPath?.length ?? 0) > 0 && <><dt className="text-gray-500">{t.cre.processingPath}</dt><dd className="font-mono text-gray-300">{meta.processingPath!.join(" · ")}</dd></>}
+            {typeof confidence === "number" && <><dt className="text-gray-500">{t.cre.confidence}</dt><dd className="font-mono text-gray-300">{confidence.toFixed(3)}</dd></>}
+            {breakdown.map(([k, v]) => <div key={k} className="contents"><dt className="text-gray-500 font-mono">{k}</dt><dd className="font-mono text-gray-300">{v.toFixed(3)}</dd></div>)}
+            {missing.length > 0 && <><dt className="text-gray-500">{t.cre.missingInfo}</dt><dd className="text-gray-300">{missing.join("; ")}</dd></>}
+            {data?.cognitive_version?.state_id && <><dt className="text-gray-500">{t.cre.cognitiveVersion}</dt><dd className="font-mono text-gray-300">{[data.cognitive_version.state_id, data.cognitive_version.knowledge_version, data.cognitive_version.ontology_version, data.cognitive_version.memory_version].filter(Boolean).join(" ")}</dd></>}
+          </dl>
+        </Panel>
+      )}
     </div>
   );
 }
 
-function ActionButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="text-[10px] px-2.5 py-1.5 rounded-lg border border-white/10 text-gray-500 hover:text-gray-300 hover:border-white/20 transition-all">
-      {label}
-    </button>
+// ── Stages of the answer, from `answer.stage` events on the cognitive stream ──
+
+export const ANSWER_STAGES = ["comprensione", "retrieval", "multihop", "verifica", "confidenza", "composizione"] as const;
+export type AnswerStage = (typeof ANSWER_STAGES)[number];
+export type StageStatus = "done" | "skipped";
+export interface StageEntry { stage: AnswerStage; status: StageStatus; detail?: string }
+export interface StageRun { qid: string; ignore: Set<string> }
+export interface StageProgress { received: number; shown: number; entries: StageEntry[] }
+
+/** Display only: a stage stays visible at least this long, however fast it ran. */
+export const STAGE_MIN_MS = 180;
+
+/** FNV-1a 32-bit over UTF-8 bytes: the backend derives the same id from the question. */
+export function questionQid(question: string): string {
+  let bytes: string;
+  try {
+    bytes = unescape(encodeURIComponent(question.trim()));
+  } catch {
+    return "";
+  }
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < bytes.length; i++) {
+    hash ^= bytes.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function sameQid(a: unknown, b: string): boolean {
+  return typeof a === "string" && a !== "" && parseInt(a, 16) === parseInt(b, 16);
+}
+
+/** Events already on the stream for this question belong to an earlier ask. */
+export function beginStageRun(qid: string): StageRun {
+  const ignore = new Set(
+    useCognitiveStore.getState().events
+      .filter((e) => e.type === "answer.stage" && sameQid(e.data?.qid, qid))
+      .map((e) => e.id),
   );
+  return { qid, ignore };
+}
+
+export function stageEntries(events: { id: string; type: string; data: Record<string, unknown> }[], run: StageRun): StageEntry[] {
+  const seen = new Set<string>();
+  const entries: StageEntry[] = [];
+  for (const e of events) {
+    if (e.type !== "answer.stage" || run.ignore.has(e.id) || !sameQid(e.data?.qid, run.qid)) continue;
+    const stage = e.data.stage as AnswerStage;
+    const status = e.data.status;
+    if (!ANSWER_STAGES.includes(stage) || (status !== "done" && status !== "skipped") || seen.has(stage)) continue;
+    seen.add(stage);
+    entries.push({ stage, status, detail: typeof e.data.detail === "string" ? e.data.detail : undefined });
+  }
+  return entries;
+}
+
+export function StageStrip({ entries }: { entries: StageEntry[] }) {
+  const { t } = useLanguage();
+  const labels: Record<AnswerStage, string> = {
+    comprensione: t.cre.stageUnderstanding,
+    retrieval: t.cre.stageRetrieval,
+    multihop: t.cre.stageMultihop,
+    verifica: t.cre.stageVerification,
+    confidenza: t.cre.stageConfidence,
+    composizione: t.cre.stageComposition,
+  };
+  return (
+    <ol className="flex flex-wrap gap-1" aria-label={t.cre.stagesLabel} data-testid="answer-stages">
+      {ANSWER_STAGES.map((stage) => {
+        const status = entries.find((e) => e.stage === stage)?.status ?? "pending";
+        const style = status === "done"
+          ? "bg-primary/20 border-primary/40 text-white"
+          : status === "skipped"
+            ? "border-white/5 text-gray-600 line-through"
+            : "border-white/5 text-gray-600";
+        return (
+          <li key={stage} data-stage={stage} data-status={status} title={status === "skipped" ? t.cre.stageSkipped : undefined}
+            className={`px-2 py-0.5 rounded-full border text-2xs transition-colors ${style}`}>
+            {labels[stage]}
+            {status === "skipped" && <span className="sr-only"> ({t.cre.stageSkipped})</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Live stages for one ask. Renders nothing until a real event has arrived. */
+export function AnswerStages({ run, onProgress }: { run: StageRun; onProgress?: (p: StageProgress) => void }) {
+  const events = useCognitiveStore((s) => s.events);
+  const connected = useCognitiveStore((s) => s.connected);
+  const entries = useMemo(() => stageEntries(events, run), [events, run]);
+  const [shown, setShown] = useState(0);
+  const progress = useRef(onProgress);
+  progress.current = onProgress;
+
+  useEffect(() => {
+    if (shown >= entries.length) return;
+    const timer = setTimeout(() => setShown((n) => n + 1), STAGE_MIN_MS);
+    return () => clearTimeout(timer);
+  }, [shown, entries.length]);
+
+  useEffect(() => {
+    progress.current?.({ received: connected ? entries.length : 0, shown, entries });
+  }, [connected, entries, shown]);
+
+  if (!connected || entries.length === 0) return null;
+  return <StageStrip entries={entries.slice(0, shown)} />;
+}
+
+/** Holds the answer until the stages received so far have been displayed. Bounded. */
+export async function waitForStages(read: () => StageProgress, graceMs = 150, capMs = 1600): Promise<void> {
+  const start = Date.now();
+  let settledSince = start;
+  let last = -1;
+  while (Date.now() - start < capMs) {
+    const { received, shown } = read();
+    if (received !== last || shown < received) {
+      last = received;
+      settledSince = Date.now();
+    }
+    if (Date.now() - settledSince >= graceMs) return;
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
 }

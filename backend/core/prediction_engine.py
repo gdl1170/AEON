@@ -6,9 +6,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from models.epistemic_models import PredictionError, PredictionResult
-
 from core.embedding_provider import EmbeddingProvider
+from models.epistemic_models import PredictionError, PredictionResult
 
 
 def _to_vec(value: Any, embed: Callable[[str], Any]) -> np.ndarray:

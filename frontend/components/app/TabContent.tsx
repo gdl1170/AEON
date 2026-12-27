@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import type { Tab } from "../../config/navigation";
 import { LoadingFallback } from "./LoadingFallback";
+import PanelErrorBoundary from "../PanelErrorBoundary";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 const AeonInterface = dynamic(() => import("../AeonInterface"), { ssr: false });
 const CognitiveDashboard = dynamic(() => import("../CognitiveDashboard"), { ssr: false });
@@ -36,6 +38,18 @@ const EvolutionLensDashboard = dynamic(() => import("../EvolutionLensDashboard")
 const SelfMemoryExplorer = dynamic(() => import("../observatory/SelfMemoryExplorer"), { ssr: false });
 const IdentityDashboard = dynamic(() => import("../identity/IdentityDashboard"), { ssr: false });
 const BootstrapDashboard = dynamic(() => import("../bootstrap/BootstrapDashboard"), { ssr: false });
+const SourceEvolutionDashboard = dynamic(() => import("../SourceEvolutionDashboard"), { ssr: false });
+const QualityDashboard = dynamic(() => import("../QualityDashboard"), { ssr: false });
+const LinguisticDashboard = dynamic(() => import("../LinguisticDashboard"), { ssr: false });
+const IntegrityDashboard = dynamic(() => import("../IntegrityDashboard"), { ssr: false });
+const KnowledgeOverviewPanel = dynamic(() => import("../graphics/KnowledgeOverviewPanel"), { ssr: false });
+const ReflectionRegistryPanel = dynamic(() => import("../graphics/ReflectionRegistryPanel"), { ssr: false });
+const SourceEvolutionPanel = dynamic(() => import("../graphics/SourceEvolutionPanel"), { ssr: false });
+const EvolutionContinuumPanel = dynamic(() => import("../graphics/EvolutionContinuumPanel"), { ssr: false });
+const LongitudinalEvolutionPanel = dynamic(() => import("../graphics/LongitudinalEvolutionPanel"), { ssr: false });
+const ReuseAdaptationPanel = dynamic(() => import("../graphics/ReuseAdaptationPanel"), { ssr: false });
+const BehaviorChangePanel = dynamic(() => import("../graphics/BehaviorChangePanel"), { ssr: false });
+const CognitiveAdaptationPanel = dynamic(() => import("../graphics/CognitiveAdaptationPanel"), { ssr: false });
 
 interface TabContentProps {
   tab: Tab;
@@ -43,10 +57,12 @@ interface TabContentProps {
 }
 
 export default function TabContent({ tab, aeonName }: TabContentProps) {
+  const { t } = useLanguage();
   return (
+    <PanelErrorBoundary key={tab} title={t.persistence.panelFailed} retryLabel={t.persistence.retry}>
     <Suspense fallback={<LoadingFallback />}>
       {tab === "aeon" && <div className="h-full"><AeonInterface aeonName={aeonName} /></div>}
-      {tab === "evolution" && <div className="h-full"><CognitiveEvolutionDashboard /></div>}
+      {tab === "evolution" && <div><CognitiveEvolutionDashboard /></div>}
       {tab === "cognitive" && <div><CognitiveDashboard /></div>}
       {tab === "life" && <div className="h-full"><CognitiveLifeDashboard /></div>}
       {tab === "language" && <div className="h-full"><LanguageEvolutionDashboard /></div>}
@@ -54,12 +70,20 @@ export default function TabContent({ tab, aeonName }: TabContentProps) {
       {tab === "reality" && <div className="h-full"><RealityAlignmentDashboard /></div>}
       {tab === "substrate" && <div className="h-full"><NeuralSubstrateDashboard /></div>}
       {tab === "observatory" && <div className="h-full"><EvolutionObservatoryDashboard /></div>}
-      {tab === "cognitive-obs" && <div className="h-full overflow-y-auto"><CognitiveObservatory /></div>}
+      {tab === "cognitive-obs" && <div><CognitiveObservatory /></div>}
       {tab === "neural" && <div className="h-full"><NeuralDashboard /></div>}
       {tab === "lineage" && <div className="h-full overflow-y-auto"><LineageDashboard /></div>}
       {tab === "algebra" && <div className="h-full overflow-y-auto"><CognitiveAlgebraTab /></div>}
       {tab === "memory" && <div className="h-full"><MemoryView /></div>}
-      {tab === "learning" && <div className="h-full"><KnowledgeAcquisitionDashboard /></div>}
+      {tab === "learning" && <div><KnowledgeAcquisitionDashboard /></div>}
+      {tab === "learning" && <div className="px-4 sm:px-6 pb-6"><KnowledgeOverviewPanel /></div>}
+      {tab === "learning" && <div className="px-4 sm:px-6 pb-6"><ReflectionRegistryPanel /></div>}
+      {tab === "evolution" && <div className="px-4 sm:px-6 pb-6"><SourceEvolutionPanel /></div>}
+      {tab === "evolution" && <div className="px-4 sm:px-6 pb-6"><EvolutionContinuumPanel /></div>}
+      {tab === "evolution" && <div className="px-4 sm:px-6 pb-6"><LongitudinalEvolutionPanel /></div>}
+      {tab === "cognitive-obs" && <div className="px-4 sm:px-6 pb-6"><ReuseAdaptationPanel /></div>}
+      {tab === "cognitive-obs" && <div className="px-4 sm:px-6 pb-6"><BehaviorChangePanel /></div>}
+      {tab === "cognitive-obs" && <div className="px-4 sm:px-6 pb-6"><CognitiveAdaptationPanel /></div>}
       {tab === "transparency" && <div className="h-full"><TransparencyDashboard /></div>}
       {tab === "cogstate" && <div className="h-full"><CognitiveStateDashboard /></div>}
       {tab === "network3d" && <div className="h-full w-full"><NeuralNetwork3D /></div>}
@@ -78,6 +102,11 @@ export default function TabContent({ tab, aeonName }: TabContentProps) {
       {tab === "selfmemory" && <div className="h-full overflow-y-auto"><SelfMemoryExplorer /></div>}
       {tab === "identity" && <div className="h-full overflow-y-auto"><IdentityDashboard /></div>}
       {tab === "bootstrap" && <div className="h-full overflow-y-auto"><BootstrapDashboard /></div>}
+      {tab === "sources" && <div className="h-full overflow-y-auto"><SourceEvolutionDashboard /></div>}
+      {tab === "quality" && <div className="h-full overflow-y-auto"><QualityDashboard /></div>}
+      {tab === "integrity" && <div className="h-full overflow-y-auto"><IntegrityDashboard /></div>}
+      {tab === "linguistic" && <div className="h-full overflow-y-auto"><LinguisticDashboard /></div>}
     </Suspense>
+    </PanelErrorBoundary>
   );
 }

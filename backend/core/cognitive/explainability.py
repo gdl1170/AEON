@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from core.cognitive.confidence_engine import ConfidenceBreakdown
-from core.cognitive.response_modes import ResponseMode, ResponseModeResult
+from core.cognitive.response_modes import ResponseModeResult
 
 log = logging.getLogger("aeon")
 

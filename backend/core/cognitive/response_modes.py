@@ -6,7 +6,6 @@ from enum import Enum
 from typing import Any, Dict, List, Optional
 
 from core.cognitive.confidence_engine import ConfidenceBreakdown
-from core.utils import safe_confidence
 
 log = logging.getLogger("aeon")
 

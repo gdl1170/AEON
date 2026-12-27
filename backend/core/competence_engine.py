@@ -1,14 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from core.knowledge_levels import (
-    COGNITIVE_LEVEL_COMPETENCE,
     consolidation_pct,
-    level_rank,
 )
-
 
 # ── Competence kinds (spec v6.0 section 11) ──
 COMPETENCE_EXPLAIN = "spiegare"

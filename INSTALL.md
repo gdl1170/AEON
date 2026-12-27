@@ -14,7 +14,13 @@ python3 -m venv venv
 source venv/bin/activate       # Linux/macOS
 # venv\Scripts\activate        # Windows
 pip install -r requirements.txt
+pip install -e ..              # aeon_core (repository root): required at boot
 ```
+
+The backend imports the `aeon_core` package (ethics core, formal protocol,
+import engine) from the repository root. Without the second command the
+backend cannot construct its state (`ModuleNotFoundError: aeon_core`).
+`make install` runs both commands.
 
 ### Requirements
 

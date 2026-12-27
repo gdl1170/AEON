@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { authedFetch } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 const API = `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1`;
 
@@ -90,19 +92,22 @@ export default function LanguageEvolutionDashboard() {
   const [semanticState, setSemanticState] = useState<SemanticState | null>(null);
   const [semanticInput, setSemanticInput] = useState("");
   const [semanticResult, setSemanticResult] = useState<any>(null);
-  const [semanticTab, setSemanticTab] = useState<"state" | "understand" | "generate">("state");
+  const [semanticTab, setSemanticTab] = useState<"state" | "understand" | "generate" | "substrate">("state");
+  const [substrateState, setSubstrateState] = useState<any>(null);
 
   const fetchAll = async () => {
     try {
       const [stateRes, vocabRes, semRes] = await Promise.all([
-        fetch(`${API}/language/acquisition-state`).then((r) => r.json()),
-        fetch(`${API}/language/vocabulary?language=it&sort_by=confidence`).then((r) => r.json()),
-        fetch(`${API}/semantic-language/state`).then((r) => r.json()).catch(() => null),
+        authedFetch(`${API}/language/acquisition-state`).then((r) => r.json()),
+        authedFetch(`${API}/language/vocabulary?language=it&sort_by=confidence`).then((r) => r.json()),
+        authedFetch(`${API}/semantic-language/state`).then((r) => r.json()).catch(() => null),
       ]);
       setAcqState(stateRes.state ?? stateRes);
       setVocabulary(vocabRes.vocabulary ?? []);
       setNewTerms(stateRes.new_terms ?? []);
       if (semRes) setSemanticState(semRes);
+      const subRes = await authedFetch(`${API}/language/substrate`).then((r) => r.json()).catch(() => null);
+      if (subRes) setSubstrateState(subRes);
     } catch {
       /* offline */
     }
@@ -110,14 +115,14 @@ export default function LanguageEvolutionDashboard() {
 
   useEffect(() => {
     fetchAll();
-    const interval = setInterval(fetchAll, 5000);
+    const interval = visibleInterval(fetchAll, 5000);
     return () => clearInterval(interval);
   }, []);
 
   const handleAnalyze = async () => {
     if (!input.trim()) return;
     try {
-      const res = await fetch(`${API}/language/analyze`, {
+      const res = await authedFetch(`${API}/language/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: input, language: "it" }),
@@ -131,7 +136,7 @@ export default function LanguageEvolutionDashboard() {
   const handleGenerate = async () => {
     if (!input.trim()) return;
     try {
-      const res = await fetch(`${API}/language/generate`, {
+      const res = await authedFetch(`${API}/language/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ concept: input, language: "it", intention: "statement" }),
@@ -146,7 +151,7 @@ export default function LanguageEvolutionDashboard() {
   const handleTranslate = async () => {
     if (!input.trim()) return;
     try {
-      const res = await fetch(`${API}/language/translate`, {
+      const res = await authedFetch(`${API}/language/translate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: input, from_lang: "it", to_lang: "en" }),
@@ -160,7 +165,7 @@ export default function LanguageEvolutionDashboard() {
   const handleMeaning = async () => {
     if (!meaningWord.trim()) return;
     try {
-      const res = await fetch(`${API}/language/meaning?word=${encodeURIComponent(meaningWord)}&language=it`);
+      const res = await authedFetch(`${API}/language/meaning?word=${encodeURIComponent(meaningWord)}&language=it`);
       setMeaningResult(await res.json());
     } catch {
       setMeaningResult(null);
@@ -171,22 +176,8 @@ export default function LanguageEvolutionDashboard() {
   const sortedByFreq = [...vocabulary].sort((a, b) => b.frequency - a.frequency).slice(0, 20);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6 space-y-6">
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center text-sm font-bold">A</div>
-          <div>
-            <h1 className="text-xl font-bold">Language Evolution</h1>
-            <p className="text-xs text-gray-400">Lexicon — Semantics — Evolution</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${acqState ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-        <span className="text-gray-400">{acqState ? `Vocabulary: ${a?.dictionary_size ?? 0} words` : 'Disconnected'}</span>
-        <button onClick={fetchAll} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
-      </div>
+    <div className="p-4 sm:p-6 space-y-6">
+      <h2 className="text-lg font-semibold tracking-tight text-white">Language Acquisition Dashboard</h2>
 
       <div className="grid grid-cols-7 gap-3">
         {[
@@ -198,18 +189,18 @@ export default function LanguageEvolutionDashboard() {
           { label: "Accuracy", value: (a?.grammar_accuracy ?? 0) * 100, unit: "%" },
           { label: "Semantic Links", value: a?.semantic_links ?? 0 },
         ].map((m) => (
-          <div key={m.label} className="bg-gray-800/40 rounded-lg p-3 border border-gray-700/50 text-center">
+          <div key={m.label} className="glass p-3 rounded-xl text-center">
             <div className="text-xl font-bold text-primary">
               {m.unit ? `${Math.round(m.value)}${m.unit}` : m.value}
             </div>
-            <div className="text-[9px] text-gray-500 mt-1">{m.label}</div>
+            <div className="text-2xs text-gray-500 mt-1">{m.label}</div>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-2 gap-6">
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Language Tools</h3>
+        <div className="glass p-4 rounded-xl">
+          <h3 className="text-sm font-semibold text-white mb-3">Language Tools</h3>
 
           <div className="mb-3 p-2 bg-white/5 rounded-lg border border-white/10">
             <div className="flex items-center gap-2">
@@ -223,7 +214,7 @@ export default function LanguageEvolutionDashboard() {
                   form.append("file", f);
                   form.append("language", "it");
                   try {
-                    const res = await fetch(`${API}/language/vocabulary/upload`, { method: "POST", body: form });
+                    const res = await authedFetch(`${API}/language/vocabulary/upload`, { method: "POST", body: form });
                     const data = await res.json();
                     alert(`Added ${data.added} words (${data.skipped} skipped)`);
                     fetchAll();
@@ -232,21 +223,21 @@ export default function LanguageEvolutionDashboard() {
                   }
                   e.target.value = "";
                 }}
-                className="text-[10px] text-gray-400 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:text-[10px] file:font-medium file:bg-primary/20 file:text-primary hover:file:bg-primary/30"
+                className="text-2xs text-gray-400 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:text-2xs file:font-medium file:bg-primary/20 file:text-primary hover:file:bg-primary/30"
               />
-              <span className="text-[9px] text-gray-500">JSON/CSV/TXT</span>
+              <span className="text-2xs text-gray-500">JSON/CSV/TXT</span>
             </div>
           </div>
 
-          <div className="flex gap-1 mb-3 flex-wrap">
+          <div className="flex gap-1 mb-3">
             {(["analyze", "generate", "translate", "learn"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setActiveTab(t)}
-                className={`px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
+                className={`px-2 py-1 rounded text-2xs font-medium transition-colors ${
                   activeTab === t
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-800/60 text-gray-400 hover:bg-gray-700/60"
+                    ? "bg-primary/20 text-primary border border-primary/30"
+                    : "text-gray-400 border border-transparent hover:border-white/10"
                 }`}
               >
                 {t.charAt(0).toUpperCase() + t.slice(1)}
@@ -281,7 +272,7 @@ export default function LanguageEvolutionDashboard() {
           </div>
 
           {activeTab === "analyze" && analysis && (
-            <div className="text-[11px] text-gray-300 bg-black/20 rounded-lg p-3 max-h-60 overflow-auto">
+            <div className="text-2xs text-gray-300 bg-black/20 rounded-lg p-3 max-h-60 overflow-auto">
               <div className="text-primary font-medium mb-1">Analysis</div>
               <div>Type: <span className="text-white">{analysis.sentence_type}</span></div>
               <div>Pattern: <span className="text-white">{analysis.structure.pattern}</span></div>
@@ -301,7 +292,7 @@ export default function LanguageEvolutionDashboard() {
           )}
 
           {activeTab === "generate" && generated && (
-            <pre className="text-[10px] text-green-400 bg-black/20 rounded-lg p-3 max-h-40 overflow-auto">
+            <pre className="text-2xs text-green-400 bg-black/20 rounded-lg p-3 max-h-40 overflow-auto">
               {generated}
             </pre>
           )}
@@ -310,7 +301,7 @@ export default function LanguageEvolutionDashboard() {
             <div className="text-xs bg-black/20 rounded-lg p-3">
               <div className="text-gray-500">Original: <span className="text-white">{translateResult.original}</span></div>
               <div className="text-gray-500 mt-1">Translation: <span className="text-primary">{translateResult.translated}</span></div>
-              <div className="text-[9px] text-gray-600 mt-1">Confidence: {(translateResult.confidence * 100).toFixed(0)}%</div>
+              <div className="text-2xs text-gray-600 mt-1">Confidence: {(translateResult.confidence * 100).toFixed(0)}%</div>
             </div>
           )}
 
@@ -355,18 +346,18 @@ export default function LanguageEvolutionDashboard() {
           )}
         </div>
 
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Most Frequent Words</h3>
+        <div className="glass p-4 rounded-xl">
+          <h3 className="text-sm font-semibold text-white mb-3">Most Frequent Words</h3>
           <div className="space-y-1 max-h-80 overflow-auto">
             {sortedByFreq.map((v) => (
               <div key={v.symbol} className="flex items-center justify-between bg-white/5 rounded-lg px-2 py-1">
                 <div className="text-xs text-white font-medium">{v.symbol}</div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[9px] text-gray-500">{v.pos}</span>
+                  <span className="text-2xs text-gray-500">{v.pos}</span>
                   <div className="w-12 h-1.5 bg-dark-light rounded-full overflow-hidden">
                     <div className="h-full rounded-full bg-primary" style={{ width: `${v.confidence * 100}%` }} />
                   </div>
-                  <span className="text-[9px] text-gray-600 w-6 text-right">{v.frequency}</span>
+                  <span className="text-2xs text-gray-600 w-6 text-right">{v.frequency}</span>
                 </div>
               </div>
             ))}
@@ -375,23 +366,23 @@ export default function LanguageEvolutionDashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-6">
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">New Terms Pending</h3>
+        <div className="glass p-4 rounded-xl">
+          <h3 className="text-sm font-semibold text-white mb-3">New Terms Pending</h3>
           {newTerms.length > 0 ? (
             <div className="flex flex-wrap gap-1">
               {newTerms.map((w, i) => (
-                <span key={i} className="px-2 py-0.5 rounded bg-yellow-500/10 text-yellow-400 text-[10px] border border-yellow-500/20">
+                <span key={i} className="px-2 py-0.5 rounded bg-yellow-500/10 text-yellow-400 text-2xs border border-yellow-500/20">
                   {w}
                 </span>
               ))}
             </div>
           ) : (
-            <p className="text-[10px] text-gray-500">No new terms pending</p>
+            <p className="text-2xs text-gray-500">No new terms pending</p>
           )}
         </div>
 
-        <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Languages</h3>
+        <div className="glass p-4 rounded-xl">
+          <h3 className="text-sm font-semibold text-white mb-3">Languages</h3>
           <div className="space-y-2">
             {a?.active_languages?.map((lang) => (
               <div key={lang} className="flex items-center justify-between">
@@ -400,12 +391,12 @@ export default function LanguageEvolutionDashboard() {
                   <div className="w-24 h-1.5 bg-dark-light rounded-full overflow-hidden">
                     <div className="h-full rounded-full bg-secondary" style={{ width: `${(a?.language_confidence?.[lang] ?? 0) * 100}%` }} />
                   </div>
-                  <span className="text-[10px] text-gray-500">{(a?.language_confidence?.[lang] ?? 0) * 100}%</span>
+                  <span className="text-2xs text-gray-500">{(a?.language_confidence?.[lang] ?? 0) * 100}%</span>
                 </div>
               </div>
             ))}
           </div>
-          <div className="mt-3 text-[10px] text-gray-500 flex gap-3">
+          <div className="mt-3 text-2xs text-gray-500 flex gap-3">
             <span>Growth rate: {((a?.vocabulary_growth_rate ?? 0) * 100).toFixed(1)}%</span>
             <span>Coherence: {((a?.semantic_coherence ?? 0) * 100).toFixed(0)}%</span>
             <span>POS types: {a?.grammar_rules ?? 0}</span>
@@ -413,10 +404,10 @@ export default function LanguageEvolutionDashboard() {
         </div>
       </div>
 
-      <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-        <h3 className="text-sm font-semibold text-gray-300 mb-3">Full Vocabulary ({vocabulary.length} words)</h3>
+      <div className="glass p-4 rounded-xl">
+        <h3 className="text-sm font-semibold text-white mb-3">Italian Vocabulary ({vocabulary.length} words)</h3>
         <div className="max-h-60 overflow-auto">
-          <table className="w-full text-[10px]">
+          <table className="w-full text-2xs">
             <thead>
               <tr className="text-gray-500 text-left">
                 <th className="px-2 py-1">Word</th>
@@ -449,31 +440,31 @@ export default function LanguageEvolutionDashboard() {
       </div>
 
       {/* ---- Semantic Language Section ---- */}
-      <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-        <h2 className="text-sm font-bold text-gray-300 mb-3">Semantic Language Evolution</h2>
+      <div className="glass p-4 rounded-xl">
+        <h2 className="text-sm font-bold text-white mb-3">Semantic Language Evolution</h2>
 
         {/* Semantic metrics cards */}
         {semanticState && (
-          <div className="grid grid-cols-5 gap-2 mb-4">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mb-4">
             <div className="bg-white/5 rounded-lg p-2 text-center">
               <div className="text-lg font-bold text-primary">{semanticState.semantic_engine.vocabulary_size}</div>
-              <div className="text-[8px] text-gray-500">Semantic Vocab</div>
+              <div className="text-2xs text-gray-500">Semantic Vocab</div>
             </div>
             <div className="bg-white/5 rounded-lg p-2 text-center">
               <div className="text-lg font-bold text-secondary">{(semanticState.semantic_engine.state.semantic_confidence * 100).toFixed(0)}%</div>
-              <div className="text-[8px] text-gray-500">Confidence</div>
+              <div className="text-2xs text-gray-500">Confidence</div>
             </div>
             <div className="bg-white/5 rounded-lg p-2 text-center">
               <div className="text-lg font-bold text-green-400">{(semanticState.semantic_engine.state.comprehension * 100).toFixed(0)}%</div>
-              <div className="text-[8px] text-gray-500">Comprehension</div>
+              <div className="text-2xs text-gray-500">Comprehension</div>
             </div>
             <div className="bg-white/5 rounded-lg p-2 text-center">
               <div className="text-lg font-bold text-yellow-400">{semanticState.concept_space.nodes.length}</div>
-              <div className="text-[8px] text-gray-500">Concepts</div>
+              <div className="text-2xs text-gray-500">Concepts</div>
             </div>
             <div className="bg-white/5 rounded-lg p-2 text-center">
               <div className="text-lg font-bold text-purple-400">{semanticState.internal_symbols.total_symbols}</div>
-              <div className="text-[8px] text-gray-500">Internal Syms</div>
+              <div className="text-2xs text-gray-500">Internal Syms</div>
             </div>
           </div>
         )}
@@ -484,9 +475,9 @@ export default function LanguageEvolutionDashboard() {
             <h3 className="text-xs font-semibold text-gray-400 mb-2">Concept Space ({semanticState.concept_space.nodes.length} concepts, {semanticState.concept_space.edges.length} relations)</h3>
             <div className="grid grid-cols-6 gap-1 max-h-32 overflow-auto">
               {semanticState.concept_space.nodes.slice(0, 30).map((n) => (
-                <div key={n.id} className="bg-white/5 rounded px-1.5 py-0.5 text-[9px] flex items-center gap-1">
+                <div key={n.id} className="bg-white/5 rounded px-1.5 py-0.5 text-2xs flex items-center gap-1">
                   <span className="text-white truncate">{n.label}</span>
-                  {n.internal && <span className="text-purple-400 text-[7px]">*</span>}
+                  {n.internal && <span className="text-purple-400 text-2xs">*</span>}
                 </div>
               ))}
             </div>
@@ -495,14 +486,14 @@ export default function LanguageEvolutionDashboard() {
 
         {/* Semantic tools */}
         <div className="flex gap-1 mb-3">
-          {(["state", "understand", "generate"] as const).map((t) => (
+          {(["state", "understand", "generate", "substrate"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setSemanticTab(t)}
-              className={`px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
+              className={`px-2 py-1 rounded text-2xs font-medium transition-colors ${
                 semanticTab === t
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-800/60 text-gray-400 hover:bg-gray-700/60"
+                  ? "bg-primary/20 text-primary border border-primary/30"
+                  : "text-gray-400 border border-transparent hover:border-white/10"
               }`}
             >
               {t.charAt(0).toUpperCase() + t.slice(1)}
@@ -522,21 +513,24 @@ export default function LanguageEvolutionDashboard() {
               if (!semanticInput.trim()) return;
               try {
                 if (semanticTab === "understand") {
-                  const res = await fetch(`${API}/semantic-language/understand`, {
+                  const res = await authedFetch(`${API}/semantic-language/understand`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ text: semanticInput, language: "it" }),
                   });
                   setSemanticResult(await res.json());
                 } else if (semanticTab === "generate") {
-                  const res = await fetch(`${API}/semantic-language/generate`, {
+                  const res = await authedFetch(`${API}/semantic-language/generate`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ concept: semanticInput, language: "it", intention: "statement" }),
                   });
                   setSemanticResult(await res.json());
+                } else if (semanticTab === "substrate") {
+                  const res = await authedFetch(`${API}/language/substrate`);
+                  setSemanticResult(await res.json());
                 } else {
-                  const res = await fetch(`${API}/semantic-language/state`);
+                  const res = await authedFetch(`${API}/semantic-language/state`);
                   setSemanticResult(await res.json());
                 }
               } catch {
@@ -550,16 +544,94 @@ export default function LanguageEvolutionDashboard() {
         </div>
 
         {semanticResult && (
-          <pre className="text-[10px] text-gray-300 bg-black/20 rounded-lg p-3 max-h-60 overflow-auto whitespace-pre-wrap">
+          <pre className="text-2xs text-gray-300 bg-black/20 rounded-lg p-3 max-h-60 overflow-auto whitespace-pre-wrap">
             {JSON.stringify(semanticResult, null, 2)}
           </pre>
         )}
 
         {semanticState && semanticState.multilingual.total_mappings > 0 && (
-          <div className="mt-3 text-[10px] text-gray-500">
+          <div className="mt-3 text-2xs text-gray-500">
             <span className="text-gray-400 font-medium">Multilingual:</span>{" "}
             {semanticState.multilingual.languages.join(", ")} |{" "}
             {semanticState.multilingual.total_mappings} mappings across {semanticState.multilingual.concept_count} concepts
+          </div>
+        )}
+
+        {substrateState && (
+          <div className="mt-4 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between mb-2">
+              <div className="text-2xs font-medium text-gray-300 uppercase tracking-wider">
+                Neural Language Substrate
+              </div>
+              <button
+                onClick={async () => {
+                  try {
+                    const res = await authedFetch(`${API}/language/substrate/train?language=it`, { method: "POST" });
+                    const tr = await res.json();
+                    setSemanticResult({ self_train: tr });
+                    fetchAll();
+                  } catch {
+                    setSemanticResult({ self_train: { error: "Request failed" } });
+                  }
+                }}
+                className="px-2 py-1 rounded text-2xs font-medium bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30"
+              >
+                Self-train
+              </button>
+            </div>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3">
+              {[
+                ["SC", (substrateState.metrics?.semantic_comprehension ?? 0) * 100, "%"],
+                ["LC", (substrateState.metrics?.language_coherence ?? 0) * 100, "%"],
+                ["CG", (substrateState.metrics?.concept_growth ?? 0) * 100, "%"],
+                ["LE", (substrateState.metrics?.linguistic_evolution ?? 0) * 100, "%"],
+                ["SL", (substrateState.metrics?.symbol_link ?? 0) * 100, "%"],
+                ["Symbols", substrateState.symbols_count ?? 0, ""],
+              ].map(([label, value, unit]) => (
+                <div key={label as string} className="bg-white/5 border border-white/10 rounded-lg p-2 text-center">
+                  <div className="text-sm font-semibold text-primary">{Math.round(Number(value))}{unit}</div>
+                  <div className="text-2xs text-gray-500">{label}</div>
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+              {[
+                ["Patterns", substrateState.metrics?.patterns ?? 0],
+                ["Sequences", substrateState.metrics?.sequences ?? 0],
+                ["Experiences", substrateState.metrics?.experiences ?? 0],
+                ["Self-updates", substrateState.metrics?.self_updates ?? 0],
+                ["Utility", Number(substrateState.metrics?.mean_utility ?? 0).toFixed(2)],
+                ["Activation", Number(substrateState.metrics?.mean_activation ?? 0).toFixed(2)],
+                ["Doubt", Number(substrateState.metrics?.doubt ?? 0).toFixed(2)],
+                ["Plasticity", Number(substrateState.metrics?.plasticity ?? 0).toFixed(2)],
+              ].map(([label, value]) => (
+                <div key={label as string} className="bg-black/20 rounded-lg p-1.5 text-center">
+                  <div className="text-2xs font-semibold text-secondary">{value}</div>
+                  <div className="text-2xs text-gray-500">{label}</div>
+                </div>
+              ))}
+            </div>
+            {substrateState.metrics && (
+              <div className="text-2xs text-gray-400 mb-2">
+                prediction_error={Number(substrateState.metrics.language_prediction_error ?? 0).toFixed(3)} |{" "}
+                prediction_accuracy={Number(substrateState.metrics.prediction_accuracy ?? 0).toFixed(3)} |{" "}
+                transitions={substrateState.metrics.transitions ?? 0}
+              </div>
+            )}
+            {Array.isArray(substrateState.symbols) && substrateState.symbols.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {substrateState.symbols.slice(0, 40).map((s: any) => (
+                  <span
+                    key={s.symbol}
+                    className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-2xs text-gray-300"
+                    title={`${s.language}:${s.symbol} · conf ${s.confidence.toFixed(2)} · freq ${s.frequency}`}
+                  >
+                    {s.symbol}
+                    <span className="text-gray-500 ml-1">{Object.entries(s.grammatical_roles ?? {})[0]?.[0] ?? "?"}</span>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

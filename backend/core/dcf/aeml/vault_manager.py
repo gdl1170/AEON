@@ -3,14 +3,15 @@ from __future__ import annotations
 import json
 import logging
 import os
-import time
 from threading import Lock
 from typing import Any, Dict, List, Optional
 
 from core.dcf.aeml.config import AEMLConfig
 from core.dcf.aeml.models import (
-    AeonVaultEntry, CertificateStatus, ExportStatus,
+    AeonVaultEntry,
+    ExportStatus,
 )
+from core.state_artifacts import write_state_artifact
 
 log = logging.getLogger("aeon.aeml.vault")
 
@@ -39,8 +40,7 @@ class VaultManager:
     def _save_index(self) -> None:
         try:
             data = [e.to_dict() for e in self._entries.values()]
-            with open(self._vault_index_path, "w") as f:
-                json.dump(data, f, indent=2)
+            write_state_artifact(self._vault_index_path, data, indent=2, artifact="vault_index.json")
         except Exception as e:
             log.error("Failed to save vault index: %s", e)
 

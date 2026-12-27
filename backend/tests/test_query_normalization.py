@@ -13,7 +13,7 @@ import pytest
 
 from core.query_normalizer import QueryNormalizer
 from core.state_manager import get_state
-from models.query_intent import IntentResult, IntentType, NormalizedQuery
+from models.query_intent import IntentResult, IntentType
 
 
 @pytest.fixture(scope="module")

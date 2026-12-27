@@ -20,6 +20,7 @@ import pytest
 from core.candidate_knowledge import CandidateKnowledgeStore
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.evolutionary_memory import EvolutionaryMemory
+from core.fase57 import rollout_percent
 from core.fase58 import (
     STATUS_COLLECTING,
     STATUS_EVALUABLE,
@@ -27,14 +28,12 @@ from core.fase58 import (
     STATUS_READY,
     KnowledgeEvidenceDashboard,
     ShadowEvidenceEvaluator,
-    ShadowEvidenceRecord,
     build_evidence_dashboard,
     is_shadow_domain,
     pilot_domain_allowlist,
     run_controlled_shadow,
     shadow_domains,
 )
-from core.fase57 import rollout_percent
 
 DOC = """# Trading Strategy
 A momentum strategy buys assets that have recently exhibited strong upward

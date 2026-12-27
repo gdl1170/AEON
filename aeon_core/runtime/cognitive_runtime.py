@@ -20,6 +20,7 @@ from ..neural.attention_network import AttentionNetwork
 from ..neural.associative_memory_network import AssociativeMemoryNetwork
 from ..neural.prediction_network import PredictionNetwork
 from ..neural.abstraction_network import AbstractionNetwork
+from ..neural.base_network import NetworkOutput
 
 from ..processes.reflection_cycle import ReflectionCycle
 from ..processes.consolidation_cycle import ConsolidationCycle
@@ -125,11 +126,18 @@ class CognitiveRuntime:
         self.protocol.set_ethical_core(self.ethical)
 
         self.language_net = LanguageNetwork()
+        self.protocol.vector_dims = self.language_net.n_dims
         self.concept_net = ConceptNetwork()
         self.attention_net = AttentionNetwork()
         self.associative_net = AssociativeMemoryNetwork()
         self.prediction_net = PredictionNetwork()
         self.abstraction_net = AbstractionNetwork()
+
+        # Collaboration bookkeeping: the ``NetworkOutput`` produced by each of
+        # the specialised networks on the last processed experience.  All six
+        # networks now forward on every experience (see ``process_experience``),
+        # so this is the trace of their joint contribution.
+        self.last_network_outputs: dict[str, NetworkOutput] = {}
 
         self.reflection = ReflectionCycle()
         self.consolidation = ConsolidationCycle()
@@ -207,14 +215,17 @@ class CognitiveRuntime:
 
         self.scheduler = Scheduler()
         self._running = False
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._tick_count = 0
 
     def process_experience(self, experience: Experience) -> PhaseResults:
         with self._lock:
             self.state.update(total_experiences=self.state.total_experiences + 1)
 
+            network_outputs: dict[str, NetworkOutput] = {}
+
             lang_out = self.language_net.forward(self.workspace, self.objects, self.graph, self.memory, experience)
+            network_outputs[self.language_net.name] = lang_out
             if lang_out.metadata.get("embedding"):
                 experience.embedding = lang_out.metadata["embedding"]
                 intent_val = lang_out.metadata.get("intent", "informational")
@@ -224,8 +235,23 @@ class CognitiveRuntime:
 
             if experience.embedding:
                 concept_out = self.concept_net.forward(self.workspace, self.objects, self.graph, self.memory)
+                network_outputs[self.concept_net.name] = concept_out
                 for oid, score in concept_out.activations.items():
                     self.workspace.load(oid, score)
+
+            # The remaining four specialised networks read the shared workspace
+            # and feed their activations back into it (attention → associative
+            # memory → prediction → abstraction).  Previously they were
+            # instantiated but never invoked, so the assembly never ran as a
+            # whole; now every network collaborates on the same experience.
+            for net in (self.attention_net, self.associative_net,
+                        self.prediction_net, self.abstraction_net):
+                net_out = net.forward(self.workspace, self.objects, self.graph, self.memory)
+                network_outputs[net.name] = net_out
+                for oid, score in net_out.activations.items():
+                    self.workspace.load(oid, score)
+
+            self.last_network_outputs = network_outputs
 
             results = self.protocol.process(experience)
 
@@ -400,6 +426,20 @@ class CognitiveRuntime:
         )
 
         return results
+
+    def network_contributions(self) -> dict:
+        """Per-network contribution on the last processed experience.
+
+        Read-only view of the neural collaboration: how many workspace
+        activations and proposals each specialised network contributed.
+        """
+        return {
+            name: {
+                "activations": len(out.activations),
+                "proposals": len(out.proposals),
+            }
+            for name, out in self.last_network_outputs.items()
+        }
 
     def tick(self):
         previous_state = self.state.to_dict()

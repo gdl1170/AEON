@@ -37,7 +37,7 @@ const SnapshotComparisonPanel: React.FC = () => {
 
   const MetricCard = ({ label, value, color }: { label: string; value: number; color: string }) => (
     <div className="glass rounded-xl p-4 border border-white/5 text-center">
-      <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">{label}</div>
+      <div className="text-2xs text-gray-500 uppercase tracking-wider mb-1">{label}</div>
       <div className={`text-lg font-bold ${color}`}>{(value * 100).toFixed(1)}%</div>
     </div>
   );
@@ -48,7 +48,7 @@ const SnapshotComparisonPanel: React.FC = () => {
 
       <div className="flex flex-wrap gap-3 mb-4 items-end">
         <div>
-          <label className="text-[10px] text-gray-500 block mb-1">State A</label>
+          <label className="text-2xs text-gray-500 block mb-1">State A</label>
           <select value={snapA} onChange={e => setSnapA(e.target.value)}
             className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white">
             <option value="current">Current State</option>
@@ -58,7 +58,7 @@ const SnapshotComparisonPanel: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="text-[10px] text-gray-500 block mb-1">State B</label>
+          <label className="text-2xs text-gray-500 block mb-1">State B</label>
           <select value={snapB} onChange={e => setSnapB(e.target.value)}
             className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white">
             <option value="current">Current State</option>

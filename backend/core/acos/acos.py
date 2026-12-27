@@ -13,7 +13,7 @@ import json
 import logging
 import os
 import time
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from core.acos.attention import GlobalCognitiveAttention
 from core.acos.cortex import EvolutionaryCortex
@@ -27,19 +27,14 @@ from core.acos.plugins import PluginRegistry
 from core.acos.reality_loop import RealityLearningLoop
 from core.acos.thought import ThoughtGenerationEngine
 from core.acos.workspace import ConceptWorkspace
+from core.state_artifacts import state_artifact_path, write_state_artifact
 
 log = logging.getLogger(__name__)
 
 
 def _acos_state_path() -> str:
-    override = os.getenv("ACOS_STATE_PATH", "").strip()
-    if override:
-        return override
-    here = os.path.dirname(os.path.abspath(__file__))
-    backend_root = os.path.dirname(os.path.dirname(here))
-    data_dir = os.path.join(backend_root, "data")
-    os.makedirs(data_dir, exist_ok=True)
-    return os.path.join(data_dir, "acos_state.json")
+    """Resolved via the governance gate (AEON_DATA_DIR / ACOS_STATE_PATH aware)."""
+    return state_artifact_path("acos_state.json")
 
 
 class ACOS:
@@ -229,6 +224,13 @@ class ACOS:
     # ── persistence ────────────────────────────────────────────────────
 
     def save_state(self) -> bool:
+        """Persist the ACOS genome through the single governance write gate.
+
+        Previously a raw ``open(_acos_state_path(), "w")`` bypassed the
+        maintenance choke-point, so the live dev server re-stamped
+        ``acos_state.json`` every save cycle even with maintenance mode ON
+        (gap g39). All sidecar writes now go through core.state_artifacts.
+        """
         try:
             payload = {
                 "genome": self.genome.to_dict(),
@@ -237,18 +239,17 @@ class ACOS:
                 "profile": self.adaptive.profile_key,
                 "saved_at": time.time(),
             }
-            with open(_acos_state_path(), "w", encoding="utf-8") as fh:
-                json.dump(payload, fh, ensure_ascii=False, indent=2)
-            return True
+            return write_state_artifact("acos_state.json", payload, artifact="acos_state.json").written
         except Exception:
             log.exception("ACOS state save failed")
             return False
 
     def load_state(self) -> bool:
         try:
-            if not os.path.exists(_acos_state_path()):
+            path = state_artifact_path("acos_state.json")
+            if not os.path.exists(path):
                 return False
-            with open(_acos_state_path(), "r", encoding="utf-8") as fh:
+            with open(path, "r", encoding="utf-8") as fh:
                 payload = json.load(fh)
             if payload.get("genome"):
                 self.genome = CognitiveGenome.from_dict(payload["genome"])

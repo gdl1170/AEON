@@ -163,10 +163,10 @@ export default function NetworkGraphPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <p className="text-[10px] text-gray-500">
+        <p className="text-2xs text-gray-500">
           {peers.filter(p => p.status === "online").length} online · {peers.length} total
         </p>
-        <button onClick={refreshAll} className="px-2 py-1 rounded text-[10px] font-mono text-gray-500 border border-white/10 hover:border-white/20 hover:text-gray-300 transition-all">
+        <button onClick={refreshAll} className="px-2 py-1 rounded text-2xs font-mono text-gray-500 border border-white/10 hover:border-white/20 hover:text-gray-300 transition-all">
           ↻ Refresh
         </button>
       </div>
@@ -186,7 +186,7 @@ export default function NetworkGraphPage() {
             <span className="font-medium text-white">{selectedNode}</span>
           </div>
           {peers.filter(p => p.aeon_id === selectedNode).map(p => (
-            <div key={p.aeon_id} className="grid grid-cols-3 gap-1 text-[10px] font-mono text-gray-400">
+            <div key={p.aeon_id} className="grid grid-cols-3 gap-1 text-2xs font-mono text-gray-400">
               <span>Trust: {(p.trust_score * 100).toFixed(0)}%</span>
               <span>Latency: {p.latency ? `${(p.latency * 1000).toFixed(0)}ms` : "—"}</span>
               <span>Level: {p.cognitive_level.toFixed(2)}</span>

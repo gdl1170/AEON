@@ -6,8 +6,9 @@ from typing import Any, Optional
 
 from core.dcf.accf.config import ACCFConfig
 from core.dcf.accf.models import (
-    Discovery, Experiment, LearningEvent, NarrativeEvent,
-    Reflection, TellingEvent, TellingEventType, ThinkingEvent,
+    TellingEvent,
+    TellingEventType,
+    ThinkingEvent,
     ThinkingEventType,
 )
 

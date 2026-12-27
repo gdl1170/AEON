@@ -5,16 +5,12 @@ import → KnowledgeItem → consolidation → memory → KG → retrieval → a
 """
 
 import json
-import os
 import time
 from pathlib import Path
 
-import numpy as np
 import pytest
 
 from core.state_manager import get_state
-from models.query_intent import IntentResult, IntentType
-
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 TEST_DATASET = DATA_DIR / "terra_knowledge_test.json"
@@ -28,8 +24,9 @@ def _ensure_terra_imported(memory, engine):
     data = load_test_data()
     for fact in data["facts"]:
         emb = engine.embed_text(fact)
-        from core.evolutionary_memory import KnowledgeItem
         import uuid
+
+        from core.evolutionary_memory import KnowledgeItem
         ki = KnowledgeItem(
             id=str(uuid.uuid4()),
             content=fact,
@@ -191,8 +188,9 @@ def test_import_terra_knowledge(memory, sm):
     imported_ids = []
     for fact in data["facts"]:
         emb = engine.embed_text(fact)
-        from core.evolutionary_memory import KnowledgeItem
         import uuid
+
+        from core.evolutionary_memory import KnowledgeItem
         ki = KnowledgeItem(
             id=str(uuid.uuid4()),
             content=fact,

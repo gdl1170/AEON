@@ -6,8 +6,6 @@ evoluto", "quali relazioni hai creato", "quali competenze possiedi",
 and answered from real internal data only.
 """
 
-import numpy as np
-import pytest
 
 from core.cognitive.self_knowledge import (
     SELF_KNOWLEDGE_RANKING,
@@ -122,10 +120,9 @@ class TestRankingAnswer:
         assert response is not None
         assert response.category == SELF_KNOWLEDGE_RANKING
         text = response.answer
-        assert "Domini più sviluppati" in text
+        assert "Domini conosciuti" in text
         assert "Python" in text
-        assert "Concetti più evoluti" in text
-        assert "Relazioni create" in text
+        assert "Conoscenza consolidata verificata" in text
         assert "Documenti" in text
         assert response.confidence > 0.3
 
@@ -133,9 +130,17 @@ class TestRankingAnswer:
         layer = self._layer()
         response = layer.answer("qual è la tua conoscenza più consolidata")
         assert response is not None
-        assert "Conoscenza più consolidata" in response.answer
+        assert "Conoscenza consolidata verificata" in response.answer
         assert "Python" in response.answer
         assert "%" in response.answer
+
+    def test_relations_line_declares_snapshot_not_delta(self):
+        # The count is len(kg.edges): a SNAPSHOT of the graph, not a per-run
+        # delta. The label must not claim creation ("Relazioni create").
+        layer = self._layer()
+        text = layer.answer("quali relazioni hai creato").answer
+        assert "Relazioni nel grafo (istantanea)" in text
+        assert "Relazioni create" not in text
 
     def test_answer_without_store_falls_back_to_memory(self):
         layer = self._layer(with_store=False)

@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
-
-import numpy as np
+from dataclasses import dataclass
+from typing import Dict, List
 
 
 @dataclass

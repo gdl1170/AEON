@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 import numpy as np
 
@@ -46,12 +46,36 @@ class InternalThoughtEngine:
             "self_evaluation", "connection_discovery", "planning",
         ]
 
+    def _add_thought(self, thought: InternalThought) -> Optional[InternalThought]:
+        for existing in self.thoughts:
+            if not existing.resolved and existing.content == thought.content:
+                return None
+        self.thoughts.append(thought)
+        self._total_generated += 1
+        return thought
+
     def generate_thoughts(self, curiosity_score: float,
                           knowledge_gaps: List[str],
                           avg_confidence: float,
                           error_rate: float,
                           neuron_count: int,
                           max_thoughts: int = 3) -> List[InternalThought]:
+        """Generate session-local internal thoughts.
+
+        ``error_rate`` is accepted for call-site compatibility but is
+        deliberately NOT turned into a Thought. It used to emit
+        ``"Error rate at {error_rate:.2f} — reviewing recent strategies"``,
+        which made a moving average look like an accumulating insight:
+        ``_add_thought`` dedupes on the whole content string, so every new
+        value at ``:.2f`` precision created a permanent new thought, the
+        session-local list drifted with the moving window, and the metric was
+        rendered under 'Ipotesi aperte' — as if an open hypothesis rather
+        than a measurement of recent strategies.
+
+        The value is a MEASUREMENT, not a hypothesis. It is now derived
+        directly from the persisted evaluator history and rendered on its own
+        axis by ``KnowledgeSummaryBuilder.build_cognitive``.
+        """
         now = time.time()
         if now - self._last_generation < self._cooldown:
             return []
@@ -67,21 +91,8 @@ class InternalThoughtEngine:
                     confidence=curiosity_score * 0.7,
                     category="knowledge_gap",
                 )
-                self.thoughts.append(thought)
-                generated.append(thought)
-                self._total_generated += 1
-
-        if error_rate > 0.3:
-            thought = InternalThought(
-                thought_id=f"error_{int(now)}_{self._total_generated}",
-                content=f"Error rate at {error_rate:.2f} — reviewing recent strategies",
-                source="reflection",
-                confidence=0.6,
-                category="self_evaluation",
-            )
-            self.thoughts.append(thought)
-            generated.append(thought)
-            self._total_generated += 1
+                if self._add_thought(thought) is not None:
+                    generated.append(thought)
 
         if neuron_count < 10:
             thought = InternalThought(
@@ -91,9 +102,8 @@ class InternalThoughtEngine:
                 confidence=0.5,
                 category="planning",
             )
-            self.thoughts.append(thought)
-            generated.append(thought)
-            self._total_generated += 1
+            if self._add_thought(thought) is not None:
+                generated.append(thought)
 
         if curiosity_score > 0.6:
             thought = InternalThought(
@@ -103,9 +113,8 @@ class InternalThoughtEngine:
                 confidence=curiosity_score * 0.8,
                 category="curiosity",
             )
-            self.thoughts.append(thought)
-            generated.append(thought)
-            self._total_generated += 1
+            if self._add_thought(thought) is not None:
+                generated.append(thought)
 
         if avg_confidence < 0.4:
             thought = InternalThought(
@@ -115,9 +124,8 @@ class InternalThoughtEngine:
                 confidence=0.5,
                 category="self_evaluation",
             )
-            self.thoughts.append(thought)
-            generated.append(thought)
-            self._total_generated += 1
+            if self._add_thought(thought) is not None:
+                generated.append(thought)
 
         if len(self.thoughts) > 100:
             self.thoughts = self.thoughts[-50:]
@@ -136,11 +144,10 @@ class InternalThoughtEngine:
             confidence=avg_conf * 0.6,
             category="hypothesis",
         )
-        self.thoughts.append(thought)
-        self._total_generated += 1
+        added = self._add_thought(thought)
         if len(self.thoughts) > 100:
             self.thoughts = self.thoughts[-50:]
-        return thought
+        return added
 
     def resolve_thought(self, thought_id: str, resolution: str) -> bool:
         for t in self.thoughts:

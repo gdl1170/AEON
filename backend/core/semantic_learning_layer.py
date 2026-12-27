@@ -12,6 +12,7 @@ from core.kg_authority_router import KGWriteRouter
 from core.knowledge_consolidation import KnowledgeConsolidationSystem
 from core.knowledge_facts import make_provenance
 
+from core.error_handling import log_silent_error
 log = logging.getLogger("aeon.semantic_learning")
 
 
@@ -119,6 +120,20 @@ _STOP_PHRASE = re.compile(
     re.I,
 )
 
+# Italian function words that masquerade as proper nouns when capitalised but
+# must never become standalone KG concepts.  Kept minimal: only words that
+# actually appeared in the bypass-noise corpus (Alfabit 37 bare nodes).
+_FUNCTION_LABELS_IT = frozenset({
+    "altre", "altri", "altra", "altro",
+    "numerose", "numerosi", "numerosa", "numeroso",
+    "incuriosire",
+})
+
+
+def _is_function_label(label: str) -> bool:
+    """True for Italian function words that must not become KG concepts."""
+    return label.lower().strip() in _FUNCTION_LABELS_IT
+
 
 class SemanticLearningLayer:
     """Transforms raw text into structured knowledge (spec section 1).
@@ -214,11 +229,16 @@ class SemanticLearningLayer:
             return self._acquisition.ingest_fact(
                 node_id, content, confidence=confidence, sources=sources,
             )
-        node = self._kg.nodes.get(node_id) if self._kg is not None else None
-        return bool(node and node.add_fact(
-            content=content, kind="fact", confidence=confidence,
-            sources=sources or [],
-        ))
+        if self._kg is None:
+            return False
+        from core.graph_ingestion import safe_add_fact
+        from core.knowledge_acquisition_engine import authorized_write
+
+        with authorized_write():
+            return safe_add_fact(
+                self._kg, node_id, content,
+                confidence=confidence, sources=sources,
+            )
 
     def _w_register_source(self, node_id: str, source: str) -> None:
         if self._acquisition is not None and self._kg is not None:
@@ -243,6 +263,108 @@ class SemanticLearningLayer:
             self._acquisition.consolidate_node(node, reasoning_count=reasoning_count)
         else:
             self.consolidation.update_node(node, self._kg, reasoning_count=reasoning_count)
+
+    # ── Candidate routing (PARTE 3) ──
+
+    def submit_candidates(self, text: str, source: str = "") -> Dict[str, Any]:
+        """Extract and submit as CandidateKnowledge through the KAE.
+
+        Same contract as ``process_file_into_knowledge`` /
+        ``submit_extracted_knowledge`` (web_files.py:211): concepts and
+        relations become pending candidates validated by the KAE pipeline
+        instead of being written directly to the Knowledge Graph.
+        Grammar/entity filter applied: Italian function words (altre,
+        numerose, incuriosire…) are excluded before submission.
+        """
+        report: Dict[str, Any] = {
+            "source": source,
+            "success": False,
+            "candidates_submitted": 0,
+            "candidates_duplicated": 0,
+            "nodes_ingested": 0,
+            "candidate_ids": [],
+            "extracted_concepts": 0,
+            "extracted_relations": 0,
+            "extracted_entities": 0,
+        }
+        acquisition = self._acquisition
+        if acquisition is None:
+            report["error"] = "no_acquisition"
+            return report
+        if not text or not text.strip():
+            return report
+
+        try:
+            from core.knowledge_extraction import (
+                extract_knowledge,
+                submit_extracted_knowledge,
+            )
+
+            # Same contract as process_file_into_knowledge (web_files.py:211):
+            # extraction via the canonical extract_knowledge producer, bonus
+            # 0.2 aligned with the file_upload channel, submission through
+            # submit_extracted_knowledge. Grammar/entity filter applied here:
+            # Italian function words never reach the candidate store.
+            extraction = extract_knowledge(text, source=f"file:{source}")
+
+            extraction.concepts = [
+                c for c in extraction.concepts
+                if not _is_function_label(c.label)
+            ]
+            extraction.entities = [
+                e for e in extraction.entities
+                if not _is_function_label(getattr(e, "name", None) or "")
+            ]
+            extraction.relations = [
+                r for r in extraction.relations
+                if not _is_function_label(r.subject)
+                and not _is_function_label(r.object)
+            ]
+
+            report["extracted_concepts"] = len(extraction.concepts)
+            report["extracted_relations"] = len(extraction.relations)
+            report["extracted_entities"] = len(extraction.entities)
+
+            summary = submit_extracted_knowledge(
+                acquisition=acquisition,
+                result=extraction,
+                source=f"file:{source}",
+                context=f"Documento caricato: {source}",
+                confidence_bonus=0.2,
+            )
+
+            report["candidates_submitted"] = summary.get("candidates_submitted", 0)
+            report["candidates_duplicated"] = summary.get("candidates_duplicated", 0)
+            report["nodes_ingested"] = summary.get("nodes_ingested", 0)
+            report["candidate_ids"] = summary.get("candidate_ids", [])
+
+            # Same as process_file_into_knowledge: submitted candidates are
+            # routed through the ValidationPipeline, never left pending.
+            if report["candidates_submitted"] > 0 and hasattr(acquisition, "validate_candidate"):
+                for cid in summary.get("candidate_ids", []):
+                    if not cid:
+                        continue
+                    try:
+                        state = acquisition.validate_candidate(cid)
+                        log.info(
+                            "Semantic channel: candidate %s → %s (doc %s)",
+                            cid, state, source,
+                        )
+                        report.setdefault("candidates_validated", 0)
+                        if state == "validated":
+                            report["candidates_validated"] += 1
+                    except Exception:
+                        log.debug("validate_candidate(%s) failed for '%s'", cid, source,
+                                  exc_info=True)
+            report.setdefault("candidates_validated", 0)
+
+            report["success"] = True
+
+        except Exception as exc:
+            log.exception("Semantic candidate submission failed for %s", source)
+            report["error"] = str(exc)[:300]
+
+        return report
 
     # ── Public API ──
 
@@ -367,8 +489,8 @@ class SemanticLearningLayer:
         try:
             from core.persistence import mark_dirty
             mark_dirty("knowledge_graph")
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("semantic_learning_layer", "internal", exc=exc)
 
         return report
 
@@ -452,8 +574,8 @@ class SemanticLearningLayer:
             try:
                 from core.persistence import mark_dirty
                 mark_dirty("knowledge_graph")
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_learning_layer", "internal", exc=exc)
         except Exception:
             log.exception("import_profile failed for %s", domain)
         return report
@@ -683,6 +805,6 @@ class SemanticLearningLayer:
         if self.embed_fn is not None:
             try:
                 return np.asarray(self.embed_fn(text), dtype=float)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("semantic_learning_layer", "internal", exc=exc)
         return np.zeros(384)

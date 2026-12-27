@@ -2,13 +2,12 @@ from __future__ import annotations
 
 import logging
 import re
-import time
-import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
+from core.error_handling import log_silent_error
 from core.evolutionary_memory import KnowledgeItem
 
 log = logging.getLogger("aeon")
@@ -115,14 +114,14 @@ class CognitiveOrchestratorV2:
             else:
                 concept_scores[c] = 0.15
 
-        ontology_context = None
+        _ontology_context = None
         if activated_concepts and self._ontology:
             for c in concepts:
                 node = self._ontology.find_node(c)
                 if node:
                     rels = self._ontology.get_relations(node.id)
                     if rels:
-                        ontology_context = node
+                        _ontology_context = node
                         break
 
         concept_relevance = float(np.mean(list(concept_scores.values()))) if concept_scores else 0.0
@@ -178,8 +177,8 @@ class CognitiveOrchestratorV2:
                     confidence = ro.confidence
                     premises = ro.premises
                     inference_steps = [f"deduction: {ro.conclusion}"]
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("cognitive_orchestrator_v2", "internal", exc=exc)
 
         elif intent == "simulation" and self._simulation_module:
             cognitive_process = "simulation"
@@ -189,8 +188,8 @@ class CognitiveOrchestratorV2:
                     answer = sr.predicted_outcome
                     confidence = sr.confidence
                     simulation_trace = sr
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("cognitive_orchestrator_v2", "internal", exc=exc)
 
         elif intent == "exploration" and self._creativity:
             cognitive_process = "creativity"
@@ -198,8 +197,8 @@ class CognitiveOrchestratorV2:
                 cr = self._creativity.generate(question)
                 if cr:
                     answer = cr
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("cognitive_orchestrator_v2", "internal", exc=exc)
 
         elif intent in ("knowledge", "information") and reasoning_trace is None:
             cognitive_process = "language"
@@ -213,7 +212,7 @@ class CognitiveOrchestratorV2:
         if memory_items:
             source_reliability = float(np.mean([m.confidence for m in memory_items[:5]]))
 
-        memory_relevance = 0.5
+        _memory_relevance = 0.5
         if memory_items:
             sims = []
             for m in memory_items[:5]:
@@ -222,7 +221,7 @@ class CognitiveOrchestratorV2:
                 ))
                 sims.append(s)
             if sims:
-                memory_relevance = float(np.mean(sims))
+                _memory_relevance = float(np.mean(sims))
 
         confidence = (
             neural_confidence * max(0.2, concept_relevance) *

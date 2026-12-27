@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { authedFetch } from "../../lib/api";
+import { useLiveRefresh } from "../../lib/polling";
 
 interface BeliefData {
   total: number;
@@ -17,14 +19,14 @@ const BeliefMonitor: React.FC<Props> = ({ baseUrl }) => {
   const fetchBeliefs = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${baseUrl}/observatory/v2/beliefs`);
+      const res = await authedFetch(`${baseUrl}/observatory/v2/beliefs`);
       const json = await res.json();
       setData(json);
     } catch { /* ignore */ }
     setLoading(false);
   };
 
-  useEffect(() => { fetchBeliefs(); }, [baseUrl]);
+  useLiveRefresh(fetchBeliefs, 5000, [baseUrl]);
 
   return (
     <div className="space-y-4">

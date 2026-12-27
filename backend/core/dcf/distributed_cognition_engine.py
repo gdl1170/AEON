@@ -5,8 +5,10 @@ import json
 import logging
 import os
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Callable, List, Optional
 
+from core.dcf.ccsf import CognitiveSecurityEngine, create_ccsf_engine
+from core.dcf.ccsf.config import CCSFConfig
 from core.dcf.config import DCFConfig
 from core.dcf.distributed_event_bus import DistributedEventBus
 from core.dcf.distributed_metrics import DistributedMetrics
@@ -18,8 +20,8 @@ from core.dcf.peer_discovery import PeerDiscovery
 from core.dcf.peer_registry import PeerRegistry
 from core.dcf.remote_state_manager import RemoteStateManager
 from core.dcf.trust_engine import TrustEngine
-from core.dcf.ccsf import create_ccsf_engine, CognitiveSecurityEngine
-from core.dcf.ccsf.config import CCSFConfig
+from core.error_handling import log_silent_error
+from core.state_artifacts import write_state_artifact
 
 log = logging.getLogger("aeon.dcf.engine")
 
@@ -172,13 +174,13 @@ class DistributedCognitionEngine:
                     event["data"],
                     source=event.get("source", "dcf"),
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("distributed_cognition_engine", "internal", exc=exc)
         for cb in self._on_event:
             try:
                 cb(event)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("distributed_cognition_engine", "internal", exc=exc)
 
     async def start(self):
         if self._running:
@@ -491,8 +493,8 @@ class DistributedCognitionEngine:
                 "trust": self.trust_engine.export_state(),
                 "metrics": self.metrics.get_snapshot().to_dict(),
             }
-            with open(save_path, "w") as f:
-                json.dump(state, f, indent=2, default=str)
+            if not write_state_artifact(save_path, state, indent=2, default=str, artifact="dcf_state.json"):
+                return False
             self.ccsf.save_state()
             return True
         except Exception as exc:

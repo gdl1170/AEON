@@ -1,0 +1,1929 @@
+{
+ "version": 3,
+ "date": "2026-12-27",
+ "pattern": "verbo [preposizione][/voce] segno [?condizione]. voce: c copula, p passivo o participio (soggetto = chi subisce), r riflessivo; segno: > nello stesso ordine, < scambia soggetto e oggetto, @ tra oggetto diretto e complemento",
+ "predicates": [
+  {
+   "id": "IS_A",
+   "label": "è un tipo di",
+   "definition": "Una classe rientra in una classe più ampia.",
+   "domain": "generale",
+   "kind": "gerarchica",
+   "direction": "classe specifica → classe più ampia",
+   "inverse": "",
+   "graph": "is_a",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "essere/c >"
+    ],
+    "en": [
+     "be/c >"
+    ]
+   },
+   "positive": [
+    "I gatti sono mammiferi."
+   ],
+   "negative": [
+    "La CPU è un componente del computer. (PART_OF)",
+    "Python è un linguaggio. (INSTANCE_OF: Python è un nome)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "INSTANCE_OF",
+   "label": "è un",
+   "definition": "Una cosa con un nome proprio appartiene a una classe.",
+   "domain": "generale",
+   "kind": "gerarchica",
+   "direction": "nome → classe",
+   "inverse": "",
+   "graph": "is_a",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "essere/c > ?name"
+    ],
+    "en": [
+     "be/c > ?name"
+    ]
+   },
+   "positive": [
+    "Linux è un sistema operativo."
+   ],
+   "negative": [
+    "Il kernel è un programma. (IS_A: kernel non è un nome)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "PART_OF",
+   "label": "fa parte di",
+   "definition": "Una parte appartiene a un intero.",
+   "domain": "generale",
+   "kind": "parte-tutto",
+   "direction": "parte → intero",
+   "inverse": "HAS_PART",
+   "graph": "part_of",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "fare parte di >",
+     "essere parte/c >",
+     "costituire parte di >",
+     "integrare in/p >"
+    ],
+    "en": [
+     "be part/c >"
+    ]
+   },
+   "positive": [
+    "La CPU è un componente del computer."
+   ],
+   "negative": [
+    "Linux è un sistema operativo. (INSTANCE_OF)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "HAS_PART",
+   "label": "è composto da",
+   "definition": "Un intero è fatto di parti.",
+   "domain": "generale",
+   "kind": "parte-tutto",
+   "direction": "intero → parte",
+   "inverse": "PART_OF",
+   "graph": "composed_of",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "comporre da/p >",
+     "costituire da/p >",
+     "formare da/p >",
+     "comporre di/p >",
+     "comporre di/r >",
+     "dotare di/p >",
+     "consistere di >",
+     "equipaggiare con/p >",
+     "avere > ?part",
+     "possedere > ?part"
+    ],
+    "en": [
+     "compose of/p >",
+     "consist of >",
+     "make up of/p >",
+     "equip with/p >",
+     "have > ?part"
+    ]
+   },
+   "positive": [
+    "L'acqua è composta da idrogeno e ossigeno."
+   ],
+   "negative": [
+    "Gli utenti hanno fiducia. (non è una parte)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "DEVELOPED_BY",
+   "label": "è sviluppato da",
+   "definition": "Una cosa è stata ideata o realizzata da qualcuno.",
+   "domain": "creazione",
+   "kind": "agentiva",
+   "direction": "opera → autore",
+   "inverse": "",
+   "graph": "created",
+   "swapped": true,
+   "subject_types": [
+    "SOFTWARE",
+    "HARDWARE",
+    "PROGRAMMING_LANGUAGE",
+    "FRAMEWORK",
+    "TECHNOLOGY",
+    "DOCUMENT",
+    "MODEL",
+    "METHOD",
+    "THEORY",
+    "ORGANIZATION",
+    "OTHER"
+   ],
+   "object_types": [
+    "PERSON",
+    "ORGANIZATION",
+    "OTHER"
+   ],
+   "expressions": {
+    "it": [
+     "sviluppare <",
+     "progettare <",
+     "inventare <",
+     "ideare <",
+     "fondare < ?named",
+     "concepire <",
+     "creare < ?maker",
+     "realizzare < ?maker",
+     "costruire < ?maker",
+     "scrivere < ?maker",
+     "programmare < ?maker",
+     "dipingere <",
+     "scolpire <",
+     "comporre < ?maker",
+     "disegnare < ?maker",
+     "modellare < ?maker"
+    ],
+    "en": [
+     "develop <",
+     "design <",
+     "invent <",
+     "found < ?named",
+     "devise <",
+     "create < ?maker",
+     "build < ?maker",
+     "write < ?maker",
+     "author <",
+     "engineer <",
+     "paint < ?maker",
+     "sculpt <",
+     "compose < ?maker",
+     "draw < ?maker"
+    ]
+   },
+   "positive": [
+    "Microsoft ha sviluppato Excel.",
+    "Excel è stato sviluppato da Microsoft."
+   ],
+   "negative": [
+    "Il docente crea una tabella. (CREATES)",
+    "Microsoft potrebbe sviluppare un programma. (possibilità, non fatto)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "CREATES",
+   "label": "crea",
+   "definition": "Qualcuno o qualcosa dà origine a un risultato.",
+   "domain": "generale",
+   "kind": "agentiva",
+   "direction": "chi crea → risultato",
+   "inverse": "",
+   "graph": "produces",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "creare >",
+     "generare >",
+     "realizzare >",
+     "costruire >"
+    ],
+    "en": [
+     "create >",
+     "generate >",
+     "build >",
+     "construct >"
+    ]
+   },
+   "positive": [
+    "Il docente crea una tabella."
+   ],
+   "negative": [
+    "Guido van Rossum ha creato Python. (DEVELOPED_BY)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "USES",
+   "label": "usa",
+   "definition": "Qualcuno o qualcosa si serve di una cosa.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "chi usa → cosa usata",
+   "inverse": "",
+   "graph": "uses",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "usare >",
+     "utilizzare >",
+     "impiegare >",
+     "adoperare >",
+     "sfruttare >",
+     "avvalere di/r >",
+     "servire di/r >",
+     "fare uso di >"
+    ],
+    "en": [
+     "use >",
+     "employ >",
+     "utilize >",
+     "leverage >",
+     "make use of >"
+    ]
+   },
+   "positive": [
+    "Il protocollo HTTP usa la porta 80."
+   ],
+   "negative": [
+    "Il foglio serve per i calcoli. (USED_FOR)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "USED_FOR",
+   "label": "serve per",
+   "definition": "Lo scopo per cui si usa una cosa.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "cosa → scopo",
+   "inverse": "",
+   "graph": "used_for",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "servire per >",
+     "servire a >",
+     "usare per/p >",
+     "utilizzare per/p >",
+     "impiegare per/p >",
+     "usare per/r >",
+     "utilizzare per/r >",
+     "destinare a/p >"
+    ],
+    "en": [
+     "use to/p >",
+     "use for/p >",
+     "serve to >",
+     "serve for >",
+     "intend for/p >",
+     "design to/p >"
+    ]
+   },
+   "positive": [
+    "Il foglio elettronico serve per organizzare i dati."
+   ],
+   "negative": [
+    "Il programma usa la memoria. (USES)",
+    "Il valore è usato come maschera. (dice in che ruolo, non a che scopo)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "USED_TO_PROGRAM",
+   "label": "serve per programmare",
+   "definition": "Un linguaggio o uno strumento con cui si scrivono i programmi di un dispositivo.",
+   "domain": "informatica",
+   "kind": "funzionale",
+   "direction": "linguaggio → dispositivo o sistema",
+   "inverse": "",
+   "graph": "used_to_program",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [],
+    "en": []
+   },
+   "positive": [
+    "Il Brisk è usato per programmare la scheda Norvik."
+   ],
+   "negative": [
+    "Il Brisk è un linguaggio. (INSTANCE_OF)",
+    "Il Brisk serve per organizzare i dati. (USED_FOR)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "DEVELOPED_FOR",
+   "label": "è fatto per",
+   "definition": "La cosa o il sistema a cui è destinato un prodotto.",
+   "domain": "generale",
+   "kind": "sviluppo",
+   "direction": "prodotto → destinazione",
+   "inverse": "",
+   "graph": "developed_for",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "sviluppare per/p >",
+     "progettare per/p >",
+     "realizzare per/p >"
+    ],
+    "en": [
+     "develop for/p >",
+     "design for/p >",
+     "build for/p >"
+    ]
+   },
+   "positive": [
+    "La libreria Tolka è stata sviluppata per la scheda Norvik."
+   ],
+   "negative": [
+    "La libreria Tolka è stata sviluppata da Norvik. (DEVELOPED_BY)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "HAS_EXECUTION_MODEL",
+   "label": "è eseguito come",
+   "definition": "Il modo in cui si eseguono i programmi scritti in un linguaggio.",
+   "domain": "informatica",
+   "kind": "esecuzione",
+   "direction": "linguaggio → modo di esecuzione",
+   "inverse": "",
+   "graph": "has_execution_model",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [],
+    "en": []
+   },
+   "positive": [
+    "Il Brisk è un linguaggio interpretato."
+   ],
+   "negative": [
+    "Il Brisk gira sulla scheda Norvik. (RUNS_ON)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "RUNS_ON",
+   "label": "funziona su",
+   "definition": "Un programma si esegue su un sistema o una macchina.",
+   "domain": "informatica",
+   "kind": "funzionale",
+   "direction": "programma → sistema",
+   "inverse": "",
+   "graph": "runs_on",
+   "swapped": false,
+   "subject_types": [
+    "SOFTWARE",
+    "FRAMEWORK",
+    "PROGRAMMING_LANGUAGE",
+    "TECHNOLOGY",
+    "OTHER"
+   ],
+   "object_types": [
+    "SOFTWARE",
+    "HARDWARE",
+    "TECHNOLOGY",
+    "OTHER"
+   ],
+   "expressions": {
+    "it": [
+     "funzionare su >",
+     "girare su >",
+     "eseguire su/p >",
+     "eseguire < ?machine"
+    ],
+    "en": [
+     "run on >",
+     "work on > ?software",
+     "operate on > ?software",
+     "execute on/p >",
+     "run < ?machine",
+     "execute < ?machine"
+    ]
+   },
+   "positive": [
+    "Il programma funziona su Windows."
+   ],
+   "negative": [
+    "Il libro è sul tavolo. (LOCATED_IN)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "IMPLEMENTS",
+   "label": "implementa",
+   "definition": "Un prodotto realizza una specifica, un protocollo o un metodo.",
+   "domain": "informatica",
+   "kind": "funzionale",
+   "direction": "prodotto → specifica",
+   "inverse": "",
+   "graph": "implements",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "implementare >"
+    ],
+    "en": [
+     "implement >"
+    ]
+   },
+   "positive": [
+    "Il server implementa il protocollo HTTP."
+   ],
+   "negative": [
+    "Il programma è scritto in C. (IMPLEMENTED_IN)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "BELONGS_TO_CATEGORY",
+   "label": "rientra nella categoria",
+   "definition": "Una cosa è classificata in una categoria, una famiglia o un gruppo.",
+   "domain": "generale",
+   "kind": "gerarchica",
+   "direction": "elemento → categoria",
+   "inverse": "",
+   "graph": "is_a",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "appartenere a > ?class",
+     "rientrare in >",
+     "classificare come/p >",
+     "classificare tra/p >"
+    ],
+    "en": [
+     "belong to > ?class",
+     "classify as/p >",
+     "fall into >"
+    ]
+   },
+   "positive": [
+    "Il ragno appartiene alla classe degli aracnidi."
+   ],
+   "negative": [
+    "Il libro appartiene a Marco. (possesso)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "LOCATED_IN",
+   "label": "si trova in",
+   "definition": "Una cosa sta in un luogo.",
+   "domain": "generale",
+   "kind": "spaziale",
+   "direction": "cosa → luogo",
+   "inverse": "HOSTS",
+   "graph": "located_in",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [
+    "PLACE",
+    "HARDWARE",
+    "ORGANIZATION",
+    "OTHER"
+   ],
+   "expressions": {
+    "it": [
+     "trovare in/r >",
+     "trovare a/r >",
+     "situare in/p >",
+     "situare a/p >",
+     "collocare in/p >",
+     "ubicare in/p >",
+     "risiedere in >",
+     "sorgere in >",
+     "trovare su/r >",
+     "avere sede a >",
+     "avere sede in >",
+     "essere a/c > ?place",
+     "essere in/c > ?place",
+     "nascere in > ?now",
+     "nascere su > ?now",
+     "scorrere in >"
+    ],
+    "en": [
+     "locate in/p >",
+     "situate in/p >",
+     "be in/c > ?place",
+     "locate at/p >",
+     "lie in >",
+     "be at/c > ?place"
+    ]
+   },
+   "positive": [
+    "Il vulcano Etna si trova in Sicilia."
+   ],
+   "negative": [
+    "Il programma è in fase di prova. (non è un luogo)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "NEAR",
+   "label": "è vicino a",
+   "definition": "Una cosa sta vicino a un'altra, non dentro.",
+   "domain": "generale",
+   "kind": "spaziale",
+   "direction": "una cosa → l'altra",
+   "inverse": "",
+   "graph": "near",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "trovare vicino a/r >",
+     "essere vicino a/c >",
+     "situare vicino a/p >",
+     "trovare accanto a/r >",
+     "essere accanto a/c >"
+    ],
+    "en": [
+     "be near/c >",
+     "locate near/p >",
+     "be close to/c >",
+     "be next to/c >",
+     "lie near >"
+    ]
+   },
+   "positive": [
+    "Il lago si trova vicino a Siena."
+   ],
+   "negative": [
+    "Il lago si trova in Toscana. (LOCATED_IN)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "BORN_IN",
+   "label": "è nato a",
+   "definition": "Una persona è nata in un luogo.",
+   "domain": "generale",
+   "kind": "spaziale",
+   "direction": "persona → luogo",
+   "inverse": "",
+   "graph": "born_in",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [
+    "PLACE",
+    "OTHER"
+   ],
+   "expressions": {
+    "it": [
+     "nascere a > ?there",
+     "nascere in > ?there"
+    ],
+    "en": [
+     "bear in/p > ?there",
+     "bear at/p > ?there"
+    ]
+   },
+   "positive": [
+    "Dante nacque a Firenze."
+   ],
+   "negative": [
+    "Il Po nasce in Piemonte. (LOCATED_IN: è la sorgente di un fiume)",
+    "Dante nacque nel 1265. (una data non è un luogo)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "DIED_IN",
+   "label": "è morto a",
+   "definition": "Una persona è morta in un luogo.",
+   "domain": "generale",
+   "kind": "spaziale",
+   "direction": "persona → luogo",
+   "inverse": "",
+   "graph": "died_in",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [
+    "PLACE",
+    "OTHER"
+   ],
+   "expressions": {
+    "it": [
+     "morire a > ?there",
+     "morire in > ?there"
+    ],
+    "en": [
+     "die in > ?there",
+     "die at > ?there"
+    ]
+   },
+   "positive": [
+    "Dante morì a Ravenna."
+   ],
+   "negative": [
+    "Dante morì nel 1321. (una data non è un luogo)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "REQUIRES",
+   "label": "richiede",
+   "definition": "Una cosa ha bisogno di un'altra.",
+   "domain": "generale",
+   "kind": "dipendenza",
+   "direction": "cosa → requisito",
+   "inverse": "",
+   "graph": "requires",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "richiedere > ?need",
+     "necessitare di >",
+     "necessitare >",
+     "esigere >",
+     "avere bisogno di >",
+     "presupporre >"
+    ],
+    "en": [
+     "require >",
+     "need >",
+     "demand >"
+    ]
+   },
+   "positive": [
+    "L'installazione richiede una connessione."
+   ],
+   "negative": [
+    "Il modulo dipende da una libreria. (DEPENDS_ON)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "SUPPORTS",
+   "label": "supporta",
+   "definition": "Un sistema accetta o rende possibile una funzione, un formato, un dispositivo.",
+   "domain": "informatica",
+   "kind": "funzionale",
+   "direction": "sistema → funzione",
+   "inverse": "",
+   "graph": "supports",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "supportare >",
+     "sostenere > ?thing"
+    ],
+    "en": [
+     "support >"
+    ]
+   },
+   "positive": [
+    "Windows supporta questa funzionalità."
+   ],
+   "negative": [
+    "Windows non supporta questa funzionalità. (negata)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "DEPENDS_ON",
+   "label": "dipende da",
+   "definition": "Una cosa varia o funziona secondo un'altra.",
+   "domain": "generale",
+   "kind": "dipendenza",
+   "direction": "cosa → ciò da cui dipende",
+   "inverse": "",
+   "graph": "depends_on",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "dipendere da >"
+    ],
+    "en": [
+     "depend on >",
+     "rely on >",
+     "depend upon >"
+    ]
+   },
+   "positive": [
+    "Il modulo dipende da una libreria esterna."
+   ],
+   "negative": [
+    "Il modulo usa una libreria. (USES)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "DERIVED_FROM",
+   "label": "deriva da",
+   "definition": "Una cosa nasce da un'altra o si fonda su di essa.",
+   "domain": "generale",
+   "kind": "origine",
+   "direction": "cosa → origine",
+   "inverse": "",
+   "graph": "based_on",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "derivare da >",
+     "derivare da/p >",
+     "basare su/r >",
+     "basare su/p >",
+     "fondare su/r >",
+     "fondare su/p >",
+     "discendere da >"
+    ],
+    "en": [
+     "derive from >",
+     "derive from/p >",
+     "base on/p >",
+     "base upon/p >",
+     "descend from >",
+     "stem from >"
+    ]
+   },
+   "positive": [
+    "Android si basa sul kernel Linux."
+   ],
+   "negative": [
+    "Il Po nasce dal Monviso. (luogo di origine)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "PRODUCES",
+   "label": "produce",
+   "definition": "Una cosa ha un'altra come prodotto o effetto materiale.",
+   "domain": "generale",
+   "kind": "causale",
+   "direction": "produttore → prodotto",
+   "inverse": "",
+   "graph": "produces",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "produrre >",
+     "fabbricare >",
+     "emettere >",
+     "rilasciare > ?thing",
+     "secernere >",
+     "sintetizzare >",
+     "pubblicare >"
+    ],
+    "en": [
+     "produce >",
+     "manufacture >",
+     "emit >",
+     "yield >",
+     "secrete >",
+     "synthesize >",
+     "publish >"
+    ]
+   },
+   "positive": [
+    "Le api producono il miele."
+   ],
+   "negative": [
+    "Microsoft ha sviluppato Excel. (DEVELOPED_BY)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "CONTAINS",
+   "label": "contiene",
+   "definition": "Una cosa ha un'altra al suo interno.",
+   "domain": "generale",
+   "kind": "parte-tutto",
+   "direction": "contenitore → contenuto",
+   "inverse": "",
+   "graph": "contains",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "contenere >",
+     "includere >",
+     "comprendere > ?thing",
+     "racchiudere >"
+    ],
+    "en": [
+     "contain >",
+     "include >",
+     "comprise >",
+     "enclose >"
+    ]
+   },
+   "positive": [
+    "La pagina contiene testi e immagini."
+   ],
+   "negative": [
+    "Lo studente comprende la lezione. (capire)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "MANAGES",
+   "label": "gestisce",
+   "definition": "Chi amministra o coordina qualcosa.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "gestore → cosa gestita",
+   "inverse": "",
+   "graph": "manages",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "gestire >",
+     "amministrare >",
+     "coordinare >"
+    ],
+    "en": [
+     "manage >",
+     "administer >",
+     "coordinate >",
+     "handle >"
+    ]
+   },
+   "positive": [
+    "Il kernel gestisce i processi."
+   ],
+   "negative": [
+    "Il robot è controllato da un computer. (CONTROLS)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "CONTROLS",
+   "label": "controlla",
+   "definition": "Chi comanda o regola il comportamento di qualcosa.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "chi comanda → cosa comandata",
+   "inverse": "",
+   "graph": "controls",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "controllare >",
+     "comandare >",
+     "pilotare >",
+     "regolare >",
+     "governare >",
+     "dirigere >",
+     "supervisionare >",
+     "guidare >"
+    ],
+    "en": [
+     "control >",
+     "regulate >",
+     "command >",
+     "steer >",
+     "govern >",
+     "supervise >"
+    ]
+   },
+   "positive": [
+    "Il robot è controllato da un Raspberry Pi."
+   ],
+   "negative": [
+    "Il kernel gestisce i processi. (MANAGES)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "CONNECTS_TO",
+   "label": "è collegato a",
+   "definition": "Due cose sono unite da un collegamento.",
+   "domain": "generale",
+   "kind": "associativa",
+   "direction": "una cosa → l'altra",
+   "inverse": "",
+   "graph": "connects_to",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "collegare a/p >",
+     "connettere a/p >",
+     "collegare con/p >",
+     "collegare a/r >",
+     "connettere a/r >",
+     "collegare a @",
+     "connettere a @",
+     "allacciare a/p >"
+    ],
+    "en": [
+     "connect to/p >",
+     "connect to >",
+     "link to/p >",
+     "attach to/p >",
+     "connect to @",
+     "link to @",
+     "connect with/p >"
+    ]
+   },
+   "positive": [
+    "La scheda madre collega il processore alla memoria."
+   ],
+   "negative": [
+    "Il testo è collegato all'argomento. (RELATED_TO)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "RELATED_TO",
+   "label": "è in relazione con",
+   "definition": "Due cose hanno a che fare l'una con l'altra, senza dire come.",
+   "domain": "generale",
+   "kind": "associativa",
+   "direction": "nessuna",
+   "inverse": "RELATED_TO",
+   "graph": "associated_with",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "riguardare >",
+     "associare a/p >",
+     "correlare a/p >",
+     "legare a/p >",
+     "correlare con/p >",
+     "concernere >"
+    ],
+    "en": [
+     "relate to/p >",
+     "relate to >",
+     "associate with/p >",
+     "concern >"
+    ]
+   },
+   "positive": [
+    "Il capitolo riguarda le reti."
+   ],
+   "negative": [
+    "Python è un linguaggio. (dice di più: INSTANCE_OF)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "HAS_PROPERTY",
+   "label": "ha",
+   "definition": "Una cosa possiede una caratteristica o dispone di qualcosa.",
+   "domain": "generale",
+   "kind": "attributiva",
+   "direction": "cosa → caratteristica",
+   "inverse": "",
+   "graph": "has",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "avere >",
+     "possedere >",
+     "presentare > ?thing",
+     "disporre di >"
+    ],
+    "en": [
+     "have >",
+     "possess >",
+     "feature > ?thing"
+    ]
+   },
+   "positive": [
+    "Ogni sala ha un cartello di uscita."
+   ],
+   "negative": [
+    "Il computer ha un processore. (HAS_PART: è un suo componente)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "PROVIDES",
+   "label": "fornisce",
+   "definition": "Una cosa mette a disposizione un'altra.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "chi fornisce → cosa fornita",
+   "inverse": "",
+   "graph": "produces",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "fornire >",
+     "offrire >",
+     "garantire > ?thing"
+    ],
+    "en": [
+     "provide >",
+     "offer >",
+     "supply >"
+    ]
+   },
+   "positive": [
+    "Il server fornisce le pagine web."
+   ],
+   "negative": [
+    "Le api producono il miele. (PRODUCES)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "SAME_AS",
+   "label": "è la stessa cosa di",
+   "definition": "Due nomi della stessa cosa.",
+   "domain": "generale",
+   "kind": "identità",
+   "direction": "nessuna",
+   "inverse": "SAME_AS",
+   "graph": "same_as",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "coincidere con >",
+     "corrispondere a > ?never",
+     "equivalere a >",
+     "essere sinonimo/c >"
+    ],
+    "en": [
+     "coincide with >",
+     "be synonym/c >"
+    ]
+   },
+   "positive": [
+    "L'elaboratore coincide con il computer."
+   ],
+   "negative": [
+    "Excel e Calc sono fogli elettronici. (non sono la stessa cosa)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "IMPLEMENTED_IN",
+   "label": "è scritto in",
+   "definition": "Il linguaggio in cui un programma è scritto.",
+   "domain": "informatica",
+   "kind": "funzionale",
+   "direction": "programma → linguaggio",
+   "inverse": "",
+   "graph": "written_in",
+   "swapped": false,
+   "subject_types": [
+    "SOFTWARE",
+    "FRAMEWORK",
+    "PROGRAMMING_LANGUAGE",
+    "TECHNOLOGY",
+    "OTHER"
+   ],
+   "object_types": [
+    "PROGRAMMING_LANGUAGE",
+    "TECHNOLOGY",
+    "OTHER"
+   ],
+   "expressions": {
+    "it": [
+     "scrivere in/p > ?language",
+     "implementare in/p >",
+     "programmare in/p >",
+     "sviluppare in/p > ?language",
+     "realizzare in/p > ?language"
+    ],
+    "en": [
+     "write in/p > ?language",
+     "implement in/p >",
+     "program in/p >",
+     "code in/p >"
+    ]
+   },
+   "positive": [
+    "Il programma è scritto in Python."
+   ],
+   "negative": [
+    "Il libro è scritto in italiano. (lingua, non linguaggio di programmazione)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "CAPITAL_OF",
+   "label": "è la capitale di",
+   "definition": "Una città è la capitale di uno Stato o il capoluogo di una regione.",
+   "domain": "geografia",
+   "kind": "spaziale",
+   "direction": "città → territorio",
+   "inverse": "",
+   "graph": "capital_of",
+   "swapped": false,
+   "subject_types": [
+    "PLACE",
+    "OTHER"
+   ],
+   "object_types": [
+    "PLACE",
+    "OTHER"
+   ],
+   "expressions": {
+    "it": [
+     "essere capitale/c >",
+     "essere capoluogo/c >"
+    ],
+    "en": [
+     "be capital/c >"
+    ]
+   },
+   "positive": [
+    "Roma è la capitale dell'Italia."
+   ],
+   "negative": [
+    "Il capitale dell'azienda cresce. (denaro)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "FLOWS_INTO",
+   "label": "sfocia in",
+   "definition": "Un fiume termina in un mare, un lago o un altro fiume.",
+   "domain": "geografia",
+   "kind": "spaziale",
+   "direction": "fiume → foce",
+   "inverse": "",
+   "graph": "flows_into",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "sfociare in >",
+     "sboccare in >",
+     "gettare in/r >"
+    ],
+    "en": [
+     "flow into >"
+    ]
+   },
+   "positive": [
+    "Il Po sfocia nel mare Adriatico."
+   ],
+   "negative": [
+    "Il fiume attraversa la città. (CROSSES)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "CROSSES",
+   "label": "attraversa",
+   "definition": "Una cosa passa da una parte all'altra di un luogo.",
+   "domain": "geografia",
+   "kind": "spaziale",
+   "direction": "chi attraversa → luogo",
+   "inverse": "",
+   "graph": "crosses",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "attraversare >",
+     "bagnare > ?place"
+    ],
+    "en": [
+     "cross >"
+    ]
+   },
+   "positive": [
+    "Il fiume Tevere attraversa la città di Roma."
+   ],
+   "negative": [
+    "Il fiume sfocia nel mare. (FLOWS_INTO)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "ORBITS",
+   "label": "orbita attorno a",
+   "definition": "Un corpo celeste gira attorno a un altro.",
+   "domain": "scienze",
+   "kind": "spaziale",
+   "direction": "corpo → centro",
+   "inverse": "",
+   "graph": "orbits",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "orbitare intorno >",
+     "girare intorno > ?place",
+     "ruotare intorno > ?place",
+     "ruotare attorno > ?place",
+     "girare attorno > ?place",
+     "orbitare attorno >",
+     "orbitare > ?place"
+    ],
+    "en": [
+     "orbit >",
+     "orbit around >",
+     "revolve around >"
+    ]
+   },
+   "positive": [
+    "La Terra gira intorno al Sole."
+   ],
+   "negative": [
+    "Il satellite trasmette i dati. (non dice attorno a che cosa gira)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "CAUSES",
+   "label": "causa",
+   "definition": "Una cosa ha un'altra come conseguenza.",
+   "domain": "generale",
+   "kind": "causale",
+   "direction": "causa → effetto",
+   "inverse": "",
+   "graph": "causes",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "causare >",
+     "provocare >",
+     "portare a > ?thing",
+     "comportare >",
+     "originare >",
+     "innescare >",
+     "indurre >",
+     "scatenare >"
+    ],
+    "en": [
+     "cause >",
+     "provoke >",
+     "lead to >",
+     "trigger > ?event",
+     "induce >",
+     "result in >"
+    ]
+   },
+   "positive": [
+    "Il virus provoca una malattia."
+   ],
+   "negative": [
+    "Il fumo contiene catrame. (CONTAINS)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "ENABLES",
+   "label": "permette",
+   "definition": "Una cosa rende possibile un'azione.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "mezzo → azione",
+   "inverse": "",
+   "graph": "enables",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "permettere di >",
+     "consentire di >",
+     "permettere >",
+     "consentire >",
+     "abilitare >",
+     "attivare >",
+     "sbloccare >",
+     "facilitare >",
+     "agevolare >"
+    ],
+    "en": [
+     "enable >",
+     "allow >",
+     "permit >",
+     "enable to >",
+     "allow to >",
+     "facilitate >",
+     "unlock >"
+    ]
+   },
+   "positive": [
+    "Il programma permette di creare grafici."
+   ],
+   "negative": [
+    "Il programma richiede una password. (REQUIRES)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "IMPROVES",
+   "label": "migliora",
+   "definition": "Una cosa ne rende migliore un'altra o la favorisce.",
+   "domain": "generale",
+   "kind": "causale",
+   "direction": "causa → cosa migliorata",
+   "inverse": "",
+   "graph": "improves",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "migliorare > ?object",
+     "ottimizzare >",
+     "potenziare >",
+     "favorire >",
+     "aiutare > ?thing"
+    ],
+    "en": [
+     "improve >",
+     "enhance >",
+     "optimize >",
+     "foster >"
+    ]
+   },
+   "positive": [
+    "Il metodo migliora l'apprendimento."
+   ],
+   "negative": [
+    "Il filtro protegge la rete. (PROTECTS)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "PROTECTS",
+   "label": "protegge",
+   "definition": "Una cosa ne difende o ne conserva un'altra.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "difesa → cosa difesa",
+   "inverse": "",
+   "graph": "protects",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "proteggere >",
+     "difendere >",
+     "conservare > ?goods",
+     "preservare >",
+     "custodire >",
+     "tutelare >"
+    ],
+    "en": [
+     "protect >",
+     "defend >",
+     "safeguard >",
+     "preserve >",
+     "secure >"
+    ]
+   },
+   "positive": [
+    "Il firewall protegge la rete."
+   ],
+   "negative": [
+    "Il filtro migliora la rete. (IMPROVES)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "AFFECTS",
+   "label": "influenza",
+   "definition": "Una cosa ha effetto su un'altra: la cambia, la riduce, la aumenta.",
+   "domain": "generale",
+   "kind": "causale",
+   "direction": "causa → cosa influenzata",
+   "inverse": "",
+   "graph": "affects",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "influenzare >",
+     "determinare >",
+     "influire su >",
+     "incidere su >",
+     "danneggiare >",
+     "modificare >",
+     "alterare >",
+     "ridurre >",
+     "aumentare >",
+     "diminuire >",
+     "accelerare >",
+     "rallentare >",
+     "attenuare >",
+     "indebolire >",
+     "rafforzare >",
+     "peggiorare >",
+     "trasformare >",
+     "convertire >",
+     "correggere >",
+     "avere impatto su >",
+     "avere effetto su >",
+     "avere influenza su >"
+    ],
+    "en": [
+     "affect >",
+     "influence >",
+     "damage >",
+     "modify >",
+     "alter >",
+     "reduce >",
+     "increase >",
+     "decrease >",
+     "accelerate >",
+     "weaken >",
+     "strengthen >",
+     "worsen >",
+     "transform >",
+     "convert >",
+     "have impact on >",
+     "have effect on >",
+     "have influence on >"
+    ]
+   },
+   "positive": [
+    "La temperatura influenza la velocità."
+   ],
+   "negative": [
+    "Il fumo causa malattie. (CAUSES)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "PARTICIPATES_IN",
+   "label": "partecipa a",
+   "definition": "Chi prende parte a qualcosa.",
+   "domain": "generale",
+   "kind": "associativa",
+   "direction": "partecipante → evento",
+   "inverse": "",
+   "graph": "participates_in",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "partecipare a >"
+    ],
+    "en": [
+     "participate in >",
+     "take part in >"
+    ]
+   },
+   "positive": [
+    "Gli studenti partecipano al progetto."
+   ],
+   "negative": [
+    "Marco organizza la gara. (non è una partecipazione)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "PRECEDES",
+   "label": "precede",
+   "definition": "Una cosa viene prima di un'altra.",
+   "domain": "generale",
+   "kind": "temporale",
+   "direction": "prima → dopo",
+   "inverse": "",
+   "graph": "precedes",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "precedere >"
+    ],
+    "en": [
+     "precede >"
+    ]
+   },
+   "positive": [
+    "Il lampo precede il tuono."
+   ],
+   "negative": [
+    "Il capitolo contiene due tabelle. (CONTAINS)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "DISJOINT_WITH",
+   "label": "non è mai",
+   "definition": "Nessun elemento di una classe appartiene all'altra.",
+   "domain": "generale",
+   "kind": "logica",
+   "direction": "nessuna",
+   "inverse": "DISJOINT_WITH",
+   "graph": "disjoint_with",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [],
+    "en": []
+   },
+   "positive": [
+    "Nessun pesce è un mammifero."
+   ],
+   "negative": [
+    "Il salmone non è un mammifero. (nega di uno, non di tutta la classe)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "HOSTS",
+   "label": "ospita",
+   "definition": "Un luogo o un sistema accoglie una cosa o un evento.",
+   "domain": "generale",
+   "kind": "spaziale",
+   "direction": "luogo → cosa ospitata",
+   "inverse": "LOCATED_IN",
+   "graph": "hosts",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "ospitare >"
+    ],
+    "en": [
+     "host >"
+    ]
+   },
+   "positive": [
+    "Il museo ospita una collezione di fossili."
+   ],
+   "negative": [
+    "Il file contiene i dati. (CONTAINS)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "HELD_IN",
+   "label": "si svolge in",
+   "definition": "Un evento o un processo avviene in un luogo.",
+   "domain": "generale",
+   "kind": "spaziale",
+   "direction": "evento → luogo",
+   "inverse": "",
+   "graph": "held_in",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "svolgere a/r >",
+     "svolgere in/r >",
+     "tenere a/r >",
+     "tenere in/r >",
+     "avvenire in > ?place",
+     "avere luogo a >",
+     "avere luogo in >"
+    ],
+    "en": [
+     "hold in/p >",
+     "hold at/p >",
+     "take place in >",
+     "occur in > ?place"
+    ]
+   },
+   "positive": [
+    "La gara si svolge a Siena."
+   ],
+   "negative": [
+    "Il museo si trova a Siena. (LOCATED_IN)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "WORKS_AT",
+   "label": "lavora presso",
+   "definition": "Una persona lavora in un'organizzazione.",
+   "domain": "generale",
+   "kind": "agentiva",
+   "direction": "persona → organizzazione",
+   "inverse": "",
+   "graph": "works_at",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "lavorare presso >",
+     "lavorare a > ?place",
+     "lavorare in > ?place",
+     "lavorare per > ?place"
+    ],
+    "en": [
+     "work at > ?place",
+     "work for > ?place"
+    ]
+   },
+   "positive": [
+    "Anna lavora all'Università di Pisa."
+   ],
+   "negative": [
+    "Il motore lavora a pieno carico. (non è un luogo)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "READS",
+   "label": "legge",
+   "definition": "Una cosa legge, esamina o recupera dei dati o un testo.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "chi legge → cosa letta",
+   "inverse": "",
+   "graph": "reads",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "leggere >",
+     "rileggere >",
+     "scansionare >",
+     "consultare >",
+     "interpretare >",
+     "decodificare >",
+     "recuperare >"
+    ],
+    "en": [
+     "read >",
+     "scan >",
+     "parse >",
+     "decode >",
+     "retrieve >",
+     "fetch >",
+     "interpret >"
+    ]
+   },
+   "positive": [
+    "Il programma legge i dati del sensore."
+   ],
+   "negative": [
+    "Il programma usa il sensore. (USES)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "ANALYZES",
+   "label": "analizza",
+   "definition": "Una cosa ne esamina un'altra.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "chi esamina → cosa esaminata",
+   "inverse": "",
+   "graph": "analyzes",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "analizzare >",
+     "osservare >",
+     "esaminare >",
+     "studiare >",
+     "ispezionare >"
+    ],
+    "en": [
+     "analyze >",
+     "analyse >",
+     "examine >",
+     "inspect >",
+     "observe >",
+     "study >"
+    ]
+   },
+   "positive": [
+    "Il firewall analizza il traffico."
+   ],
+   "negative": [
+    "Il lettore legge i dati. (READS)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "WRITES",
+   "label": "scrive",
+   "definition": "Una cosa scrive, registra o memorizza dei dati.",
+   "domain": "generale",
+   "kind": "funzionale",
+   "direction": "chi scrive → cosa scritta",
+   "inverse": "",
+   "graph": "writes",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "scrivere >",
+     "registrare >",
+     "memorizzare >",
+     "salvare > ?data",
+     "archiviare >",
+     "stampare >",
+     "serializzare >",
+     "codificare >",
+     "immagazzinare >",
+     "conservare > ?data"
+    ],
+    "en": [
+     "write >",
+     "record >",
+     "store >",
+     "save > ?data",
+     "log >",
+     "archive >",
+     "print >",
+     "serialize >",
+     "encode >"
+    ]
+   },
+   "positive": [
+    "Il servizio registra gli errori."
+   ],
+   "negative": [
+    "Anna ha scritto un romanzo. (DEVELOPED_BY: lo ha creato una persona)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "PUMPS",
+   "label": "pompa",
+   "definition": "Una cosa spinge un liquido o un gas.",
+   "domain": "scienze",
+   "kind": "funzionale",
+   "direction": "pompa → cosa pompata",
+   "inverse": "",
+   "graph": "pumps",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "pompare >"
+    ],
+    "en": [
+     "pump >"
+    ]
+   },
+   "positive": [
+    "Il motore pompa l'acqua."
+   ],
+   "negative": [
+    "Il tubo contiene l'acqua. (CONTAINS)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  },
+  {
+   "id": "PREVENTS",
+   "label": "impedisce",
+   "definition": "Una cosa fa sì che un'altra non accada.",
+   "domain": "generale",
+   "kind": "causale",
+   "direction": "causa → cosa evitata",
+   "inverse": "",
+   "graph": "prevents",
+   "swapped": false,
+   "subject_types": [],
+   "object_types": [],
+   "expressions": {
+    "it": [
+     "prevenire >",
+     "impedire >",
+     "evitare >",
+     "scongiurare >"
+    ],
+    "en": [
+     "prevent >",
+     "avoid >"
+    ]
+   },
+   "positive": [
+    "Il vaccino previene la malattia."
+   ],
+   "negative": [
+    "Il firewall protegge la rete. (PROTECTS)"
+   ],
+   "source": "vocabolario AEON, scritto a mano",
+   "version": 1
+  }
+ ]
+}

@@ -15,7 +15,7 @@ const DebugOverlay = memo(function DebugOverlay() {
   if (!debugMode || !visible) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-80 max-h-[60vh] overflow-y-auto glass-strong rounded-lg p-3 space-y-2 text-[10px] font-mono shadow-2xl border border-primary/20">
+    <div className="fixed bottom-4 right-4 z-50 w-80 max-h-[60vh] overflow-y-auto glass-strong rounded-lg p-3 space-y-2 text-2xs font-mono shadow-2xl border border-primary/20">
       <div className="flex items-center justify-between">
         <span className="text-primary font-semibold text-xs">
           Debug Mode
@@ -72,7 +72,7 @@ const DebugOverlay = memo(function DebugOverlay() {
       <div className="border-t border-white/5 pt-2">
         <button
           onClick={() => setVisible(false)}
-          className="w-full text-center text-[10px] text-gray-600 hover:text-gray-400 py-1"
+          className="w-full text-center text-2xs text-gray-600 hover:text-gray-400 py-1"
         >
           Hide (Alt+Shift+D to show)
         </button>

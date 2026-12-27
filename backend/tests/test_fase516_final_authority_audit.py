@@ -97,10 +97,10 @@ def test_scanner_finds_promote_to_consolidated():
                        operation=f.FAMILY_EXPLICIT_PROMOTION)
 
 
-def test_scanner_finds_main_promote_to_consolidated():
+def test_scanner_does_not_invent_main_promote_path():
     findings = f.RepositoryAuthorityScanner().scan()
-    assert _finding_in(findings, file_suffix="main.py",
-                       operation=f.FAMILY_EXPLICIT_PROMOTION)
+    assert not _finding_in(findings, file_suffix="main.py",
+                           operation=f.FAMILY_EXPLICIT_PROMOTION)
 
 
 def test_scanner_finds_knowledgeitem_constructor():
@@ -209,10 +209,10 @@ def test_fase_audit_modules_are_authorized():
         assert hits and all(x.authority_level == f.CLASS_AUTHORIZED for x in hits)
 
 
-def test_main_is_authorized():
+def test_main_has_no_unclassified_authority_findings():
     findings = f.RepositoryAuthorityScanner().scan()
     hits = _finding_in(findings, file_suffix="main.py")
-    assert hits and all(x.authority_level == f.CLASS_AUTHORIZED for x in hits)
+    assert not hits
 
 
 def test_web_ingestion_is_legacy_allowed():
@@ -221,16 +221,22 @@ def test_web_ingestion_is_legacy_allowed():
     assert hits and all(x.authority_level == f.CLASS_LEGACY_ALLOWED for x in hits)
 
 
-def test_routes_is_legacy_allowed():
+def test_routes_file_removed_no_longer_a_legacy_entry():
+    # api/routes.py was dead code (shadowed by the api/routes/ package) and has
+    # been removed to eliminate the ~4600-line duplication with
+    # api/_routes_legacy.py. The authority scanner must therefore NOT report
+    # it as LEGACY_ALLOWED anymore.
     findings = f.RepositoryAuthorityScanner().scan()
     hits = _finding_in(findings, file_suffix="api/routes.py")
-    assert hits and all(x.authority_level == f.CLASS_LEGACY_ALLOWED for x in hits)
+    assert hits == []
 
 
-def test_legacy_routes_is_legacy_allowed():
+def test_legacy_routes_file_removed_no_longer_a_legacy_entry():
+    # api/_routes_legacy.py was removed on 2026-12-05: all 251 of its
+    # operations were served by modular routers registered before it.
     findings = f.RepositoryAuthorityScanner().scan()
-    hits = _finding_in(findings, file_suffix="api/_routes_legacy.py")
-    assert hits and all(x.authority_level == f.CLASS_LEGACY_ALLOWED for x in hits)
+    assert _finding_in(findings, file_suffix="api/_routes_legacy.py") == []
+    assert "backend/api/_routes_legacy.py" not in f._LEGACY_FILES
 
 
 def test_cognitive_memory_controller_is_legacy_allowed():
@@ -270,10 +276,17 @@ def test_concept_learning_engine_is_legacy_allowed():
     assert hits and all(x.authority_level == f.CLASS_LEGACY_ALLOWED for x in hits)
 
 
-def test_file_import_integration_is_legacy_allowed():
+def test_file_import_integration_has_no_direct_kg_write():
+    """file_import_integration routes knowledge via the KAE candidate store:
+    no safe_add_* / consolidated.add / KnowledgeItem / promote_* direct
+    writes may remain (INV-11 candidate-store admission)."""
     findings = f.RepositoryAuthorityScanner().scan()
     hits = _finding_in(findings, file_suffix="core/file_import_integration.py")
-    assert hits and all(x.authority_level == f.CLASS_LEGACY_ALLOWED for x in hits)
+    assert not hits, f"hidden write path: {hits}"
+    unsafe = [x for x in findings
+              if x.file.endswith("core/file_import_integration.py")
+              and x.authority_level == f.CLASS_UNSAFE]
+    assert not unsafe
 
 
 def test_error_evaluator_confidence_is_false_positive():

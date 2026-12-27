@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict
 
-import numpy as np
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from api.routes._shared import (
-    _sm, engine, learning_controller, reflection_engine, experience_replay,
-    state_analyzer, sufficiency_engine, trace,
+    _sm,
+    engine,
+    experience_replay,
+    learning_controller,
+    reflection_engine,
+    state_analyzer,
+    sufficiency_engine,
+    trace,
 )
 
 log = logging.getLogger("aeon")

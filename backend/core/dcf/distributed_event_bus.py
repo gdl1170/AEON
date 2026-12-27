@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Callable, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 
-from core.dcf.models import ArtifactType, CognitiveArtifact, DCFMessage, MessageType, PeerInfo
+from core.dcf.models import MessageType
+from core.error_handling import log_silent_error
+
+if TYPE_CHECKING:  # annotation-only names; no runtime import
+    from core.dcf.network_manager import DCMessage
 
 log = logging.getLogger("aeon.dcf.event_bus")
 
@@ -140,7 +144,7 @@ class DistributedEventBus:
                     event["data"],
                     source=event["source"],
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("distributed_event_bus", "internal", exc=exc)
 
         self.on_dcf_event("*", bridge)

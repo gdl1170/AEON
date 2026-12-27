@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import unicodedata
 from typing import Any, Dict, List, Optional
@@ -33,6 +34,17 @@ _NOISE_TOKENS = {
     "io", "tu", "lui", "lei", "noi", "voi", "loro", "egli", "ella",
     "esso", "essa", "essi", "esse", "you", "he", "she", "we", "they",
     "me", "him", "her", "us", "them",
+    # Interrogative/relative pronouns and adverbs: a function word alone
+    # ("Qual", "Come", "Cosa", "Dove") can never denote a concept, even when
+    # capitalized at sentence start (it would otherwise become a KG node when
+    # a question frame like "Qual è X?" is mined as a fact).
+    "qual", "quale", "quali", "qual'", "cosa", "cose", "come", "dove",
+    "quando", "chi", "quanto", "quanti", "quante", "perche", "perché",
+    "which", "whatever", "whose", "whoever",
+    # Short adverbs and auxiliaries that end in a vowel: never a concept.
+    "poi", "qui", "qua", "ora", "mai", "sia", "già", "gia", "pure", "tale",
+    "sono", "era", "ero", "fui", "fosse", "ieri", "oggi", "fino", "bene",
+    "dunque", "ossia", "ovvero",
 }
 
 _GENERIC_NOUNS = {
@@ -43,14 +55,199 @@ _GENERIC_NOUNS = {
     "item", "way", "kind", "type", "part", "case", "point", "data", "info",
 }
 
+# Whole forms only. The pattern used to end in ``\\w*``, so every noun that merely
+# BEGINS like a verb was refused as one: "do" took "documento" and "Donatello",
+# "go" took "Google", "use" took "user", "contain" took "container". English
+# words that are nouns as often as verbs ("set", "function", "call", "import")
+# are not listed.
 _VERB_PATTERNS = [
-    r"^(essere|avere|fare|dire|andare|venire|potere|volere|dare|vedere|sapere|stare|parlare|pensare|trovare|chiedere|portare|lasciare|mettere|sembrare|prendere|uscire|chiamare|arrivare|passare|dovere|tornare|uscire|cercare|trovare|capire|rendere|perdere|scrivere|leggere|creare|usare|utilizzare|mostrare|produrre|fornire|ottenere|cambiare|sviluppare|costruire|lavorare|studiare|imparare|insegnare|rispondere|vedere|guardare|ascoltare|sentire|aprire|chiudere|iniziare|finire|continuare|rimanere|diventare|succedere|esistere|seguire|ricordare|dimenticare|aiutare|provare|aspettare|sperare|immaginare|supporre|aumentare|diminuire|gestire|migliorare|funzionare|definire|rappresentare|contenere|comporre|descrivere|identificare|misurare|calcolare|confrontare|collegare|trasformare|convertire|valutare|analizzare|verificare|controllare|installare|eseguire|compilare|interpretare|importare|esportare|implementare|integrare|migrare|deploy|render|get|set|add|remove|update|delete|create|make|use|have|be|do|say|go|can|will|see|know|think|find|ask|call|put|take|come|look|give|tell|work|start|show|open|close|run|build|write|read|learn|teach|help|try|wait|hope|increase|decrease|manage|improve|function|define|represent|contain|describe|identify|measure|calculate|compare|connect|transform|convert|evaluate|analyze|check|install|execute|compile|interpret|import|export|implement|supportare|supporta|contiene|contengono|migliora|migliorano|semplifica|semplificano|gestisce|gestiscono|fornisce|forniscono|produce|producono|permette|permettono|consente|consentono|mostra|mostrano|serve|servono|aiuta|aiutano|richiede|richiedono|viene|vengono|consiste|costituisce)\w*$",
+    r"^(?:"
+    r"essere|avere|fare|dire|andare|venire|potere|volere|dare|vedere|sapere|"
+    r"stare|parlare|pensare|trovare|chiedere|portare|lasciare|mettere|"
+    r"sembrare|prendere|uscire|chiamare|arrivare|passare|dovere|tornare|"
+    r"cercare|capire|rendere|perdere|scrivere|leggere|creare|usare|"
+    r"utilizzare|mostrare|produrre|fornire|ottenere|cambiare|sviluppare|"
+    r"costruire|lavorare|studiare|imparare|insegnare|rispondere|guardare|"
+    r"ascoltare|sentire|aprire|chiudere|iniziare|finire|continuare|rimanere|"
+    r"diventare|succedere|esistere|seguire|ricordare|dimenticare|aiutare|"
+    r"provare|aspettare|sperare|immaginare|supporre|aumentare|diminuire|"
+    r"gestire|migliorare|funzionare|definire|rappresentare|contenere|"
+    r"comporre|descrivere|identificare|misurare|calcolare|confrontare|"
+    r"collegare|trasformare|convertire|valutare|analizzare|verificare|"
+    r"controllare|installare|eseguire|compilare|interpretare|importare|"
+    r"esportare|implementare|integrare|migrare|supportare|supporta|contiene|"
+    r"contengono|migliora|migliorano|semplifica|semplificano|gestisce|"
+    r"gestiscono|fornisce|forniscono|produce|producono|permette|permettono|"
+    r"consente|consentono|mostra|mostrano|serve|servono|aiuta|aiutano|"
+    r"richiede|richiedono|viene|vengono|consiste|costituisce"
+    r")$",
+    r"^(?:"
+    r"deploy|render|get|add|remove|delete|create|make|use|have|be|do|say|go|"
+    r"can|will|see|know|think|find|ask|put|take|come|give|tell|close|write|"
+    r"read|learn|teach|try|wait|hope|manage|improve|define|represent|contain|"
+    r"describe|identify|calculate|compare|connect|transform|convert|evaluate|"
+    r"analyze|install|execute|compile|interpret|implement"
+    r")(?:s|es|d|ed)?$",
+    r"^(?:using|having|being|doing|making|getting|going|giving|taking|adding|"
+    r"made|done|given|shown|known|found|taken|written)$",
 ]
 
 _FORBIDDEN_SUBSTRINGS = [
     "www.", "http://", "https://", "href=", "lorem", "example.com",
     "javascript:", "function()", "{", "}", "nullptr",
 ]
+
+# ── Closed-class verb-form gate (F-05 / FASE 533) ────────────────────────────
+#
+# A label mined out of a sentence can be a verb form rather than a name:
+# "Mancano i dati…" yields "Mancano", "…sono stati progettati" yields
+# "progettati". The rule is deliberately closed-class — a label is rejected
+# only when it is a form *generated from a verb in this lexicon* — because an
+# open-ended suffix rule would swallow nouns ("piano", "italiano", "Torino").
+#
+# Only endings that are uniquely verbal are generated:
+#   - 3rd person plural present: -ano / -ono / -iscono
+#   - 3rd person singular of -isc verbs: -isce ("finisce"; unique to verbs)
+#   - past participle: -ato/-uto/-ito, all four agreements
+# The plain -o/-a/-e 3rd-person singular is NOT generated: it collides with
+# nouns ("progetto", "domanda", "ricerca") and would reject real concepts.
+_ITALIAN_VERBS = frozenset("""
+abbandonare abitare accettare accompagnare accumulare acquistare adattare
+adottare affidare aggiungere aiutare alimentare allineare analizzare
+annotare annullare applicare apprendere aprire archiviare argomentare
+arricchire assegnare assumere attendere aumentare autenticare avanzare
+avere calcolare cambiare camminare capire caricare catturare causare cercare
+chiamare chiudere citare classificare cogliere collaborare combinare
+commentare comparire compilare completare comportare comporre comprendere
+comunicare concludere condividere confermare configurare connettere
+conoscere conseguire conservare considerare consigliare consumare contenere
+contribuire controllare convertire correggere correggere crescere creare
+custodire dare decidere dedicare definire delegare descrivere desiderare
+determinare dichiarare diffondere dimostrare diminuire dirigere discutere
+disporre distribuire documentare domandare durare elaborare eliminare
+emergere emigrare eseguire esistere espandere esporre esprimere essere
+evitare evolvere favorire fermare fidare finire fornire funzionare garantire
+gestire giocare girare garantire guidare illustrare immaginare impedire
+impiegare implicare importare includere indicare influenzare informare
+iniziare innovare inserire installare integrare intendere interessare
+interpretare introdurre investire inviare ipotizzare leggere limitare
+lavorare lottare mantenere mancare migliorare misurare modificare
+moltiplicare monitorare mostrare motivare muovere nascere navigare
+necessitare negoziare notare nutrire ottenere ottimizzare parlare partire
+passare pensare perdere permettere pianificare porre portare possedere
+potere praticare prevedere produrre progettare programmare prolungare
+promuovere proporre proteggere provare pubblicare raccogliere rappresentare
+reagire realizzare ricevere riconoscere ricordare ridurre riferire riflettere
+registrare regolare rimanere rilevare ridurre risolvere rispondere risultare
+riunire rivelare salvare sapere scegliere scrivere seguire sembrare sentire
+separare servire significare semplicizzare sostenere sottolineare soddisfare
+spiegare stabilire stampare studiare succedere suggerire supportare supporre
+sviluppare tacere tenere terminare testare tradurre trasformare trasferire
+trattare trovare unire usare utilizzare valutare verificare vedere vendere
+vivere volere
+""".split())
+
+# Participles and 3rd plurals that are established nouns in Italian. They are
+# passed through unchanged: "i dati", "gli stati", "il risultato", "il formato".
+# The feminine singular/plural participles collide with a large noun class
+# ("-ata/-ita": partita, portata, durata, chiamata, camminata, fermata,
+# trovata, passata, giocata, parlata), so those nouns are listed explicitly:
+# the alternative (not generating the feminine forms at all) would admit
+# fragments like "progettata".
+_SUBSTANTIVISED_FORMS = frozenset({
+    "dato", "dati", "stato", "stati", "potere", "poteri", "risultato",
+    "risultati", "prodotto", "prodotti", "contratto", "contratti",
+    "contenuto", "contenuti", "formato", "formati", "partito", "partiti",
+    "candidato", "candidati", "laureato", "laureati", "impiegato", "impiegati",
+    "avvocato", "avvocati", "deputato", "deputati", "delegato", "delegati",
+    "aggregato", "aggregati", "fermato", "fermati",
+    # feminine nouns that a participle rule would otherwise swallow
+    "partita", "partite", "portata", "portate", "durata", "durate",
+    "chiamata", "chiamate", "camminata", "camminate", "fermata", "fermate",
+    "trovata", "trovate", "passata", "passate", "giocata", "giocate",
+    "parlata", "parlate", "dormita",
+})
+
+_VERB_ENDINGS = {
+    "are": ("ano", "ato", "ata", "ati", "ate"),
+    "ere": ("ono", "uto", "uta", "uti", "ute"),
+    "ire": ("iscono", "isce", "ito", "ita", "iti", "ite"),
+}
+
+
+def _build_verb_forms() -> Dict[str, str]:
+    forms: Dict[str, str] = {}
+    for verb in _ITALIAN_VERBS:
+        paradigm = verb[-3:]
+        endings = _VERB_ENDINGS.get(paradigm)
+        if not endings:
+            continue
+        stem = verb[:-3]
+        if len(stem) < 3:
+            continue
+        for ending in endings:
+            forms.setdefault(stem + ending, verb)
+    return forms
+
+
+_VERB_FORMS: Dict[str, str] = _build_verb_forms()
+
+
+# 2nd-singular imperative / 3rd-singular present forms. Unlike the generated
+# forms above, the -a class collides with nouns ("domanda", "ricerca", "porta"),
+# so this table is only used where the query shape disambiguates an instruction
+# ("Analizza la ..."), never as a general concept gate.
+_THIRD_PERSON_OR_IMPERATIVE_ENDINGS = {
+    "are": ("a",),
+    "ere": ("e", "i"),
+    "ire": ("e", "i", "isce", "isci"),
+}
+
+
+def _build_imperative_forms() -> Dict[str, str]:
+    forms: Dict[str, str] = {}
+    for verb in _ITALIAN_VERBS:
+        paradigm = verb[-3:]
+        endings = _THIRD_PERSON_OR_IMPERATIVE_ENDINGS.get(paradigm)
+        if not endings:
+            continue
+        stem = verb[:-3]
+        if len(stem) < 3:
+            continue
+        for ending in endings:
+            forms.setdefault(stem + ending, verb)
+    return forms
+
+
+_IMPERATIVE_FORMS: Dict[str, str] = _build_imperative_forms()
+
+
+def verb_imperative_or_third_person_of(label: str) -> Optional[str]:
+    """Return the infinitive when *label* is an imperative / 3rd-singular form."""
+    return _IMPERATIVE_FORMS.get(str(label or "").strip().lower())
+
+
+def verb_form_of(label: str) -> Optional[str]:
+    """Return the infinitive when *label* is a form generated from it."""
+    return _VERB_FORMS.get(label.lower())
+
+
+def is_verb_form(label: str) -> bool:
+    """True when the whole label is a verb form that is not substantivised.
+
+    The allow-list keeps participles Italian uses as nouns ("stati",
+    "poteri"); everything else the lexicon generates is a verb, and a verb is
+    never a concept name nor the topic of an abstention. Closed class: a
+    multi-word label is never a verb form here, and "dati" stays admissible.
+    """
+    low = str(label or "").strip().lower()
+    if not low or low in _SUBSTANTIVISED_FORMS:
+        return False
+    if len(re.findall(r"[A-Za-zÀ-ÿ']+", low)) != 1:
+        return False
+    return verb_form_of(low) is not None
+
+
 
 
 class ConceptValidationLayer:
@@ -94,17 +291,19 @@ class ConceptValidationLayer:
             return self._result(label, 0.0, ["token di rumore"])
 
         flags: List[str] = []
-        scores: List[float] = []
+        _scores: List[float] = []
 
-        stability = self._semantic_stability(label)
+        stability, stability_reason = self._semantic_stability_detail(label)
         independence = self._document_independence(label, context)
         reusability = self._reusable_meaning(label)
         relations = self._relation_potential(label)
         utility = self._future_utility(label)
 
-        scores = [stability, independence, reusability, relations, utility]
+        _scores = [stability, independence, reusability, relations, utility]
         if stability < 0.4:
             flags.append("stabilità bassa")
+            if stability_reason:
+                flags.append(stability_reason)
         if independence < 0.4:
             flags.append("dipendente dal documento")
         if reusability < 0.4:
@@ -136,31 +335,70 @@ class ConceptValidationLayer:
 
     # ── Criteria ──
 
+    # Adjectives listed as noise that also open real proper names
+    # ("Nuova Delhi", "Nuova Zelanda", "Nuovo Messico"). Articles and
+    # prepositions are never in this set.
+    _PROPER_NAME_ADJECTIVES = frozenset({"nuovo", "nuova", "nuovi", "nuove"})
+    _PROPER_NAME_FLAG = "AEON_PROPER_NAME_ADJECTIVE_EXEMPT"
+
+    @classmethod
+    def _proper_name_opening_with_adjective(cls, label: str,
+                                            tokens: List[str]) -> bool:
+        """True for a capitalised multi-word name opened by a listed adjective.
+
+        Behind ``AEON_PROPER_NAME_ADJECTIVE_EXEMPT`` (default OFF): with the
+        flag off the first-token stopword rule applies unchanged."""
+        flag = os.environ.get(cls._PROPER_NAME_FLAG, "").strip().lower()
+        if flag not in ("1", "true", "yes", "on"):
+            return False
+        if len(tokens) < 2 or tokens[0] not in cls._PROPER_NAME_ADJECTIVES:
+            return False
+        words = re.findall(r"[A-Za-zÀ-ÿ']+", label)
+        return len(words) == len(tokens) and all(w[0].isupper() for w in words)
+
     def _semantic_stability(self, label: str) -> float:
         """Criterio 1: the label is a stable lexical form, not a verb, not noise."""
+        return self._semantic_stability_detail(label)[0]
+
+    def _semantic_stability_detail(self, label: str) -> tuple:
+        """Stability score plus the closed-class reason that produced it."""
         low = label.lower()
         tokens = [w for w in re.findall(r"[A-Za-zÀ-ÿ']+", low)]
         if len(tokens) >= 2 and len({t for t in tokens}) < 2:
-            return 0.1
-        if tokens and tokens[0] in self.stopwords:
-            return 0.1
+            return 0.1, "ripetizione"
+        if tokens and tokens[0] in self.stopwords \
+                and not self._proper_name_opening_with_adjective(label, tokens):
+            return 0.1, "frammento"
         if len(tokens) >= 2 and tokens[-1] in self.stopwords:
-            return 0.1
+            return 0.1, "frammento"
         if tokens and any(re.search(p, t) for t in tokens for p in _VERB_PATTERNS):
-            return 0.1
-        if low in self.stopwords or low in _GENERIC_NOUNS:
-            return 0.1
+            return 0.1, "forma verbale"
+        if is_verb_form(low):
+            # A verb form mined out of a sentence is not a name. The
+            # allow-list keeps substantivised participles ("stati") and this
+            # branch runs before the capital-letter bonus, so "Mancano" at
+            # the start of a sentence is rejected too.
+            return 0.1, "forma verbale"
+        if low in self.stopwords:
+            return 0.1, "frammento"
+        if low in _GENERIC_NOUNS:
+            return 0.1, "nome generico"
         if any(re.search(p, low) for p in _VERB_PATTERNS):
-            return 0.15
+            return 0.15, "forma verbale"
         if label[0].islower() and len(label) <= 4:
-            return 0.3
+            # A short Italian noun ends in a vowel and has a consonant
+            # ("vino", "pila", "mare"); an abbreviation ("pag", "cfr") does not.
+            if (len(low) >= 3 and low.isalpha() and low[-1] in "aeiouàèéìòù"
+                    and re.search(r"[^aeiouàèéìòù]", low)):
+                return 0.6, ""
+            return 0.3, ""
         if label[0].isupper():
             # A capitalized article/pronoun is still noise: the uppercase
             # bonus must never override a stopword ("La", "The", "Sie").
             if low in self.stopwords:
-                return 0.1
-            return 0.9
-        return 0.6
+                return 0.1, "frammento"
+            return 0.9, ""
+        return 0.6, ""
 
     def _document_independence(self, label: str,
                                context: Optional[str] = None) -> float:
@@ -176,15 +414,30 @@ class ConceptValidationLayer:
             return 0.55
         return 0.35
 
-    @staticmethod
-    def _count_in_context(label: str, context: str) -> int:
-        """Count occurrences including simple plural/verbal inflections."""
-        low = label.lower()
+    _ELIDED_ARTICLE = re.compile(r"^(?:l|un|d)['\u2019]", re.IGNORECASE)
+
+    @classmethod
+    def _strip_elided(cls, token: str) -> str:
+        """Drop a leading elided article so `l'ossigeno` counts as `ossigeno`."""
+        return cls._ELIDED_ARTICLE.sub("", token)
+
+    @classmethod
+    def _count_in_context(cls, label: str, context: str) -> int:
+        """Count occurrences including simple plural/verbal inflections.
+
+        An elided article is not a different word: `L'ossigeno` in the source
+        text is the same document occurrence as the label `ossigeno`, so both
+        sides are compared without the leading article.
+        """
+        low = cls._strip_elided(label.lower())
         stem = low[:-1] if len(low) > 5 and low[-1] in ("i", "e") else low
         if len(stem) <= 3:
             return context.lower().count(low)
         return sum(
-            1 for w in re.findall(r"[A-Za-zÀ-ÿ']+", context.lower())
+            1 for w in (
+                cls._strip_elided(t)
+                for t in re.findall(r"[A-Za-zÀ-ÿ']+", context.lower())
+            )
             if w == low or (w.startswith(stem) and len(w) <= len(low) + 2)
         )
 

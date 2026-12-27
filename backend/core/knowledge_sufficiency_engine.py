@@ -5,8 +5,6 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from models.state import CognitiveKnowledgeState
-
 log = logging.getLogger("aeon")
 
 
@@ -37,7 +35,8 @@ class KnowledgeSufficiencyEngine:
         else:
             extracted_concepts = self._extract_concepts(query)
         memory_results = self._search_memory(embedding, top_k)
-        knowledge_eval = self._evaluate_knowledge(memory_results, extracted_concepts)
+        kg_results = self._search_kg(extracted_concepts)
+        knowledge_eval = self._evaluate_knowledge(memory_results, extracted_concepts, kg_results)
         confidence = self._analyze_confidence(memory_results, knowledge_eval)
 
         missing_info = self._identify_missing(extracted_concepts, memory_results)
@@ -96,7 +95,7 @@ class KnowledgeSufficiencyEngine:
             clean_words = [w.strip(".,!?;:()[]{}\"'") for w in bigram.split()]
             if all(len(w) > 2 and w not in stop_words for w in clean_words):
                 concepts.append(bigram)
-        return list(set(concepts))
+        return list(dict.fromkeys(concepts))
 
     def _search_memory(self, embedding: np.ndarray, top_k: int) -> List[Any]:
         """Search memory for relevant knowledge."""
@@ -105,14 +104,53 @@ class KnowledgeSufficiencyEngine:
         try:
             return self._memory.retrieve(embedding, top_k=top_k)
         except Exception as e:
-            log.debug(f"memory search error: {e}")
+            log.debug(f"memory search error: {e}", exc_info=True)
             return []
 
+    def _search_kg(self, concepts: List[str]) -> List[Any]:
+        """Search Knowledge Graph for matching nodes."""
+        if not self._knowledge_graph or not concepts:
+            return []
+        found = []
+        try:
+            kg = self._knowledge_graph
+            for c in concepts:
+                if not c or len(c) < 2:
+                    continue
+                node = None
+                if hasattr(kg, 'find_node'):
+                    try:
+                        node = kg.find_node(c)
+                    except Exception:
+                        node = None
+                if node is None and hasattr(kg, 'nodes'):
+                    node = next(
+                        (n for n in kg.nodes.values()
+                         if c.lower() in (getattr(n, 'label', '') or '').lower()),
+                        None,
+                    )
+                if node is not None and node not in found:
+                    found.append(node)
+        except Exception as e:
+            log.debug(f"KG search error: {e}", exc_info=True)
+        return found
+
     def _evaluate_knowledge(
-        self, memory_results: List[Any], concepts: List[str]
+        self, memory_results: List[Any], concepts: List[str],
+        kg_results: Optional[List[Any]] = None,
     ) -> Dict[str, Any]:
-        """Evaluate the quality and relevance of retrieved knowledge."""
-        has_knowledge = len(memory_results) >= self.MIN_ITEMS_TO_ANSWER
+        """Evaluate the quality and relevance of retrieved knowledge.
+
+        Knowledge is considered available if there is at least one memory
+        item OR at least one Knowledge Graph node matching a query concept.
+        The KG is consolidated semantic memory: a resolved node is valid
+        evidence even when episodic memory is empty.
+        """
+        kg_results = kg_results or []
+        has_knowledge = (
+            len(memory_results) >= self.MIN_ITEMS_TO_ANSWER
+            or bool(kg_results)
+        )
         validated_count = 0
         total_confidence = 0.0
         total_items = len(memory_results)
@@ -127,24 +165,48 @@ class KnowledgeSufficiencyEngine:
                 item_conf = 0.0
             total_confidence += item_conf
 
-        avg_conf = total_confidence / max(total_items, 1)
-        validated_ratio = validated_count / max(total_items, 1)
+        # KG nodes contribute their own confidence and verified count.
+        kg_items = 0
+        kg_confidence = 0.0
+        kg_verified = 0
+        for node in kg_results:
+            kg_items += 1
+            node_conf = getattr(node, 'confidence', 0.0) or 0.0
+            kg_confidence += node_conf
+            if getattr(node, 'verified', False):
+                kg_verified += 1
 
+        combined_count = total_items + kg_items
+        avg_conf = (total_confidence + kg_confidence) / max(combined_count, 1)
+        validated_ratio = (validated_count + kg_verified) / max(combined_count, 1)
+
+        # Concept coverage across BOTH memory items and KG node labels.
         concept_coverage = 0.0
-        if concepts and memory_results:
+        if concepts and combined_count:
             matched = 0
             for c in concepts:
+                found = False
                 for item in memory_results:
                     content = (getattr(item, 'content', '') or '').lower()
                     if c in content:
-                        matched += 1
+                        found = True
                         break
+                if not found:
+                    for node in kg_results:
+                        label = (getattr(node, 'label', '') or '').lower()
+                        if c in label:
+                            found = True
+                            break
+                if found:
+                    matched += 1
             concept_coverage = matched / len(concepts)
 
         return {
             "has_knowledge": has_knowledge,
-            "item_count": total_items,
-            "validated_count": validated_count,
+            "item_count": combined_count,
+            "memory_item_count": total_items,
+            "kg_item_count": kg_items,
+            "validated_count": validated_count + kg_verified,
             "validated_ratio": round(validated_ratio, 3),
             "avg_memory_confidence": round(avg_conf, 3),
             "coverage_ratio": round(concept_coverage, 3),
@@ -152,12 +214,18 @@ class KnowledgeSufficiencyEngine:
 
     def _analyze_confidence(self, memory_results: List[Any], knowledge_eval: Dict[str, Any]) -> float:
         """Compute overall confidence from memory and knowledge evaluation."""
-        if not memory_results:
+        kg_items = knowledge_eval.get("kg_item_count", 0)
+        _total_items = knowledge_eval.get("item_count", 0)
+        if not memory_results and not kg_items:
             return 0.0
         avg_mem_conf = knowledge_eval.get("avg_memory_confidence", 0)
         coverage = knowledge_eval.get("coverage_ratio", 0)
         validated_ratio = knowledge_eval.get("validated_ratio", 0)
         confidence = avg_mem_conf * 0.4 + coverage * 0.3 + validated_ratio * 0.3
+        # KG-only evidence: floor the memory-confidence factor so that
+        # consolidated nodes yield a meaningful baseline (not 0.0).
+        if not memory_results and kg_items:
+            confidence = max(confidence, min(0.45, avg_mem_conf * 0.4 + coverage * 0.3 + 0.1))
         # Safe NaN/None guard
         if confidence is None or confidence != confidence:
             confidence = 0.0

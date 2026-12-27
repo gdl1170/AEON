@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Dict, List
+from typing import List
 
 log = logging.getLogger(__name__)
 

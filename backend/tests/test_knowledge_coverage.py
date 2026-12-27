@@ -4,7 +4,6 @@ Coverage per subtopic is derived from real stored evidence only.
 """
 
 import numpy as np
-import pytest
 
 from core.domain_knowledge import KnowledgeProfile
 from core.evolutionary_memory import KnowledgeItem

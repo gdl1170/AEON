@@ -1,36 +1,17 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from api.routes._shared import (
-    _sm, engine, memory, learning, ontology, knowledge_graph,
-    reasoning_engine, attention, simulation_engine,
-    meta_cognition, value_system, goal_generator, decision_engine,
-    creative_synthesis, social_cognition, narrative_identity,
-    cognitive_economy, global_workspace, observatory,
-    cre, orchestrator_v2,
-    meta, evaluator, budget, identity, state,
-    reasoning, simulation, autonomy, exploration, progression,
-    self_model, goal_manager, world_model, curiosity_engine, motivation,
-    reflection, knowledge_validation, time_engine, experience_engine,
-    stability_engine, maturity_engine, truth_engine, coherence_engine,
-    runtime, scheduler, message_bus, thought_engine,
-    semantic_graph, language_cognition, language_generator, language_learning,
-    internal_language, concept_formation, concept_space,
-    internal_representation, multilingual_mapper, semantic_language_engine,
-    language_acquisition, grammar_engine, language_state,
-    language_evolution_state, reality_alignment, concept_emergence,
-    dynamic_concept_space, meta_learning, evolution_controller,
-    knowledge_generation, user_model, user_interface, explanation_engine,
-    neural_specialization, neural_plasticity, neural_population,
-    concept_space_engine, language_evolution, self_organization,
-    collective_intelligence, cognitive_state, validation,
-    kacf_engine, kacf_orchestrator, acef_engine, cmc, fabric,
+    _sm,
+    kacf_engine,
+    kacf_orchestrator,
 )
+from core.auth import require_poweruser
 
 log = logging.getLogger("aeon")
 router = APIRouter()
@@ -59,7 +40,9 @@ class KACFImplementRequest(BaseModel):
 
 
 @router.post("/kacf/acquire")
-async def kacf_acquire(request: KACFAcquireRequest):
+async def kacf_acquire(
+    request: KACFAcquireRequest, _user: dict = Depends(require_poweruser)
+):
     result = kacf_orchestrator.acquire_document(
         content=request.content,
         source_location=request.source_location,
@@ -70,38 +53,49 @@ async def kacf_acquire(request: KACFAcquireRequest):
 
 
 @router.post("/kacf/acquire-file")
-async def kacf_acquire_file(request: KACFAcquireFileRequest):
+async def kacf_acquire_file(
+    request: KACFAcquireFileRequest, _user: dict = Depends(require_poweruser)
+):
     results = kacf_orchestrator.acquire_from_file(request.file_id)
     _persist()
     return {"items": results, "total": len(results)}
 
 
 @router.post("/kacf/acquire-structured")
-async def kacf_acquire_structured(data: Dict, source_location: str = ""):
+async def kacf_acquire_structured(
+    data: Dict, source_location: str = "", _user: dict = Depends(require_poweruser)
+):
     result = kacf_orchestrator.add_structured_knowledge(data, source_location)
     _persist()
     return result
 
 
 @router.post("/kacf/acquire-web")
-async def kacf_acquire_web(content: str = Query(...), url: str = Query(...),
-                           confidence: float = Query(0.5)):
+async def kacf_acquire_web(
+    content: str = Query(...), url: str = Query(...),
+    confidence: float = Query(0.5), _user: dict = Depends(require_poweruser),
+):
     result = kacf_orchestrator.add_web_knowledge(content, url, confidence)
     _persist()
     return result
 
 
 @router.post("/kacf/acquire-simulation")
-async def kacf_acquire_simulation(hypothesis: str = Query(...),
-                                  outcome: str = Query(...),
-                                  confidence: float = Query(0.5)):
+async def kacf_acquire_simulation(
+    hypothesis: str = Query(...),
+    outcome: str = Query(...),
+    confidence: float = Query(0.5),
+    _user: dict = Depends(require_poweruser),
+):
     result = kacf_orchestrator.add_simulation_knowledge(hypothesis, outcome, confidence)
     _persist()
     return result
 
 
 @router.post("/kacf/validate")
-async def kacf_validate_item(request: KACFValidateRequest):
+async def kacf_validate_item(
+    request: KACFValidateRequest, _user: dict = Depends(require_poweruser)
+):
     item = kacf_engine.get_item(request.item_id)
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
@@ -111,14 +105,18 @@ async def kacf_validate_item(request: KACFValidateRequest):
 
 
 @router.post("/kacf/consolidate")
-async def kacf_consolidate(item_id: str = Query(...)):
+async def kacf_consolidate(
+    item_id: str = Query(...), _user: dict = Depends(require_poweruser)
+):
     importance = kacf_engine.consolidate(item_id)
     _persist()
     return {"item_id": item_id, "importance": round(importance, 3)}
 
 
 @router.post("/kacf/pipeline")
-async def kacf_run_pipeline(request: KACFAcquireRequest):
+async def kacf_run_pipeline(
+    request: KACFAcquireRequest, _user: dict = Depends(require_poweruser)
+):
     result = kacf_orchestrator.acquire_document(
         content=request.content,
         source_location=request.source_location,
@@ -156,34 +154,39 @@ async def kacf_quality():
 
 
 @router.post("/kacf/reflect")
-async def kacf_reflect():
+async def kacf_reflect(_user: dict = Depends(require_poweruser)):
     report = kacf_engine.reflect()
     _persist()
     return report.to_dict()
 
 
 @router.post("/kacf/forget")
-async def kacf_forget(threshold: float = Query(0.15), aggressive: bool = Query(False)):
+async def kacf_forget(
+    threshold: float = Query(0.15), aggressive: bool = Query(False),
+    _user: dict = Depends(require_poweruser),
+):
     results = kacf_engine.active_forgetting(threshold, aggressive)
     _persist()
     return results
 
 
 @router.post("/kacf/learn")
-async def kacf_learn():
+async def kacf_learn(_user: dict = Depends(require_poweruser)):
     learning = kacf_engine.learn_from_experience()
     _persist()
     return learning
 
 
 @router.post("/kacf/propose-capabilities")
-async def kacf_propose_capabilities():
+async def kacf_propose_capabilities(_user: dict = Depends(require_poweruser)):
     proposals = kacf_engine.propose_capabilities()
     return {"proposals": proposals, "total": len(proposals)}
 
 
 @router.post("/kacf/implement-capability")
-async def kacf_implement_capability(request: KACFImplementRequest):
+async def kacf_implement_capability(
+    request: KACFImplementRequest, _user: dict = Depends(require_poweruser)
+):
     result = kacf_orchestrator.implement_capability(request.proposal_id)
     _persist()
     return result
@@ -196,7 +199,9 @@ async def kacf_capabilities(implemented_only: bool = Query(False)):
 
 
 @router.post("/kacf/cycle")
-async def kacf_run_cycle(aggressive_forgetting: bool = Query(False)):
+async def kacf_run_cycle(
+    aggressive_forgetting: bool = Query(False), _user: dict = Depends(require_poweruser)
+):
     results = kacf_engine.run_periodic_cycle(aggressive_forgetting)
     _persist()
     return results
@@ -209,6 +214,7 @@ async def kacf_record_interaction(
     outcome: float = Query(0.5),
     context: str = Query(""),
     feedback: Optional[float] = Query(None),
+    _user: dict = Depends(require_poweruser),
 ):
     result = kacf_orchestrator.record_interaction(
         question, answer, outcome, context, feedback,

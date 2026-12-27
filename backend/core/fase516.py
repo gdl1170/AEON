@@ -164,7 +164,7 @@ def _read_source(rel: str) -> str:
         path = rel if os.path.isabs(rel) else _repo_root() / rel
         return path.read_text(encoding="utf-8")
     except Exception as exc:  # pragma: no cover - defensive
-        log.debug("fase516: cannot read %s: %s", rel, exc)
+        log.debug("fase516: cannot read %s: %s", rel, exc, exc_info=True)
         return ""
 
 
@@ -196,6 +196,7 @@ _AUTHORITY_FILES: frozenset[str] = frozenset({
     "backend/core/candidate_knowledge.py",
     "backend/core/knowledge_extraction.py",
     "backend/core/knowledge_facts.py",
+    "backend/core/knowledge_memory_projection.py",
     "backend/core/enhanced_knowledge_graph.py",
     "backend/core/file_knowledge_pipeline.py",
     "backend/core/document_provenance.py",
@@ -215,6 +216,10 @@ _AUTHORITY_FILES: frozenset[str] = frozenset({
     "backend/core/fase517.py",
     "backend/core/fase518.py",
     "backend/core/fase52.py",
+    "backend/core/contradiction_classifier.py",
+    "backend/core/confidence_model.py",
+    "backend/core/consolidation_controller.py",
+    "backend/core/evolution_history.py",
     "backend/main.py",
 })
 
@@ -228,9 +233,7 @@ _LEGACY_FILES: frozenset[str] = frozenset({
     "backend/core/semantic_learning_layer.py",
     "backend/core/cognitive_learning_controller.py",
     "backend/core/evolutionary_memory.py",
-    "backend/core/web_ingestion.py",
-    "backend/api/routes.py",
-    "backend/api/_routes_legacy.py",
+     "backend/core/web_ingestion.py",
     "backend/api/routes/evolution.py",
     "backend/api/routes/state.py",
     "backend/api/routes/memory.py",
@@ -249,6 +252,13 @@ _LEGACY_FILES: frozenset[str] = frozenset({
 # FALSE_POSITIVE.
 _UNRELATED_FILES: frozenset[str] = frozenset({
     "backend/core/adaptive/memory_tiers.py",
+    "backend/core/aeon_compat.py",  # S8: pinned proxy for the aeon_core surface;
+    # its intentional indirect import (importlib.import_module) resolves the
+    # EXTERNAL package aeon_core, never an internal authority module → FP.
+    "backend/core/argumentation/planner.py",  # FASE41 post-cert merge: confidence
+    # gates are read-only (argumentation level selection) → FP, no KG/memory write.
+    "backend/core/argumentation/validator.py",  # FASE41 post-cert merge: confidence
+    # gates are read-only (provenance/type coherence checks) → FP, no KG/memory write.
     "backend/core/cognitive/knowledge_consolidation.py",
     "backend/core/cognitive/narrative_builder.py",
     "backend/core/cognitive/cognitive_response_builder.py",
@@ -267,7 +277,13 @@ _UNRELATED_FILES: frozenset[str] = frozenset({
     "backend/core/language_acquisition_engine.py",
     "backend/core/motivation_module.py",
     "backend/core/neural_lm.py",
+    "backend/core/outcome_evidence_evaluator.py",
     "backend/core/persistence.py",
+    "backend/core/philosophical_reasoning.py",
+    "backend/core/pipeline/request_context.py",  # /ask refactor: request-scope
+    # wrapper (`@functools.wraps`) installs a ContextVar per request and holds
+    # only counters/cache; no KG, memory or disk write → FP for the
+    # wrapper_alias family.
     "backend/core/plugin_registry.py",
     "backend/core/reality_alignment.py",
     "backend/core/reasoning_engine.py",
@@ -277,6 +293,10 @@ _UNRELATED_FILES: frozenset[str] = frozenset({
     "backend/core/semantic_memory.py",
     "backend/core/shutdown.py",
     "backend/core/synthesis_orchestrator.py",
+    "backend/api/routes/_shared.py",  # S8: _LazyState/_LazyAttr proxy — __setattr__
+    # delegates attribute writes to the global state (AD-3 lazy init); the
+    # scanner reads it as monkey_patch UNSAFE, but it is the sanctioned
+    # imports-lazy loader for the API package → FP.
 })
 
 _DEF_LINE = re.compile(r"\s*(?:async\s+)?(?:def|class)\s+")
@@ -369,6 +389,13 @@ class RepositoryAuthorityScanner:
     def _ingest_file(self, path: Any, files: Dict[str, List[str]]) -> None:
         rel = self._relative(path)
         if _is_test_path(rel):
+            return
+        # ``api/routes.py`` is shadowed by the active ``api/routes/`` package
+        # (main.py imports ``from api.routes import router``). It is retained
+        # as a legacy source artifact for compatibility, but is not an active
+        # runtime route. Do not treat its dead duplicate operations as live
+        # authority findings.
+        if rel == "backend/api/routes.py":
             return
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
@@ -496,11 +523,11 @@ def kg_chain_complete() -> bool:
 # wired to a flag-protected router whose default is OFF.
 _ROLLBACK_PAIRS: List[Tuple[str, str, str]] = [
     ("backend/core/cognitive_memory_controller.py", "verified=confidence > 0.7", "_memory_promotion_router"),
-    ("backend/core/evolutionary_memory.py", "if item.verified or item.confidence >= 0.7:", "_promotion_router"),
+    ("backend/core/evolutionary_memory.py", "_promotion_router", "_promotion_router"),
     ("backend/core/conversation_learning.py", "knowledge.consolidated = True", "_conversation_router"),
     ("backend/core/semantic_learning_layer.py", "_w_consolidate", "_kg_router"),
     ("backend/core/cognitive_learning_controller.py", "item.verified = True", "_kg_router"),
-    ("backend/api/routes/web_files.py", "store_chunk", "FileKnowledgeRouter"),
+    ("backend/api/routes/web_files.py", "_feed_file_to_memory", "FileKnowledgeRouter"),
 ]
 
 _ROLLBACK_FLAGS: List[Tuple[str, str]] = [
@@ -531,6 +558,39 @@ def rollback_proven() -> bool:
             return False
         if enabled:
             return False
+    # Observable smoke proof for the memory authority transition. This does
+    # not touch global state or persistence: OFF permits the legacy promotion,
+    # ON blocks the same incomplete item, and a fresh OFF router permits it
+    # again. Static marker checks above cover the other migration targets.
+    try:
+        import numpy as np
+
+        from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
+        from core.evolutionary_memory_router import EvolutionaryMemoryRouter
+        item = KnowledgeItem(
+            id="rollback_probe", content="rollback probe",
+            embedding=np.ones(64), confidence=0.9, creation_time=time.time(),
+            last_access=time.time(), access_count=1, source="test",
+            verified=True,
+        )
+        legacy = EvolutionaryMemory(
+            promotion_router=EvolutionaryMemoryRouter(enabled=False))
+        legacy.store_experience_raw(item)
+        if item.id not in legacy.consolidated.items:
+            return False
+        blocked_item = KnowledgeItem(**{**item.__dict__, "id": "rollback_blocked"})
+        knowledge = EvolutionaryMemory(
+            promotion_router=EvolutionaryMemoryRouter(enabled=True))
+        knowledge.store_experience_raw(blocked_item)
+        if blocked_item.id in knowledge.consolidated.items:
+            return False
+        restored = EvolutionaryMemory(
+            promotion_router=EvolutionaryMemoryRouter(enabled=False))
+        restored.store_experience_raw(blocked_item)
+        if blocked_item.id not in restored.consolidated.items:
+            return False
+    except Exception:
+        return False
     return True
 
 
@@ -640,7 +700,7 @@ _HARD_HIDDEN_KINDS = frozenset({
 # Method names whose shadowing is a real hidden-path risk (a duplicated
 # definition can replace the sanctioned write with a bypass).
 _AUTHORITY_METHOD_NAMES = frozenset({
-    "add", "store", "store_item", "promote", "promote_to_consolidated",
+    "add", "store", "store_item", "promote", "promote_to_consolidated", "confidence_promotion",
     "consolidate", "write_node", "write_edge", "write_allowed", "verified",
     "ingest_node", "ingest_edge", "safe_add_node", "safe_add_edge",
     "safe_add_fact", "submit_extracted_knowledge", "extract_knowledge",

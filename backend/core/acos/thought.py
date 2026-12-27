@@ -12,6 +12,8 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional
 
+from core.error_handling import log_silent_error
+
 log = logging.getLogger(__name__)
 
 
@@ -52,8 +54,8 @@ class ThoughtGenerationEngine:
                     hypotheses.append(
                         {"content": getattr(hypothesis, "content", str(hypothesis))}
                     )
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("thought", "internal", exc=exc)
         inferences = self._draw_inferences(evidence, concepts)
         explanations = self._build_explanations(query, evidence, concepts)
 

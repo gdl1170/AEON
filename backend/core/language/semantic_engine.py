@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
 from core.evolutionary_memory import EvolutionaryMemory
-from core.language.syntax_engine import SyntaxEngine, SyntaxNode
-from core.semantic_graph import SemanticGraph, ConceptNode
+from core.language.syntax_engine import SyntaxEngine
+from core.semantic_graph import SemanticGraph
 
 
 @dataclass

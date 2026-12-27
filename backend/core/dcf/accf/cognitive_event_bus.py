@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from collections import defaultdict
 from typing import Any, Callable, Optional
 
 from core.dcf.accf.config import ACCFConfig
 from core.dcf.accf.models import (
-    BaseEvent, EventPriority, EventStatus,
-    ThinkingEvent, TellingEvent, ThinkingEventType, TellingEventType,
+    EventPriority,
+    TellingEvent,
+    TellingEventType,
+    ThinkingEvent,
+    ThinkingEventType,
 )
 
 log = logging.getLogger("accf.event_bus")

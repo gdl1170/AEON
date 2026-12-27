@@ -5,6 +5,7 @@ import {
   PolarGrid, PolarAngleAxis, PolarRadiusAxis,
 } from "recharts";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface FabricStatus {
   running: boolean;
@@ -109,7 +110,7 @@ export default function FabricDashboard() {
 
   useEffect(() => {
     fetchData();
-    const id = setInterval(fetchData, 3000);
+    const id = visibleInterval(fetchData, 3000);
     return () => clearInterval(id);
   }, [fetchData]);
 

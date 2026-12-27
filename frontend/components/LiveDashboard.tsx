@@ -19,7 +19,7 @@ function MetricCard({
   });
   return (
     <div className="glass rounded-lg px-3 py-2 flex flex-col gap-0.5 min-w-[100px]">
-      <span className="text-[10px] text-gray-500 font-mono uppercase tracking-wider">
+      <span className="text-2xs text-gray-500 font-mono uppercase tracking-wider">
         {label}
       </span>
       <span
@@ -43,14 +43,14 @@ function ProcessBar({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[10px] text-gray-500 font-mono w-16">{label}</span>
+      <span className="text-2xs text-gray-500 font-mono w-16">{label}</span>
       <div className="flex-1 h-2 bg-white/5 rounded-full overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width: `${Math.min(100, Math.round(value * 100))}%`, backgroundColor: color }}
         />
       </div>
-      <span className="text-[10px] text-gray-400 font-mono w-8 text-right tabular-nums">
+      <span className="text-2xs text-gray-400 font-mono w-8 text-right tabular-nums">
         {(value * 100).toFixed(0)}%
       </span>
     </div>
@@ -93,11 +93,11 @@ const LiveDashboard = memo(function LiveDashboard() {
             {status}
           </span>
           {activity !== "idle" && (
-            <span className="text-[10px] text-gray-500 italic">{activity}</span>
+            <span className="text-2xs text-gray-500 italic">{activity}</span>
           )}
         </div>
         <span
-          className={`text-[10px] font-mono ${
+          className={`text-2xs font-mono ${
             connected ? "text-green-500" : "text-red-500"
           }`}
         >
@@ -121,7 +121,7 @@ const LiveDashboard = memo(function LiveDashboard() {
       </div>
 
       <div className="glass rounded-lg p-3 space-y-1.5">
-        <span className="text-[10px] text-gray-500 font-mono uppercase tracking-wider">
+        <span className="text-2xs text-gray-500 font-mono uppercase tracking-wider">
           Cognitive Processes
         </span>
         <ProcessBar label="Learning" value={metrics.confidence} color="#22c55e" />

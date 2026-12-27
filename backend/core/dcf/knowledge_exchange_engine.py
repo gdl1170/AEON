@@ -1,18 +1,16 @@
 from __future__ import annotations
 
 import logging
-import time
 from threading import Lock
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
+from core.dcf.artifact_validator import validate_artifact
 from core.dcf.models import (
     ArtifactStatus,
     ArtifactType,
     CognitiveArtifact,
     PeerInfo,
-    PeerStatus,
 )
-from core.dcf.artifact_validator import validate_artifact
 
 log = logging.getLogger("aeon.dcf.knowledge_exchange")
 

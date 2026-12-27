@@ -11,7 +11,6 @@ from .domain_alignment import DomainAlignmentEngine
 from .mechanism_builder import MechanismBuilder
 from .models import (
     CausalExplanation,
-    CausalGraph,
     CausalReasoningTrace,
     DomainResult,
 )

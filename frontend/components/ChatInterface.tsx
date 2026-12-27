@@ -57,7 +57,7 @@ function NeuralSignalBar({ confidence, doubt }: { confidence: number; doubt: num
           }}
         />
       </div>
-      <span className="text-[10px] font-mono text-gray-500 min-w-[3rem] text-right">
+      <span className="text-2xs font-mono text-gray-500 min-w-[3rem] text-right">
         {(confidence * 100).toFixed(0)}%
       </span>
     </div>
@@ -73,14 +73,14 @@ function NeuralNetworkIndicator() {
           <div className="w-1.5 h-1.5 rounded-full bg-primary" />
         </div>
       </div>
-      <span className="text-[10px] text-primary/60 font-mono">AEON</span>
+      <span className="text-2xs text-primary/60 font-mono">AEON</span>
     </div>
   );
 }
 
 function NeuralActivityBadge({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <span className="text-[10px] font-mono" style={{ color }}>
+    <span className="text-2xs font-mono" style={{ color }}>
       {label}: <span className="text-gray-300">{value}</span>
     </span>
   );
@@ -205,8 +205,8 @@ export default function ChatInterface() {
                   <div className="w-2 h-2 bg-primary rounded-full animate-bounce [animation-delay:0.2s]" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-mono text-primary/60">elaborazione neurale in corso...</span>
-                  <span className="text-[9px] font-mono text-gray-600">routing through neural mesh</span>
+                  <span className="text-2xs font-mono text-primary/60">elaborazione neurale in corso...</span>
+                  <span className="text-2xs font-mono text-gray-600">routing through neural mesh</span>
                 </div>
               </div>
             </div>
@@ -218,14 +218,14 @@ export default function ChatInterface() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setNeuralLm(!neuralLm)}
-            className={`px-2.5 py-1 rounded text-[10px] font-medium transition-all ${
+            className={`px-2.5 py-1 rounded text-2xs font-medium transition-all ${
               neuralLm
                 ? "bg-purple-500/20 text-purple-400 border border-purple-500/30"
                 : "text-gray-500 border border-white/10 hover:border-white/20"
             }`}
-            title="NeuraLLM: internal neural network response generator"
+            title="Percorso neurale interno di AEON"
           >
-            {neuralLm ? "⚡ NeuraLLM ON" : "NeuraLLM"}
+            {neuralLm ? "⚡ Rete neurale ON" : "Rete neurale"}
           </button>
           <div className="flex-1 flex gap-2">
             <input

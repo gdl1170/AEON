@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from itertools import islice
 from typing import Dict, List, Optional, Set, Tuple
 
 
@@ -116,17 +117,22 @@ class ConceptExtractor:
             if info["frequency"] >= self.min_concept_freq:
                 domain = self._detect_domain_for_concept(info["label"])
                 confidence = min(0.95, 0.3 + 0.1 * info["frequency"])
-                related_sentences = [s for s in sentences if info["label"].lower() in s.lower()]
                 concepts.append(ExtractedConcept(
                     label=info["label"],
                     domain=domain,
                     confidence=confidence,
                     frequency=info["frequency"],
-                    sentences=related_sentences[:3],
                 ))
 
         concepts.sort(key=lambda c: c.frequency, reverse=True)
-        return concepts[:50]
+        concepts = concepts[:50]
+        # Only for the concepts kept: on a book this was minutes of work, thrown away.
+        lowered = [s.lower() for s in sentences]
+        for concept in concepts:
+            label = concept.label.lower()
+            hits = (s for s, low in zip(sentences, lowered) if label in low)
+            concept.sentences = list(islice(hits, 3))
+        return concepts
 
     def _extract_relations(self, sentences: List[str], concepts: List[ExtractedConcept]) -> List[ExtractedRelation]:
         relations: List[ExtractedRelation] = []

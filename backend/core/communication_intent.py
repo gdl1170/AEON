@@ -5,6 +5,7 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional
 
+from core.error_handling import log_silent_error
 from models.lil_models import (
     AirProposition,
     CommunicationGoal,
@@ -210,8 +211,8 @@ class CommunicationIntentPlanner:
         if self.feedback_learner is not None:
             try:
                 self.feedback_learner.register_response(response_id, strategy)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("communication_intent", "internal", exc=exc)
         return {
             "response_id": response_id,
             "text": response_text,
@@ -284,15 +285,15 @@ class CommunicationIntentPlanner:
                 word = self.multilingual_mapper.get_word(key, language)
                 if word:
                     return word
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("communication_intent", "internal", exc=exc)
         if self.language_acquisition is not None:
             try:
                 mapping = getattr(self.language_acquisition, "_concept_mappings", {}).get(key, {})
                 if mapping and language in mapping:
                     return mapping[language]
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("communication_intent", "internal", exc=exc)
         return label
 
     def get_plan(self, plan_id: str) -> Optional[Dict[str, Any]]:

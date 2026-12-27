@@ -4,8 +4,7 @@ import asyncio
 import logging
 import time
 import uuid
-from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from core.cognitive_fabric_models import (
     CognitiveFabricEvent,
@@ -17,6 +16,7 @@ from core.cognitive_fabric_models import (
     ModuleProposal,
     ModuleStatus,
 )
+from core.error_handling import log_silent_error
 
 log = logging.getLogger("aeon.fabric")
 
@@ -54,8 +54,8 @@ class FabricEventBus:
             for callback in self._module_subscriptions.get(event.target_module, []):
                 try:
                     callback(event)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log_silent_error("cognitive_fabric", "internal", exc=exc)
 
         return event.event_id
 

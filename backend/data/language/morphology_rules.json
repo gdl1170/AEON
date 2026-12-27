@@ -1,0 +1,72 @@
+{
+  "languages": ["it", "en"],
+  "rules": {
+    "it": {
+      "plural_formation": [
+        {"suffix": "o", "plural": "i", "type": "maschile", "confidence": 0.95},
+        {"suffix": "a", "plural": "e", "type": "femminile", "confidence": 0.92},
+        {"suffix": "e", "plural": "i", "type": "comune", "confidence": 0.88},
+        {"suffix": "ca", "plural": "che", "type": "maschile_velare", "confidence": 0.80},
+        {"suffix": "ga", "plural": "ghe", "type": "maschile_velare", "confidence": 0.78},
+        {"suffix": "cia", "plural": "ce", "type": "femminile_velare", "confidence": 0.75},
+        {"suffix": "gia", "plural": "ge", "type": "femminile_velare", "confidence": 0.73},
+        {"suffix": "co", "plural": "chi", "type": "maschile_velare", "confidence": 0.70},
+        {"suffix": "go", "plural": "ghi", "type": "maschile_velare", "confidence": 0.70},
+        {"suffix": "io", "plural": "ii", "type": "maschile_iotato", "confidence": 0.65}
+      ],
+      "verb_conjugation": {
+        "presente_indicativo": {
+          "are": [["o", 0.95], ["i", 0.90], ["a", 0.92], ["iamo", 0.88], ["ate", 0.85], ["ano", 0.87]],
+          "ere": [["o", 0.93], ["i", 0.88], ["e", 0.90], ["iamo", 0.85], ["ete", 0.82], ["ono", 0.86]],
+          "ire": [["o", 0.92], ["i", 0.87], ["e", 0.89], ["iamo", 0.84], ["ite", 0.80], ["ono", 0.85]]
+        },
+        "participio_passato": {
+          "are": [{"suffix": "ato", "confidence": 0.95}],
+          "ere": [{"suffix": "uto", "confidence": 0.90}],
+          "ire": [{"suffix": "ito", "confidence": 0.93}]
+        }
+      },
+      "gender_rules": [
+        {"suffix": "o", "gender": "maschile", "confidence": 0.90},
+        {"suffix": "a", "gender": "femminile", "confidence": 0.88},
+        {"suffix": "e", "gender": "ambiguo", "confidence": 0.50},
+        {"suffix": "ione", "gender": "femminile", "confidence": 0.85},
+        {"suffix": "ista", "gender": "ambiguo", "confidence": 0.60},
+        {"suffix": "tore", "gender": "maschile", "confidence": 0.90},
+        {"suffix": "trice", "gender": "femminile", "confidence": 0.95},
+        {"suffix": "ore", "gender": "maschile", "confidence": 0.92},
+        {"suffix": "ezza", "gender": "femminile", "confidence": 0.95},
+        {"suffix": "ità", "gender": "femminile", "confidence": 0.93}
+      ]
+    },
+    "en": {
+      "plural_formation": [
+        {"suffix": "s", "type": "regolare", "confidence": 0.95, "description": "Aggiunta di -s per il plurale regolare"},
+        {"suffix": "es", "type": "sibilante", "confidence": 0.88, "description": "Aggiunta di -es dopo s, sh, ch, x, z"},
+        {"suffix": "ies", "type": "consonante+y", "confidence": 0.85, "description": "Cambio -y in -ies"},
+        {"suffix": "ves", "type": "f/fe", "confidence": 0.70, "description": "Cambio -f/-fe in -ves"},
+        {"suffix": "en", "type": "irregolare", "confidence": 0.30, "description": "Plurale irregolare in -en (child->children)"},
+        {"suffix": "ren", "type": "irregolare", "confidence": 0.25, "description": "Plurale irregolare in -ren (child->children)"}
+      ],
+      "verb_conjugation": {
+        "present_simple": {
+          "regular": [["", 0.95], ["s", 0.92], ["es", 0.85], ["ies", 0.80]],
+          "irregular": {"be": ["am", "is", "are"], "have": ["have", "has"]}
+        },
+        "past_simple": {
+          "regular": [["ed", 0.95], ["d", 0.90], ["ied", 0.85], ["ed", 0.80]]
+        },
+        "present_participle": {
+          "regular": [{"suffix": "ing", "confidence": 0.95}]
+        },
+        "past_participle": {
+          "regular": [{"suffix": "ed", "confidence": 0.95}]
+        }
+      },
+      "comparison_rules": [
+        {"type": "comparative", "add": "more", "suffix": "er", "confidence": 0.90},
+        {"type": "superlative", "add": "most", "suffix": "est", "confidence": 0.88}
+      ]
+    }
+  }
+}

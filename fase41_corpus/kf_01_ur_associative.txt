@@ -1,0 +1,6 @@
+Ultimate Raspberry uses a quad-core ARM CPU.
+Ultimate Raspberry contains GPIO pins for hardware control.
+Ultimate Raspberry supports sensors and actuators.
+Python enables programming Ultimate Raspberry.
+Ultimate Raspberry requires a 5V power supply.
+Ultimate Raspberry provides USB ports.

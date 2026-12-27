@@ -1,15 +1,55 @@
 from __future__ import annotations
 
 import heapq
+import math
+import re
 import time
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
+from enum import Enum
+
 from models.state import QuestionAnalysis
+from core.evolutionary_memory_router import EvolutionaryMemoryRouter
+
+# F-07 retrieval relevance: merge epistemically comparable hits, allow a
+# lexical support signal for cross-lingual queries (the embedding model is
+# English; Italian questions about English chunks score low on cosine alone)
+# and drop out-of-corpus hits instead of always returning top_k neighbours.
+_RETRIEVE_COSINE_HIGH = 0.56
+_RETRIEVE_COSINE_MIN = 0.30
+_RETRIEVE_LEXICAL_MIN = 0.35
+_RETRIEVE_COVERAGE_MIN = 0.50
+_RETRIEVE_LEXICAL_ALPHA = 0.8
+_RETRIEVE_TOKEN_RE = re.compile(r"[a-zàèéìòù0-9_+#]+(?:\.[a-z0-9]+)*")
+_RETRIEVE_STOPWORDS = frozenset("""
+a ad agli ai al alla alle allo anche che chi ci coi col come con contro cui da
+dagli dai dal dalla dalle dallo dall dell degli dei del della delle dello di
+dopo dove e ed egli ella esse essi fra gli ha hai hanno ho i il in io la le lei
+li lo loro lui ma mi mia mie mio nei nel nella nelle nello noi non nostra
+nostre nostri nostro o ogni per perché più poi qual quale quali quando quanto
+quella quelle quelli quello questa queste questi questo se sei si sia siamo
+siete sono sta stati stato su sua sue sui sul sulla sulle sullo suo suoi tra tu
+tua tue tuo tuoi un una uno vi voi vostra vostre vostri vostro è all cos dell
+nell sull dall
+an and are as at be can could did do does for from had has have he her his how
+if in into is it its me my no nor not of on once only or other our out over own
+same she should so some such than that the their them then there these they
+this those through to too under until up very was we were what when where
+which while who whom why will with would you your
+""".split())
+
+
+def _retrieve_tokens(text: str) -> Set[str]:
+    """Content tokens used by the F-07 lexical support signal."""
+    return {
+        token
+        for token in _RETRIEVE_TOKEN_RE.findall((text or "").lower())
+        if len(token) > 1 and token not in _RETRIEVE_STOPWORDS
+    }
 
 
 class EmbeddingCache:
@@ -40,7 +80,7 @@ class EmbeddingCache:
 class VectorIndex:
     """Simple vector index using numpy for fast similarity search."""
 
-    def __init__(self, n_dims: int = 64) -> None:
+    def __init__(self, n_dims: int = 64, promotion_router: Any = None) -> None:
         self.n_dims = n_dims
         self._ids: List[str] = []
         self._matrix: Optional[np.ndarray] = None
@@ -118,13 +158,6 @@ class KnowledgeItem:
     version: int = 1
     knowledge_state: str = "observation"
     entity_type: str = ""
-    # FASE 5.2.F — optional linkage back to the validated knowledge chain.
-    # Defaults keep legacy items untouched; these are NOT promoted into
-    # consolidation automatically (that rule is intentionally unchanged).
-    candidate_id: Optional[str] = None
-    validation_source: str = ""
-    provenance: Optional[Any] = None
-    legacy_consolidated: bool = False
 
 
 class EphemeralMemory:
@@ -174,16 +207,14 @@ class EphemeralMemory:
 class ConsolidatedMemory:
     MAX_ITEMS = 1000
 
-    def __init__(self, n_dims: int = 64, promotion_router: Optional[Any] = None) -> None:
+    def __init__(self, n_dims: int = 64, promotion_router: Any = None) -> None:
         self.items: Dict[str, KnowledgeItem] = {}
         self.relations: Dict[Tuple[str, str], float] = {}
         self.stable_knowledge: Dict[str, KnowledgeItem] = {}
         self.contradiction_hypotheses: List[Dict[str, Any]] = []
         self._index = VectorIndex(n_dims)
         self._embedding_cache = EmbeddingCache(max_size=500)
-        # FASE 5.15: promotion authority router (None → legacy, no gate). The
-        # verified-flag promotion is only gated when a router is wired in.
-        self._promotion_router = promotion_router
+        self._promotion_router = promotion_router or EvolutionaryMemoryRouter()
 
     def add(self, item: KnowledgeItem) -> None:
         self.items[item.id] = item
@@ -250,18 +281,12 @@ class ConsolidatedMemory:
                     frequency_bonus: float = 0.0,
                     importance: float = 0.5,
                     historical_value: float = 0.0) -> None:
+        decision = self._promotion_router.verified_promotion_allowed(item=item)
+        if not decision.allowed:
+            return
         score = (item.confidence * 0.4 + frequency_bonus * 0.2 +
                  importance * 0.2 + historical_value * 0.2)
         if score > 0.6:
-            # FASE 5.15: the verified-flag / consolidation promotion is routed
-            # through the memory promotion authority. OFF → legacy byte-identico;
-            # ON → the promotion requires the full verified chain.
-            if self._promotion_router is not None and self._promotion_router.is_enabled():
-                decision = self._promotion_router.promotion_allowed(
-                    item=item, operation="consolidate",
-                )
-                if not decision.allowed:
-                    return
             if item.knowledge_state != "external_claim":
                 item.verified = True
             self.add(item)
@@ -272,6 +297,9 @@ class ConsolidatedMemory:
                                 access_frequency: float,
                                 importance_score: float,
                                 historical_significance: float) -> str:
+        decision = self._promotion_router.verified_promotion_allowed(item=item)
+        if not decision.allowed:
+            return "ephemeral"
         confidence_score = item.confidence * 0.3
         frequency_score = access_frequency * 0.25
         importance_score_w = importance_score * 0.25
@@ -280,24 +308,12 @@ class ConsolidatedMemory:
 
         stage = "ephemeral"
         if total > 0.8:
-            if self._promotion_router is not None and self._promotion_router.is_enabled():
-                decision = self._promotion_router.promotion_allowed(
-                    item=item, operation="advanced_consolidation",
-                )
-                if not decision.allowed:
-                    return stage
             if item.knowledge_state != "external_claim":
                 item.verified = True
             self.stable_knowledge[item.id] = item
             self.add(item)
             stage = "stable_knowledge"
         elif total > 0.6:
-            if self._promotion_router is not None and self._promotion_router.is_enabled():
-                decision = self._promotion_router.promotion_allowed(
-                    item=item, operation="advanced_consolidation",
-                )
-                if not decision.allowed:
-                    return stage
             if item.knowledge_state != "external_claim":
                 item.verified = True
             self.add(item)
@@ -471,18 +487,18 @@ class KnowledgeGraph:
 
 
 class EvolutionaryMemory:
-    def __init__(self, promotion_router: Optional[Any] = None) -> None:
-        if promotion_router is None:
-            from core.evolutionary_memory_router import EvolutionaryMemoryRouter
-            promotion_router = EvolutionaryMemoryRouter()
-        self._promotion_router = promotion_router
+    def __init__(self, promotion_router: Any = None) -> None:
         self.ephemeral = EphemeralMemory()
-        self.consolidated = ConsolidatedMemory(promotion_router=promotion_router)
+        self._promotion_router = promotion_router or EvolutionaryMemoryRouter()
+        self.consolidated = ConsolidatedMemory(promotion_router=self._promotion_router)
         self.identity = IdentityMemory()
         self.historical = HistoricalMemory()
         self.knowledge_graph = KnowledgeGraph()
         self._retrieve_cache: Dict[str, List[KnowledgeItem]] = {}
         self._retrieve_cache_order: List[str] = []
+        self._retrieve_tokens_signature: Optional[str] = None
+        self._retrieve_token_sets: Dict[str, Set[str]] = {}
+        self._retrieve_df: Dict[str, int] = {}
 
     def _cache_retrieve(self, key: str, results: List[KnowledgeItem]) -> None:
         self._retrieve_cache[key] = results
@@ -510,6 +526,14 @@ class EvolutionaryMemory:
             "non lo so",
             "upload files or scan web sources",
             "carica documenti o esegui scansioni",
+            # Retrieval fallbacks are templates, not knowledge. Storing them
+            # turned the self-Q&A loop into a source of learned "experience"
+            # ("A: I found relevant information: …" repeated the same
+            # snippet fragments) — report 2026-12-12.
+            "i found relevant information",
+            "ho trovato queste informazioni",
+            "based on my sources",
+            "i'm analyzing this through my neural network",
         ]
         return any(t in answer.lower() for t in triggers)
 
@@ -540,14 +564,8 @@ class EvolutionaryMemory:
     def store_experience_raw(self, item: KnowledgeItem) -> None:
         """Store a pre-built KnowledgeItem directly (no embedding derivation)."""
         self.ephemeral.items.append(item)
-        if item.verified or item.confidence >= 0.7:
-            # FASE 5.15: confidence-threshold promotion routed through the
-            # memory promotion authority. OFF → legacy byte-identico; ON →
-            # requires the full verified chain (item stays ephemeral if blocked).
-            if self._promotion_router.is_enabled() and not self._promotion_router.promotion_allowed(
-                    item=item, operation="store_experience_raw").allowed:
-                self._invalidate_retrieve_cache()
-                return
+        decision = self._promotion_router.confidence_promotion_allowed(item=item)
+        if decision.allowed and (item.verified or item.confidence >= 0.7):
             self.consolidated.add(item)
         self._invalidate_retrieve_cache()
 
@@ -570,16 +588,9 @@ class EvolutionaryMemory:
             source="experience",
             verified=error < 0.2,
         )
-        if error < 0.3:
-            # FASE 5.15: automatic consolidation routed through the memory
-            # promotion authority. OFF → legacy byte-identico; ON → requires
-            # the full verified chain (degrade to ephemeral if blocked: the
-            # item is never lost).
-            if self._promotion_router.is_enabled() and not self._promotion_router.promotion_allowed(
-                    item=item, operation="store_experience").allowed:
-                self.ephemeral.add(item)
-            else:
-                self.consolidated.add(item)
+        decision = self._promotion_router.automatic_consolidation_allowed(item=item)
+        if error < 0.3 and decision.allowed:
+            self.consolidated.add(item)
         else:
             self.ephemeral.add(item)
         self._invalidate_retrieve_cache()
@@ -599,6 +610,9 @@ class EvolutionaryMemory:
     def _invalidate_retrieve_cache(self) -> None:
         self._retrieve_cache.clear()
         self._retrieve_cache_order.clear()
+        self._retrieve_tokens_signature = None
+        self._retrieve_token_sets = {}
+        self._retrieve_df = {}
 
     def _retrieve_membership_signature(self) -> str:
         return (
@@ -606,39 +620,126 @@ class EvolutionaryMemory:
             f"{len(self.consolidated.items)}|{len(self.consolidated.stable_knowledge)}"
         )
 
-    def retrieve(self, query_embedding: np.ndarray, top_k: int = 5) -> List[KnowledgeItem]:
+    def _retrieve_token_index(
+        self, signature: str,
+    ) -> Tuple[Dict[str, Set[str]], Dict[str, int]]:
+        if self._retrieve_tokens_signature != signature:
+            token_sets: Dict[str, Set[str]] = {}
+            df: Dict[str, int] = {}
+            items = (
+                list(self.ephemeral.items)
+                + list(self.ephemeral.hypotheses)
+                + list(self.consolidated.items.values())
+            )
+            for item in items:
+                if item.id in token_sets:
+                    continue
+                tokens = _retrieve_tokens(item.content)
+                token_sets[item.id] = tokens
+                for token in tokens:
+                    df[token] = df.get(token, 0) + 1
+            self._retrieve_tokens_signature = signature
+            self._retrieve_token_sets = token_sets
+            self._retrieve_df = df
+        return self._retrieve_token_sets, self._retrieve_df
+
+    def retrieve(
+        self,
+        query_embedding: np.ndarray,
+        top_k: int = 5,
+        query_text: Optional[str] = None,
+    ) -> List[KnowledgeItem]:
         import hashlib
-        emb_key = hashlib.md5(np.round(query_embedding * 10).astype(np.int32).tobytes()).hexdigest()[:12]
+
+        emb_key = hashlib.md5(
+            np.round(query_embedding * 10).astype(np.int32).tobytes()
+        ).hexdigest()[:12]
         signature = self._retrieve_membership_signature()
-        cache_key = f"{emb_key}_{top_k}_{signature}"
+        text_key = (
+            hashlib.md5(query_text.encode("utf-8")).hexdigest()[:12]
+            if query_text
+            else "-"
+        )
+        cache_key = f"{emb_key}_{top_k}_{text_key}_{signature}"
         cached = self._retrieve_cache.get(cache_key)
         if cached is not None:
             return cached
 
-        ephemeral_results = self.ephemeral.search(query_embedding, top_k)
-        consolidated_results = self.consolidated.search(query_embedding, top_k)
-        existing_ids = {e.id for e in ephemeral_results}
-        combined = ephemeral_results + [r for r in consolidated_results if r.id not in existing_ids]
-        filtered = []
-        seen_hashes = set()
-        for item in combined:
-            content_preview = item.content[:80].lower().strip()
-            if content_preview in seen_hashes:
+        query = np.asarray(query_embedding, dtype=float)
+        q_norm = float(np.linalg.norm(query))
+        if q_norm < 1e-8:
+            self._cache_retrieve(cache_key, [])
+            return []
+
+        query_tokens = _retrieve_tokens(query_text) if query_text else set()
+        weights: Dict[str, float] = {}
+        token_sets: Dict[str, Set[str]] = {}
+        if query_tokens:
+            token_sets, df = self._retrieve_token_index(signature)
+            n_docs = max(len(token_sets), 1)
+            weights = {
+                token: (
+                    math.log((n_docs + 1) / (df[token] + 1)) + 1.0
+                    if token in df
+                    else 2.0
+                )
+                for token in query_tokens
+            }
+        weight_total = sum(weights.values()) or 1.0
+
+        items = (
+            list(self.ephemeral.items)
+            + list(self.ephemeral.hypotheses)
+            + list(self.consolidated.items.values())
+        )
+        scored: List[Tuple[float, KnowledgeItem]] = []
+        seen_ids: Set[str] = set()
+        for item in items:
+            if item.id in seen_ids:
                 continue
-            seen_hashes.add(content_preview)
+            seen_ids.add(item.id)
+            embedding = np.asarray(item.embedding, dtype=float)
+            cos = float(
+                np.dot(query, embedding)
+                / (q_norm * float(np.linalg.norm(embedding)) + 1e-8)
+            )
+            lexical = 0.0
+            if query_tokens:
+                item_tokens = token_sets.get(item.id, set())
+                matched = [t for t in weights if t in item_tokens]
+                lexical = sum(weights[t] for t in matched) / weight_total
+                coverage = len(matched) / len(query_tokens)
+                accepted = cos >= _RETRIEVE_COSINE_HIGH or (
+                    cos >= _RETRIEVE_COSINE_MIN
+                    and lexical >= _RETRIEVE_LEXICAL_MIN
+                    and coverage > _RETRIEVE_COVERAGE_MIN
+                )
+            else:
+                accepted = True
+            if not accepted:
+                continue
+            scored.append((cos + _RETRIEVE_LEXICAL_ALPHA * lexical, item))
+
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        filtered: List[KnowledgeItem] = []
+        seen_content: Set[str] = set()
+        for _, item in scored:
+            preview = item.content[:80].lower().strip()
+            if preview in seen_content:
+                continue
+            seen_content.add(preview)
             filtered.append(item)
-        result = filtered[:top_k]
-        self._cache_retrieve(cache_key, result)
-        return result
+            if len(filtered) >= top_k:
+                break
+        self._cache_retrieve(cache_key, filtered)
+        return filtered
 
     def promote_to_consolidated(self, item_id: str) -> None:
         for item in self.ephemeral.items:
             if item.id == item_id:
-                # FASE 5.15: explicit promotion routed through the memory
-                # promotion authority. OFF → legacy byte-identico; ON → requires
-                # the full verified chain.
-                if self._promotion_router.is_enabled() and not self._promotion_router.promotion_allowed(
-                        item=item, operation="promote_to_consolidated").allowed:
+                decision = self._promotion_router.promotion_allowed(
+                    item=item, operation="promote_to_consolidated")
+                if not decision.allowed:
                     return
                 self.ephemeral.items.remove(item)
                 self.consolidated.add(item)
@@ -697,9 +798,9 @@ class EvolutionaryMemory:
         causal_mask = time_mask & (sims_matrix > 0.5)
 
         for i, j in zip(*np.where(causal_mask)):
+            time_diff = time_diffs[i, j]
             # NOTE (cognitive invariant): legacy memory-graph writes are
             # retired; causal relations live in the shared KG only.
-            pass
 
         return {
             "concepts": len(self.knowledge_graph.concept_nodes),

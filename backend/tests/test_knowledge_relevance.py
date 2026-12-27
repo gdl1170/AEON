@@ -13,10 +13,9 @@ import pytest
 
 from core.evolutionary_memory import KnowledgeItem
 from core.knowledge_relevance.context_analyzer import ContextAnalyzer
-from core.knowledge_relevance.models import RelevanceIntent, RelevantKnowledgeResult, RelevanceScore
+from core.knowledge_relevance.models import RelevanceIntent
 from core.knowledge_relevance.relevance_filter import RelevanceFilter
 from core.knowledge_relevance.relevance_scorer import RelevanceScorer
-
 
 # ── Fixtures ──
 

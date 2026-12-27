@@ -5,7 +5,6 @@ or insufficient. Strong internal memory → no blind external retrieval.
 """
 
 import numpy as np
-import pytest
 
 from core.cognitive_engine import CognitiveEngine
 from core.evolutionary_memory import KnowledgeItem

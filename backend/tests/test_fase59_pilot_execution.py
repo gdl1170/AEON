@@ -7,7 +7,6 @@ from unittest import mock
 
 from core import fase59 as fase5
 
-
 # ── fixtures / helpers ──────────────────────────────────────────────────────
 _REAL_DOC = (
     "Python is a high-level programming language. "

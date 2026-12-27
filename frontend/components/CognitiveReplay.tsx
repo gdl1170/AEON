@@ -92,11 +92,11 @@ export default function CognitiveReplay({ onClose }: { onClose?: () => void }) {
         </button>
       </div>
 
-      {error && <div className="text-[11px] text-red-400">{error}</div>}
+      {error && <div className="text-2xs text-red-400">{error}</div>}
 
       {replay && (
         <div className="space-y-1">
-          <div className="text-[10px] text-gray-500 mb-2">
+          <div className="text-2xs text-gray-500 mb-2">
             {t.observatory.response} <span className="text-gray-300 font-mono">{replay.response_id}</span>
             {" · "}{replay.total_events} {t.observatory.events}
           </div>
@@ -104,7 +104,7 @@ export default function CognitiveReplay({ onClose }: { onClose?: () => void }) {
             <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-white/10" />
             {replay.steps.filter(s => s.count > 0 || s.step === "question").map((step) => (
               <div key={step.step} className="relative pl-8 pb-2">
-                <div className={`absolute left-1 w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold border border-white/10 bg-gray-900 ${STEP_COLORS[step.icon]?.replace("border-l-", "border-") || "border-gray-600"} ${step.count === 0 ? "opacity-40" : ""}`}>
+                <div className={`absolute left-1 w-5 h-5 rounded-full flex items-center justify-center text-2xs font-bold border border-white/10 bg-gray-900 ${STEP_COLORS[step.icon]?.replace("border-l-", "border-") || "border-gray-600"} ${step.count === 0 ? "opacity-40" : ""}`}>
                   {STEP_ICONS[step.icon] || "·"}
                 </div>
                 <div
@@ -112,18 +112,18 @@ export default function CognitiveReplay({ onClose }: { onClose?: () => void }) {
                   onClick={() => setExpandedStep(expandedStep === step.step ? null : step.step)}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[12px] text-gray-200 font-medium">{step.label}</span>
-                    <span className="text-[9px] text-gray-500 font-mono">{step.count} {t.observatory.events}</span>
+                    <span className="text-xs text-gray-200 font-medium">{step.label}</span>
+                    <span className="text-2xs text-gray-500 font-mono">{step.count} {t.observatory.events}</span>
                   </div>
                   {step.count > 0 && (
-                    <div className="text-[10px] text-gray-500 mt-0.5">
+                    <div className="text-2xs text-gray-500 mt-0.5">
                       {step.events_data.slice(0, 2).map(e => e.summary).join(", ")}
                     </div>
                   )}
                   {expandedStep === step.step && step.events_data.length > 0 && (
                     <div className="mt-2 space-y-1 pt-2 border-t border-white/5">
                       {step.events_data.map((e) => (
-                        <div key={e.id} className="text-[9px] text-gray-400 flex items-start gap-2">
+                        <div key={e.id} className="text-2xs text-gray-400 flex items-start gap-2">
                           <span className="text-gray-600 font-mono shrink-0">{e.event_type.split("_").pop()}</span>
                           <span className="flex-1">{e.summary}</span>
                           <span className="text-gray-600 shrink-0">{(e.age / 60).toFixed(0)}m</span>

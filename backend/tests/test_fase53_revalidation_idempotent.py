@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from core.candidate_knowledge import (
     STATE_REJECTED,
-    STATE_VALIDATED,
     CandidateKnowledge,
     CandidateKnowledgeStore,
 )
@@ -70,7 +69,7 @@ def test_no_overwrite_of_previous_validation_history():
         "ts": 1000.0, "outcome": "rejected",
         "reason": "historical pipeline", "confidence": 0.0,
     })
-    r = revalidate_historical_candidates(store)
+    _r = revalidate_historical_candidates(store)
     runs = c.validation_history
     assert len(runs) == 2
     # The historical entry is untouched and comes first.

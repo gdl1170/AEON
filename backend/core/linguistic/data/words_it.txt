@@ -1,0 +1,510 @@
+# Italian words, written one by one by Claude on 2026-12-25 and 26 from those met in AEON's documents: no external dictionary was used.
+# word/plural when no rule gives the plural, word/= when it does not change.
+[NOUN m]
+abaco abbinamento abbonamento abbonato abete abito accelerometro accento access accesso accessorio accodamento accoppiamento accordo accorgimento
+account accumulatore accusativo aceto acquario acquedotto acquisto acronimo acrostico aculeo adattamento adattatore addendo addestramento addetto
+addome adulto aereo aeroplano aeroporto affare affaticamento affetto affidamento affinamento affluente aggettivo aggiornamento aggiustamento agio
+ago/aghi agosto agricoltore airone aiuto alambicco albergo albero albicocco albore album alce alfabeto algoritmo alias alimentatore alimento allarme
+allegato allenatore allevamento allevatore allievo allineamento alluminio altoparlante alunno ambiente ambito amico amministratore ammonimento amore
+ampere/= ampliamento analfabeta analizzatore andamento anello anfibio angelo anglosassone angolo animale annidamento anno annullamento annuncio
+antenato antivirus/= antropologo anziano aperitivo apice apostrofo apparato apparecchio appartamento appassionato appello applauso apprendimento
+approccio approfondimento appuntamento appunto aprile aquilone aracnide aratro arbusto arcade/= archeologo architetto archivio arcipelago arco
+arcobaleno argento argomento armadio aroma arpione array/= arresto arrivo arrotondamento articolo artigiano artista ascensore ascoltatore asino
+asparago/asparagi aspetto aspirapolvere asse assegnamento assemblaggio assemblatore asset assistente assortimento asterisco asteroide astrofisico
+astronauta astronomo astuccio atomo attaccante attacco atteggiamento atterraggio attimo atto attore attraversamento attrezzo attributo attrito
+attuatore augure aumento ausilio autista autobus/= automa automobilista autore autunno avanzamento avo avvelenamento avvenimento avvento avverbio
+avversario avvertimento avviamento avvio avviso avvocato axis azoto azzurro babbo backend background backoff backup/= bagaglio bagliore bagnino bagno
+balcone baldacchino ballerino ballo bambino banano banchiere banco bar baratto barattolo barbiere baricentro barile barista bastardo bastone batterio
+batterista battito beacon beccheggio becco bene beneficio benessere benzinaio bersaglio bestiame bias bicarbonato bicchiere bidello biennio biglietto
+bignè/= bilanciamento bilancio bimbo binario biologo biperio birillo biscotto bisogno bit/= blocchetto blocco blog/= blogger boccone body bonus
+boomerang bordo bosco bot bottegaio bottone box braccio/bracci braccio/braccia braciere branch branching branco brano bridge/= broadcast brodo bronzo
+browser/= bruco bucato bucket buco budget bue/buoi buffer/= buffering bug/= buio burro burrone burst bus business busto byte/= bytecode/= cablaggio
+cable/= cacao cacciatore cacciavite caching caffè calcestruzzo calciatore calcio calco calcolatore calcolo caldo calendario calibro calore calorifero
+calzino calzolaio camaleonte cambiamento cambio cameriere camino camion/= cammello cammino camoscio campanello campanile campionamento campionato
+campione campo campus canale canarino cancelletto candidato cane canguro canone cantiere canto canvas caos capello capitolo capo capogiro capolavoro
+capoluogo cappello cappotto capretto capricorno carattere carbone carbonio carburante carcere carciofo cardinale caricabatterie caricamento caricatore
+carico carnevale carnivoro carrello carro cartellino cartello cartolaio cartoncino cartone casello casino caso cassetto castagno castello castoro
+cataclisma catalogo cateto catodo cavaliere cavallo cavo cavolfiore cavolo cedro cellulare cenno censimento centesimo centimetro centinaio/centinaia
+centro cerchietto cerchio cereale cerino certificato certificatore cervello cervo cespuglio cestello cestino cesto cetriolo char chassis chatbot/=
+check checksum chiamante chiarimento chiasso chicco chilo chilogrammo chilometro chiodo chip chirurgo/chirurghi choppers chunk cibo ciclamino ciclista
+ciclo ciclone cielo cifrario ciglio/ciglia cigno ciliegio cilindro cimitero cinema/= cinghiale cingolo cioccolatino cioccolato ciottolo cipresso circo
+circuito cittadino clan classificatore clic click client/= clima clitico clock clone cloro cloud cluster cmq coccodrillo codice codificatore coding
+coefficiente cognome coinvolgimento collaboratore collante collare collasso collaudo colle collegamento collo colloquio colmo colombo color colore
+colpo coltello comando combattimento combo comignolo comma commento commercio commesso commit commutatore compagno compasso compendio compenso
+compilatore compiler/= compito compleanno complemento complesso completamento comportamento compositore composto compratore compromesso computer/=
+comune concerto concetto concorrente concorso condimento condizionamento condominio condotto conduttore confetti confine conflitto confronto
+coniglietto coniglio connettivo connettore connubio cono consenso consiglio console consumatore consumo contadino container contatore contatto conte
+conteggio contempo contenitore contenuto contesto continente conto contorno contrario contratto contributo controllato controller controllo
+controllore convegno convento convertitore cookie/= cookies coordinamento coperchio copione copyright coraggio corallo corbezzolo corno/corna corpo
+corpora corpus corridoio corriere corrispettivo corso cortile cortocircuito corvo coseno cosmo costo costrutto costruttore costume cotone cracker
+cranio crash cratere creatore credito cristallo criterio cromosoma crossbar crostaceo cubo cucchiaio cucciolo cugino cuoco cuoio cuore curatore
+curriculum cursore cuscino cyborg dado danneggiamento danno database/= datagram datagramma dativo dato datore debito debug/= debugger/= debugging
+decalitro decenne decennio decimetro decimo declino decremento default delfinio delfino delimitatore delitto delta demultiplexing denaro dendriti
+denominatore dente dentista deployment depuratore descrittore deserto desiderio design desktop/= destinatario deterioramento determinismo detrito
+dettaglio diagramma dial dialetto dialogo diamante diametro diario dibattito dicembre difetto digest digitato digramma dilemma dimensionamento
+diminutivo dimmer dinamismo dinosauro dio/dei dipartimento dipendente dipinto diploma direttore diritto disastro dischetto disco discorso disegnatore
+disegno dislivello disordine dispendio dispetto display dispositivo distance/= distanziale distanziatore distributore disturbo dito/dita dittatore
+divano divario divertimento divisore dizionario docente documento dolce dollaro dolore domain dominio doppino doppio dorso dottorato dottore dovere
+dovuto download/= doxing drago dramma drappo driver/= drone dubbio duomo duplicato ebook eccesso echo/= eclisse eco/echi ecosistema edificio editor/=
+editore editorialista educatore effetto elaboratore elefante elemento elenco elettricista elettrodomestico elettrone elevamento elicottero elio elmo
+emettitore emissario emulatore encoder endpoint enfasi enigma ente enunciato enzima equilibrio erbivoro ermellino eroe errore esagono esame esecutore
+esempio esercito esercizio esordio espediente esperimento esperto esploratore espresso essere estratto estremo etere eucalipto euro/= evento
+evitamento fabbisogno fading faggio fagiolo falco falegname fallimento falso fango fannullone fantasma faraone farmacista farmaco/farmaci faro fatto
+fattore fattoriale fatturato favore fazzoletto febbraio feed feedback fegato fenomeno fermaglio ferro fetch fiammifero fianco fidanzato fieno figlio
+file/= filetto film filmato filo filone filosofo filtraggio filtro finestrino fingerprint fiocco fiore firewall/= firewalling firmware/= fissaggio
+fitto fiume flag flauto float flooding flow flowchart fluido flusso foglio folletto fondale fondamento fondino fondo fondovalle fonema font foraggio
+form formaggio formato formulario fornaio fornitore forno foro forum forziere fosforo fossile fotogramma frame/= framework/= frammento francobollo
+frate fratello frattempo freddo frigorifero frontend frontespizio frumento frutteto fruttivendolo frutto fucsia fulcro fulmine fumetto fumo fungo
+funzionamento fuoco furfante furgone furto fuso fusto futuro gabbiano gadget galateo gallo gambero game/= garage/= gas/= gate/= gateway/= gatto gelato
+gelo gemello gene generale generatore genere genitore gennaio geografo geologo gergalismo gergo germoglio gesso gesto gestore gettone ghiacciaio
+ghiaccio ghiro giaguaro giallo giapponese giardiniere giardino gigabyte gigante ginepro ginocchio/ginocchia giocatore giocattolo gioco gioiello
+giornale giornalista giorno giovedì/= girasole girino giro girone giroscopio girotondo giudice giudizio giugno gladiatore globo globulo glossario
+gnomo goal golf golfino golfo gomito gomitolo gorilla/= governo gradimento grado graffito grafico grafo grammo granchio granello grano granoturco
+grappolo grassetto grattacielo gregge/greggi grembiule grembo grid grillo gruppo guadagno guanto guardaroba guasto guerriero gufo guscio gusto
+habitat/= hacker/= handle/= handoff handshake/= handshaking hardware/= hashtag header hertz/= hobby hop host/= hosting/= hostname/= hot hotel hotspot
+hub/= ibrido iceberg ideatore identificatore ideogramma idioma idraulico idrogeno illecito imballaggio imbianchino imbuto immissario impatto impegno
+imperatore impero impianto impiegato impiego importo impulso incantesimo incapsulamento incaricato incasso incendio inchiostro incidente inconveniente
+incremento incrocio indebolimento indentamento indicatore indice indirizzamento indirizzo individuo indizio infermiere inferno infinito infisso
+infortunio ingegnere inglese ingombro ingranaggio ingrediente ingresso inizio innalzamento inno inoltro input/= inquinamento insegnamento inseguimento
+inserimento insetto insieme instradamento integratore intento interesse interfacciamento interlocutore interno interrupt interruttore intervallo
+intervento intervistato intestino intoppo intrattenimento intruso inventore inverno invertebrato investimento inviluppo invio invitato invito
+involucro ione ipermedia ipertesto isolamento isolato istante istituto istogramma istrice italiano item jack jitter join joypad joystick kernel/=
+kilobyte kit labbro/labbra labirinto laboratorio ladro lago lampadario lampione lampo lancio laptop largo larice laser lasso latino lato latta latte
+latticino lavaggio lavandino lavoratore lavoro layer layout legacy legame legname legno lemma lenzuolo/lenzuola leone leopardo lessico letargo letto
+lettore libretto libro liceo lichene lievito limite limone linguaggio linguista link/= lino liocorno liquido listino litro livello load location log
+logaritmo logger logging logic login logo lombrico/lombrichi loop lotto lucchetto luccio lucro luglio lunedì/= luogo lupo lutto macchinario macellaio
+machine/= macinino macroblocco maestro magazzino maggio magma magnete magnetometro mago maiale main mainframe/= mais maiuscolo maker makerspace
+malfunzionamento malintenzionato malware/= mammifero mammut mandarino mandorlo manifesto manoscritto mantello mappamondo mar marcatore marchio
+marciapiede mare maremoto margine marinaio marino marito marker marketing markup marmo marrone martedì/= martello marzo mascheramento maschile maschio
+mass match matematico/matematici materasso materiale matrimonio mattino matto mattoncino mattone mazzo meccanico/meccanici meccanismo medico medioevo
+medium megagrammo melo melograno melone membro meme/= memory mento mentore menu/= menù mercante mercato mercoledì/= mercurio merge/= merito merlo mese
+message/= messaggino messaggio mestiere metadati metalinguaggio metallo meteo/= meteorite metodo metro mezzo mezzogiorno miagolio micro microbio
+microcontroller microcontrollore microfono microprocessore microrganismo microscopio microsecondo microservizio middlebox middleware/= midollo miele
+migliaio/migliaia miglio/miglia miglioramento miliardo milione millennio millesimo milligrammo millimetro millisecondo mimetype min minatore minerale
+minestrone minio ministero ministro minore minorenne minuendo minuscolo minuto miracolo mirino mirto miscuglio missile missionario mito mitocondrio
+mittente mobilificio modello modem/= modo modulo mollusco molo moltiplicatore momento monaco/monaci mondo monitor/= monitoraggio monopolio monosillabo
+montaggio montante monte monumento morfema morsetto morte moscerino mostro motivo motore motoriduttore motorino motto mouse/= movimento mucchio mulino
+multi multicast multicomputer multiplexing multiprocessing multiprocessori multithreading muratore muretto muro/mura muschio muscolo museo musicista
+muso mutamento mutex màndala/= name/= namespace/= nano nanometro nanosecondo naso nastro natale navigatore negoziante negozio nemico neologismo
+neonato neretto nervo nettare networking neurone neutrone nickname nido nocciolo nodo nome nominativo nonce/= nonno nono nord not notaio notebook/=
+novembre nucleo nullo numerale numeratore numero nuotatore nutrimento nuvolone obiettivo occhiale occhio oceano odore offset offuscamento oggetto
+oleandro olio olivo ombrello ombrellone omero ominide omonimo onore operaio operando operato operatore oracolo orafo ordinamento ordine orecchio
+organismo organo orientamento orizzonte ormone oro orologio orso ortaggio orto ospedale ossigeno osso/ossa ostacolo ottetto ottobre ottone output/=
+ovile pacchetto pacco package/= packaging packet pad padding paddle padre padrone paesaggio paese pagamento pagliaccio pagliaio paio/paia palazzo
+palcoscenico paleontologo pallino palloncino pallone palmare palmo palo pane panettiere panico panino pannello panno panorama/panorami pantalone papa
+papavero pappagallo papà paracadute/= paradigma paradiso paragone paragrafo parallelepipedo parallelismo parallelo parametro parcheggio parco parlante
+parlato parrucchiere parser parsing partecipante partito partizionamento partner passaggio passaporto passato passeggero passero passo pastello
+pasticciere pasticcino pasto pastore pathname patrimonio pattern patto pavimento pavone payload paziente peccato pediatra/pediatri pedice peer peering
+pellegrino pelo pendolo pennarello pennello pennino pensiero pensionato pentagono pentolino pepe percorso perfezionamento pericolo perimetro periodico
+periodo perito permesso perno pero persico personaggio personal pescatore pesce pescecane peschereccio pesco peso petalo petrolio pettine petto
+pezzetto pezzo phishing physical piacimento pianeta pianista piano pianoforte piatto piccione picco piede piedino pigiama pilastro pilota pin ping
+pinguino pino pinolo piolo piombo pioniere pipelining pipistrello pirata pitone pittore pixel/= piè/= plotter plug plugin/= plurale pneumatico
+podcast/= podio poema poeta poligono polinomio polipo pollice polline pollo polmone polo polpo polso pomeriggio pomodoro ponte pop popolare popolo
+porcino porcospino portabatterie portafoglio portatile portiere porto posizionamento possesso post postino posto potassio potenziamento potenziometro
+potere power pozzetto pozzo pranzo prato preambolo predatore predecessore predicato prefetching prefetto prefisso prelievo premio presentatore presepe
+preside presidente presso prestigio prestito prete prezzo primato principe principiante principio problema procedimento processo processore procinto
+prodotto produttore professionista professor professore profilo profitto profumo progettista progetto programma programmatore progresso proiettile
+proiettore project prologo prompt/= pronome proposito prosciutto proseguimento prospetto protocollo protone prototipo provider proxy/= pseudocodice
+pseudonimo pubblico pugile pugno pulcinella pulcino pullman/= pulmino pulsante puntamento puntatore punteggio puntino punto pupazzo push puzzle/=
+quaderno quadrante quadratino quadrato quadretto quadrifoglio quadrilatero quadro quartier quartiere quarto qubit questionario quiz quotidiano
+quoziente raccoglitore racconto rack raddoppio radiante radicamento radiocarbonio radiologo raffreddamento raffreddore raga ragazzo raggio
+raggiungimento raggruppamento ragionamento ragno ragù rame ramo range/= rango rapporto rappresentante rastrello razzo re/= reato reboot recapito
+recipiente record/= recovery recupero reddito reel reengineering refactoring refresh regalo regime regista registrar registro regno regolamento
+reindirizzamento relatore relay remix rendering rendimento rene reperto repertorio report repository requisito reset residente residuo resistente
+resistore resoconto respiro resto retro rettangolo rettile revisore riassemblaggio riassunto riavvio ribaltamento ricavo riccio ricercatore ricevente
+ricevimento ricevitore richiamo richiedente riconoscimento ricordo ricorso riduttore riempimento rientro riferimento rifiuto riflesso rifugio righello
+rigo rigore rilascio rilevamento rilevatore rilievo rimbalzo rimborso rinforzo ringraziamento rinoceronte rio/rii ripasso ripetitore riposizionamento
+riposo ripristino riquadro riscaldamento rischio riscontro riso risolutore risparmio ristorante risultato risveglio risvolto ritardo ritmo ritorno
+ritratto ritrovamento riuso riutilizzo robot rock rogo rollio romanesco romanzo rombo rompicapo rondone rosmarino rospo rossetto rosso route/=
+router/= routing rover rovere rubinetto rumore ruolo ruscello russo sabato sacchetto sacco sacerdote saggio salame saldatore saldo sale salice salone
+salotto salto saluto salvataggio sandalo sangue santuario sapone sapore sarto sasso satellite sauro sbarramento scacco scaffale scalare scambio
+scanner scapito scaricamento scenario scheduling scheletro schema schermidore schermo schiavo schienale schieramento schizzo sciame sciatore
+scienziato scoglio scoiattolo sconto scontrino scoperto scopo score scorpione scorrimento screenshot script/= scritto scrittoio scrittore scrivente
+scudo scultore secchiello secchio secolo sedile segmento segnale segnalibro segnaposto/= segno segretario segreto seguito selettore semaforo seme
+semolino senatore seno senso sensore sentiero sentimento separatore serbatoio serpente server/= servitore servizio servomeccanismo servomotore sesamo
+sesso set settembre settentrione settimanale settore sfarfallio sfogo sfondo sforzo sgabello sguardo shift shifter shogunato shopping significato
+silenzio silicio simbolo simulatore sincronismo sindaco singolo sinonimo sintagma sintomo sistema sito sketch slang slash slave/= sleep slider
+slittamento slogan slot slotted smarrimento smartphone/= smartwatch smistamento sniffer social/= socialismo sociologo soddisfacimento sodio soffitto
+software/= soggetto soggiorno soldato soldo sole solenoide solido sollevamento sommario sondaggio sonno sopravvento sorriso sortilegio sospiro
+sostenitore sostituto sotterraneo sottocampo sottofondo sottoinsieme sottomenu sottomultiplo sottopassaggio sottoproblema sottoprocesso sottoprogramma
+sottoscrittore sottosistema sottotitolo sovrano spaghetto spartito spazio spazzolino specchio specialista spegnimento spessore spettacolo spettatore
+spettro spiazzamento spicchio spiedino spigolo spinacio spirito splitter splitting sponsor/= spoofing sport sportello sposo spostamento spot
+spreadsheet/= spreco sprite/= sproposito squalo stack/= stadio stage/= stagno stallo stambecco stantuffo star starter stato status statuto stelo
+stemma stento step stereotipo sterzo stile stilo stimolo stipendio stivale stomaco stop store/= storico stormo storyboard storytelling strafalcione
+strato stream streaming stretto strumento struzzo stub studente studio studioso stuzzicadenti/= subnetting successo successore succo sud suffisso
+suggerimento sughero suolo suono supercomputer supermercato superuser supporto surriscaldamento susseguirsi svantaggio sviluppatore sviluppo svincolo
+svolgimento svuotamento swap switch/= switching tabacco tablet/= tacchino tag/= taglio tamburo tappeto tappo tartufo task tassista tasso tasto
+tavolino tavolo taxi/= team teatro tecnicismo telaio telecomando telefonino telefono telegrafo telegramma telescopio teletrasporto televisore tema
+temperino tempio template/= tempo temporale tendine tennis tentativo tenuto teorema terabyte terminale terminatore termine terrazzamento terremoto
+terreno territorio teschio tesoro tessuto test testing testo tetto thread/= throughput tifone tifoso tigre timbro timeout timer timone timore tipo
+titolare titolo tizio tocco token/= tonno tono tool topo topolino torace torneo tornio toro torrent torrente tostapane/= tracciamento tracciato
+tracker traduttore traffico tragitto traguardo tram/= tramonto transistor transmission transport trapano trapezio trascinamento trasduttore
+trasferimento trasmettitore trasmittente trasporto trattamento trattino tratto trattore trauma treno triangolo tribunale tricheco triciclo trionfo
+triplice tritone tronco trono trucco trunking tubero tubo tulipano tunnel tunneling tuono turismo turista turno turpiloquio tutorial tweet tè
+uccellino uccello ufficio ulivo ultrasuoni umanoide unicorno universo uomo/uomini uovo/uova update/= upload/= uragano uranio user uso utensile utente
+utilizzatore utilizzo vagone valore valzer/= vampiro vano vantaggio vapore vasetto vaso vassoio veicolo velcro veleno veliero velluto velo venditore
+venerdì/= ventaglio ventilatore vento ventre verbo verme versante verso vertebrato vertice vescovo vestito veterinario vetro vettore viaggiatore
+viaggio viale viceversa vicolo video/= videogame/= videogioco viewport vigile vigneto villaggio vincente vincitore vincolo vino violino virus/=
+visitatore viso visore visualizzatore vitello vivaio vocabolario vocabolo volo volto volume voto vulcano web well widget/= window wiring worm zaino
+zenzero zero zinco zio zoccolo zolfo zoo/= zoom zucchero
+[NOUN f]
+abbondanza abbreviazione abilità abitazione abitudine accelerazione accensione accessibilità accettazione accortezza accuratezza acqua acquisizione
+addizione adozione affermazione affettività affidabilità agenda agenzia aggiunta aggregazione aggressione agricoltura aiuola ala/ali alba albicocca
+alfabetizzazione alga algebra alimentazione aliquota allegria allergia allerta allocazione allucinazione alluvione alterazione alternanza altezza
+altitudine ambiguità ambulanza amica amicizia ammenda amministrazione ammissione ampiezza analisi/= analogia anatra angolazione anidride anima
+animazione anitra annotazione anomalia anonimità antenna anteprima antichità anticipazione ape apertura app/= apparecchiatura apparizione appartenenza
+applet applicazione approssimazione approvazione aquila arancia aranciata architettura archiviazione area argilla aria arma/armi armatura arte arteria
+articolazione artista ascesa ascia assegnazione assenza assistenza associazione assunzione asta astrazione astronave astronomia atmosfera
+attendibilità attenuazione attenzione attesa attestazione attivazione attività attrezzatura attribuzione attrice aula aurora autenticazione
+autenticità auto/= automazione automobile autonomia autorità autorizzazione autostrada autovalutazione availability avventura azienda azione bacca
+bacchetta bacinella baia baita balena balistica bambina bambola banalità banana banca banchina banconota banda bandiera bandierina barba barca barra
+barriera barzelletta basata base battaglia batteria battitura battuta bellezza benzina bestiola betulla bevanda bibita bibliografia biblioteca
+bicicletta biforcazione biglia biglietteria bilancia biologia biro/= bisettrice bistecca bobina bocca bolletta bomba bonifica borsa botnet botte
+bottega bottiglia bottiglietta bozza branca branchia breadboard brevità brina brocca buca bugia build bussola busta bustina caccia cache/= caduta
+calamita calcolatrice caldaia calibrazione calza camera cameretta cameriera camicia camminata campagna campana cancellazione candelina canna cannuccia
+canoa canzone capacità capanna capienza capitale capra capriola caramella caratteristica caratterizzazione carica carne carota carpa carreggiata
+carriera carta cartella cartina cartografia cartoleria cartolina casa cascata casella caserma casetta cassa cassaforte cassetta castagna casualità
+categoria catena cattedra cattedrale causa cautela cavalletta caverna caviglia cella cellula cena cenere centinaia centralina centralità cera ceramica
+certezza certificazione challenge/= chat/= chiacchiera chiamata chiarezza chiave chiavetta chiesa chimica china chiocciola chioma chitarra chiusura
+cicala cicogna cifra cifratura ciliegia cilindrata cima cintura cioccolata cipolla circolare circolazione circonferenza circostanza cisterna citazione
+cittadinanza città civetta civiltà classe classifica classificazione clausola clip clonazione clorofilla coccinella coda codifica coerenza colazione
+colla collaborazione collezione collina collisione collocazione colomba colonia colonna coltivazione combinazione comitiva commercializzazione
+community/= commutatività commutazione comodità compagna compagnia comparazione comparsa compatibilità compera competenza competizione compilazione
+complessità completezza complicazione composizione composta compravendita comprensibilità comprensione compressione computazione comunicazione
+comunità conca concatenazione concentrazione concessione concezione conchiglia conclusione concordanza concorrenza concretezza condanna condensazione
+condivisione condizione conferenza conferma confezione confidenza configurazione conformazione conformità confusione congestione congettura
+congiunzione coniugazione connessione connettività connotazione conoscenza consapevolezza consegna conseguenza conservazione considerazione console/=
+consonante consuetudine consulenza consultazione contabilità continuazione continuità contraddizione contrazione contromisura convalida convenzione
+convergenza conversazione conversione cooperazione coordinata coordinazione coperta copertina copertura copia coppa coppia corazza corda coreografia
+cornacchia cornice corona correlazione corrente correttezza correzione corrispondenza corruzione corsa corsia corte corteccia cortina cosa coscia
+coscienza costa costellazione costituzione costruttrice costruzione cottura cozza creatività creatura creazione credenziale crema crescita creta
+criptazione crisi/= crittografia croce crociata cronaca cronologia crosta cucina cuffia cugina culla cultura cura curiosità curva dama danza data dea
+debolezza decifratura decina decisione declinazione decodifica definizione degradazione delega demo/= democrazia denominazione densità denuncia
+depurazione deriva derivazione deroga desacralizzazione descrizione destinazione destra determinazione dettatura deviazione diacronia diagnosi/=
+diagonale dialogicità diapositiva dichiarazione dicitura didascalia dieta difesa differenza differenziazione difficoltà diffusione diga digitazione
+dimensione dimestichezza diminuzione dimora dimostrazione dinamicità dinastia dipendenza directory/= direttiva direttività direttrice direzione
+disabilitazione discesa disciplina disconnessione discontinuità discussione disgiunzione dislocazione dispensa dispersione disponibilità disposizione
+disputa distanza distesa distinzione distrazione distribuzione distruzione disuguaglianza dittatura diversità divinità divisa divisione divulgazione
+docstring documentazione domanda domenica domotica donna doppia dorsale dose dot dotazione dottoressa dozzina duchessa duna duplicazione durata
+eccezione eclissi/= economia edera editrice edizione educazione efficacia efficienza elaborazione elevazione eliminazione ellisse ellissi/= email/=
+emergenza emersione emissione emoticon emozione empatia emulazione enchilada enciclopedia energia entità entrata enumerazione epistola epoca equazione
+equità equivalenza era erba ergonomia erosione eruzione esclusione escursione esecuzione esercitazione esibizione esigenza esistenza espansione
+esperienza esplicitazione esplorazione esplosione esportazione esposizione espressione espressività estate estensione estinzione estrazione estremità
+etica etichetta età eventualità evidenza evidenziazione evoluzione fabbrica fabbricazione faccia faccina facilità facoltà falda falena falla fama fame
+famiglia familiarità fantascienza fantasia farfalla farina farmacia fascia fase fata fattispecie/= fattoria fattorizzazione fattura fauna favola
+febbre fede felce felicità/= femmina ferita fermata ferrovia fertilità fessura festa festività fetta fiaba fiamma fibra fiducia fiera figlia figura
+figurina fila filastrocca filiale filigrana filologia filosofia finalità finanza finestra finestrella fioritura firma fisica flessibilità flora flotta
+fluidità fluttuazione foca focaccia foce foglia fognatura folla fondazione fonia fontana fonte forbice forchetta foresta forma formalità
+formalizzazione formattazione formazione formica formula formulazione fornitura fortuna forza fossetta fossilizzazione foto/= fotocamera fotocopia
+fotografia fotosintesi/= fragilità fragola frammentazione frase frazione freccetta freccia frequenza fretta frode frontiera fruizione frustrazione
+frutta frutteria fruttiera fucina fuga fune funivia funzionalità funzione fuoriuscita fusione futura gabbia galassia galleria gallina gamba gamma gara
+garanzia gatta gelateria gelatina gemma generalità generalizzazione generazione gengiva gente geo geografia geolocalizzazione geometria gerarchia
+gestione ghiaia ghianda ghiandola giacca giacenza ginnastica gioia giornata giostra giraffa gita giungla giunzione giurisprudenza glaciazione goccia
+gocciolina gola gomma gonna grafia grammatica grana grandezza grandine gravitazione gravità grida grigia griglia groppa grotta gru/= guaina guancia
+guardia guerra guida iarda icona idea idempotenza identificazione identità igiene illuminazione illustrazione imbarcazione imbardata imitazione
+immaginazione immagine immediatezza immissione immobilità impaginazione implementazione implicazione importanza importazione imposta impostazione
+imprecisione impresa impronta improvvisazione inattività inchiesta incidenza inclinazione incongruenza indagine indentazione indicazione indipendenza
+individuazione industria inerzia inesattezza infanzia infermiera influenza informalità informatica informazione infrastruttura ingegneria
+inizializzazione iniziativa innovazione inondazione insalata insenatura inserzione installazione instaurazione insufficienza integrazione integrità
+intelligenza intemperie intensità intenzione interazione intercettazione interconnessione interezza interfaccia interferenza interlinea
+interoperabilità interpretazione interrogazione interruzione intestazione intonazione introduzione intrusione invenzione inversione invocazione
+ipotenusa ipotesi/= ironia irrigazione iscrizione isola ispirazione istanza istituzione istruzione iterazione label lacrima lacuna laguna lama lampada
+lampadina lana lance lancetta lancia larghezza larva lastra latenza latitudine latteria lattina laurea lava lavagna lavanda lavastoviglie/= lavatrice
+lavorazione legenda legge leggenda leggibilità legna lente lentezza lenticchia lepre lessicografia lettera letteratura lettura leva lezione libellula
+liberazione libertà libreria licenza limitazione lince linea lineetta lingua list lista lite località localizzazione locanda locandina locazione
+locomotiva locuzione loda longitudine lotta lucciola luce lucertola lumaca luminanza luminosità luna lunghezza macchia macchina macchinina macro/=
+madre madrelingua maestra maggioranza magia maglia maglietta magnetite mail/= maionese malattia mamma manca mancanza mancia mandorla mandria manica
+maniera manifestazione maniglia manipolazione mano/mani manomissione manopola mantenibilità manutenibilità manutenzione mappa mappatura marca
+marcatura marcia marea margherita marmellata maschera mascotte massa matematica materia matita matrice matricola mattina mattonella medaglia
+mediazione medicina medusa mela melanzana melodia membrana memoria memorizzazione mensa mensola menta meraviglia merce merenda messa messaggeria
+messaggistica meta metafora metamorfosi/= meteorologia metodologia metrica metà mezzanotte mica miccia microplastica mietitura miglioria migrazione
+mimica minaccia minestra miniatura miniaturizzazione miniera missiva misura misurazione mobilità moda modalità modellazione modifica modificazione
+modularità modulazione moglie mola molla molteplicità moltiplicazione monarchia moneta mongolfiera monografia montagna morale morfologia morfosintassi
+morra morta mosca mossa mostra mostrata motherboard motivazione moto/= motocicletta motrice movimentazione mucca multa multimedialità muraglia musica
+mutazione narrativa narrazione nascita natività natura nave navicella navigazione nazione nebbia necessità necropoli negazione neoepistolarità
+neolingua nervatura netiquette nettezza neve nevicata nipotina noce noia nomenclatura nomina nonna norma normalizzazione normativa nostalgia nota
+notazione notifica notizia notte novità nozione nube nuca numerazione nutrizione nuvola oasi/= obsolescenza oca occasione occhiata occorrenza offerta
+officina oliva ombra omissione onda opera operatività operazione opinione opportunità opposizione opzione ora oralità orbita orca orchestra orchidea
+orecchia organizzazione origine orsa ortografia oscillazione oscurità ossatura osservazione ostetrica ostrica ottimizzazione pacchettizzazione pace
+padella padronanza paga pagella pagina paglia pala palafitta paleontologia palestra paletta palizzata palla pallina palma palude panchina pancia
+panoramica pantera pantofola papera parabola parentela parentesi/= parete parità parola parolaccia parrocchia parte partecipazione partenza particella
+particolarità partita partizione passphrase password/= pasta pasticceria pastiglia patata patente paternità path patria paura pausa pazienza pecora
+peculiarità pedina pelle pelliccia pellicola pena pendenza penetrazione penicillina penisola penna pensione pentola pera percentuale percezione
+percorrenza perdita performance/= periferia periferica perifrasi/= periodizzazione perla permanenza permuta permutazione persona personalità
+personalizzazione personificazione pertinenza pervasività pesca pescheria petroliera pianificazione pianta piantina pianura piastra piastrella
+piattaforma piazza piconet piega pietra pila pillola pinna pinza pioggia pipeline/= piramide pirateria piscina pista pittrice pittura piuma pizza
+pizzeria pizzetta plastica platea poesia polemica polenta policy/= politica polpa poltrona polvere pomata pompa ponderazione popolazione porpora porta
+portabilità portante portata portinaia porzione posa posata posizione possibilità posta postazione postura potenza potenzialità prassi/= prateria
+pratica praticità precauzione precedenza precisione preda predizione predominanza preferenza preistoria prenotazione preoccupazione preparazione
+preposizione presa presentazione presenza pressione prestazione prevedibilità prevenzione previsione primavera principessa priorità privacy/=
+probabilità problematica proboscide procedura processionaria produttività produttrice produzione professione professoressa profezia profondità
+progettazione programmazione proiezione proliferazione prolunga promessa promozione pronuncia propagazione proporzione proposizione proposta proprietà
+proroga prospettiva prossimità proteina protesta protezione prototipazione prova provenienza provincia provvigione prudenza prugna pseudocodifica
+pubblicazione pubblicità pulce pulizia pulsantiera punta puntata punteggiatura pupilla qualità quantità quantizzazione querce quercia query/=
+questione quindicina quota quotazione rabbia racchetta raccolta raccomandazione radiazione radice radio/= raffica ragazza raggiungibilità ragione
+ragnatela rampa rana rapa rapidità rapina rappresentazione rassegna razza realizzazione realtà reazione recensione recita reclusione redazione
+reggenza reggia regina regione registrazione regola regolazione regressione relatività relazione release/= renna replica replicazione repubblica
+reputazione resa residenza resina resistenza respirazione responsabilità restrizione rete retina retorica retromarcia retta rettifica revisione
+ricarica ricchezza ricerca ricetta ricevuta ricezione richiesta ricompensa ricorrenza ricorsione ricostruzione ricreazione ridondanza riduzione
+rielaborazione rientranza riflessione riforma riformulazione riga rigidità rilevazione rima rimozione rinuncia riparazione ripartizione ripetizione
+ripresa riproducibilità riproduzione risata riscrittura riserva riservatezza risoluzione risonanza risorgiva risorsa risposta ritrasmissione
+riusabilità riva rivista rivoluzione roba robotica robustezza roccia rondine rosa rotazione rotella rotellina rotta rottura routine/= rubrica ruga
+rumorosità ruota ruspa sabbia saggezza sagoma sala saldatura salsa salute salvaguardia sanzione sapienza sardina saturazione sauna savana scacchiera
+scadenza scaglia scala scalabilità scansione scarica scarpa scarpetta scarsità scatola scelta scena sceneggiatura scheda schematizzazione schermata
+schiena schiera schiuma science/= scienza scimmia scodella scogliera scolaresca scomparsa scomposizione scoperta scorciatoia scorta scriptlet scritta
+scrittrice scrittura scrivania scuola sede sedia sega segale segatura segmentazione segnalazione segretezza seguita selezione selva semina semiologia
+semiretta semplicità semplificazione sensazione sensorialità sentinella separazione sequenza sequenzialità sera serializzazione serie/= serra
+serratura servlet sessione seta sete settima settimana sezione sfera sfida sfocatura sfumatura shell/= siccità/= sicurezza siepe sigla signora
+silhouette/= sillaba simbologia similitudine simmetria simulazione simultaneità sinapsi/= sincronia sincronizzazione sindrome sinistra sintassi
+sintesi/= sirena situazione skill slide/= slitta società sociologia soddisfazione soffitta soglia solidificazione sollecitazione soluzione somiglianza
+somma sommatoria sommità sopravvivenza sorella sorgente sorpresa sorta sospensione sosta sostanza sostituzione sottocartella sottodirectory
+sottolineatura sottorete sottoscrizione sottrazione sovrapposizione spaccatura spada spalla spanna spaziatrice spaziatura spazzola specializzazione
+specie/= specifi specifica specificità spedizione speranza sperimentazione spesa spezia spezzata spia spiaggia spiegazione spiga spina spinta spira
+spirale sponda spontaneità sposa spugna spunta squadra squadretta stabilità staffa stagione stalla stampa stampante standardizzazione stanza
+statistica statua stazione stella stesura stima stiva stoffa storia strada stranezza strategia stratificazione strega stringa striscia strofa
+strozzatura struttura strutturazione studentessa stufa subnet/= subordinazione successione suddivisione sufficienza suite/= suora superficialità
+superficie/superfici sveglia svolta tabella tabellina tabulazione tacca talpa tana tappa tapparella targa tariffa tartaruga tasca tassa tassazione
+tassonomia tastiera tavola tavoletta tavolozza tazza tazzina tecnica tecnologia teiera tela telecamera telecomunicazione telefonata telefonia
+telepresenza televisione tempera temperatura tempesta tempistica temporizzazione tenda tendenza tendina tensione teoria terminazione terminologia
+terna terra terracotta terraferma terrazza tesi/= tessera testa testata testimonianza testualità tigre tipografia tipologia tolleranza tomba tombola
+tonalità tonnellata topologia torre torta tosse totalità tovaglia traccia tracciabilità tradizione traduzione traiettoria transazione transitività
+transizione trappola trascrizione trasformazione traslazione trasmissione trasparenza trasposizione trasversalità tratta trattazione trattoria
+trazione treccia tribù trigonometria tristezza tromba trota truffa tubatura tupla tuta tutela uguaglianza umanità umidità unghia unione unità
+università univocità usanza uscita utility/= utilità utilizzazione uva vacanza vacca valanga valenza validazione validità valigia valle valuta
+valutazione valvola vanga variabile variabilità variante variazione varietà vasca vegetazione vela velocità vena vendemmia vendita verdura vergogna
+verifica verità vernice versatilità versione vertebra vescica vespa vetrata vetrina vetta vettura via vicenda vicinanza videata videocamera
+videoconferenza videoscrittura villa violazione vipera virgola virgoletta virtualizzazione virtù visibilità visione visita vista visualizzazione vita
+vitamina vite vittima vittoria vivacità vocale voce volontà volpe volta vongola vulnerabilità webcam workstation zampa zanna zanzara zattera zebra zia
+zolla zona zucca zuppa
+[NOUN mf]
+abitante adolescente agente aiutante amante analista atleta audio/= bank/= cantante chart/= chitarrista cliente collega/colleghi complice componente
+config/= coniuge consorte contribuente core/= corrispondente criminale data/= dirigente discendente emoji/= erede esponente fine/= fronte giovane
+hash/= home/= insegnante interprete master/= media/= network/= nipote office/= ospite overflow/= parente patch/= protagonista root/= scripting/=
+seguente socket/= standard/= testimone vicepresidente wiki/= wireless/=
+[ADJ]
+abbondante abile abituale accademico acceso accessibile accettabile accidentale accrescitivo accurato acerbo acido acquatico acqueo acquifero
+acuminato acustico adattativo adattivo adatto additivo addizionale adeguato adesivo adiacente adulto aereo affamato affascinante affermativo affettivo
+affettuoso affidabile affrontabile africano agentivo agevole aggiuntivo agile agricolo aguzzo alfabetico alfanumerico algebrico alieno alimentare
+allegro allergico alpino alternativo alto altrettanto amaro ambientale ambiguo ambizioso americano amichevole amico amministrativo ammissibile ampio
+anagrafico analitico analogico analogo ancillare angolare animale annuale annuo anomalo anonimo ansioso anteriore antico/antichi antiorario antipatico
+antologico antropico antropomorfo anziano aperto apparente appartenente applicabile applicativo apposito approssimativo appuntito apuano arabo
+arancione arbitrario arcaica archeologico architetturale archivistico arido aritmetico armonico arrabbiato artificiale artistico asciutto asiatico
+asimmetrico asincrono aspro assente assimilabile associabile associativo associato assoluto assurdo astratto astrofisico astronomico astuto atlantico
+atletico atmosferico attento attiguo attivabile attivo attraente attuale audiovisivo aureo ausiliare auspicabile australiano autentico autocorrettivo
+autografo automatico automobilistico autonomo autorevole autoritativo autostradale autunnale avanzato avaro avente avvenuto aziendale azionario
+azzurro bagnato banale bancario barocco basilare basso bellissimo bello benevolo benvenuto bianco bibliografico bidimensionale bidirezionale binario
+biologico biometrico biondo bisestile blando bloccante blu bollente booleano bravo breve brevissimo brillante britannico bruno brutale bruto brutto
+buddista buffo buio buono caldo calmo calvo campale cangiante canonico caotico capace capiente capillare caprino caratteristico carbonico cardiaco
+cardinale carico carino carnivoro caro cartaceo cartesiano cartografico casuale cattivo celebre celeste celibe cellulare cenozoico centrale centrifugo
+certo chiaro chimico cibernetico ciclico cieco/ciechi cifrato cinematografico cinese circolare circostante circuitale cittadino civico civile
+clamoroso classico classificabile climatico coassiale coerente cognitivo collaborativo collettivo collinare colloquiale colorato coltivabile
+combinatorio comico commerciale commestibile commutativo comodo compatibile compatto competente competitivo compilabile complementare complessivo
+complesso completo complicato composto comprensibile comprensivo computazionale comune comunicante comunicativo concentrico concettuale conciso
+concitato conclusivo concorde concorrente concreto condiviso condizionale confidenziale confinante conforme confuso connesso connettivo connotativo
+consapevole consecutivo conseguente conservativo considerevole consigliabile consistente consonante consueto consultabile contemporaneo contenente
+contento contestuale contiguo continentale continuativo continuo contrario contrattuale controllabile conveniente convenzionale convincente
+cooperativo coperto coraggioso corporeo correggibile corrente corretto corrispettivo corrispondente corsivo corte cortese corto cosiddetto costante
+costiero costitutivo costoso costruttivo creativo credibile crescente criminale critico crittografico cronologico cruciale crudo culturale cumulativo
+curioso dannoso debole decimale decimo decisivo decrescente definitivo definito delicato delizioso delta denso dentato derivante derivato descrittivo
+desiderato destro determinante determinativo determinato deterministico dettagliato dialogico diamante diamesico dichiarativo didattico difettivo
+differente differenziale difficile diffusissimo diffuso digitale dimensionale diminuito dimostrativo dinamico dipendente direttivo diretto direzionale
+diritto disciplinare discontinuo discorsivo discreto discutibile disordinato disparato dispari disponibile dissociativo distante distanziale distinto
+distorto distrettuale distributivo distruttivo diurno diverso divertente divisibile dolce domestico dominante doppio dorato dorsale doveroso drastico
+dritto duplicato duplice duro eccellente eccessivo eccezionale eccitante ecologico economico editabile editoriale educativo effettivo efficace
+efficiente effimera egiziano egizio egoista elaborativo elastico elegante elementare elettorale elettrico elettromagnetico elettromeccanico
+elettronico elevato emotivo empirico energetico enfatico enorme entrante entusiasmante epistolare epistolario epocale equilatero equivalente equo
+erbaceo erbivoro esadecimale esagonale esatto esaustivo esclamativo esclusivo esecutivo eseguibile esemplificativo esente esistente esotico esperto
+esplicativo esplicito esponenziale espositivo esposto espressivo espresso essenziale estendibile estensibile estensivo esterno esteso estetico estivo
+estraneo estremo eterogeneo etrusco europeo eventuale evidente evocativo evoluto facciale facente facile facoltativo falsificabile falso famigerato
+famigliare familiare famoso fantasioso fantastico fastidioso fasullo faticoso fattibile favorevole fedele felice femminile fermo feroce fertile
+feudale fiero filosofico finale finanziario fine finito finlandese finto fiscale fisico fisso fitto flessibile fluido fluviale fondale fondamentale
+fonetico fonico fontanile formale formativo forte fortunato forzato fotografico fragile frammentario francese frastagliato frazionario freddo
+frequente fresco fruibile frustrante funzionale funzionante furbo furibondo furioso futuro garantito gassoso geloso gemello generale generativo
+generazionale generico generoso genetico geniale gentile geografico geologico geometrico geostazionario gerarchico gergale gestibile gestionale giallo
+giapponese gigante gigantesco gioioso giornaliero giornalistico giovane giovanile girevole giusto glaciale globale goloso gonfiabile gotico
+governativo gradevole graduale graffo grafico grammaticale grande grandissimo grasso gratificante gratuito grave greco/greci grezzo grigio grosso
+ibrido iconico iconografico ideale identico identificativo idoneo idraulico ignaro illecito illegale illimitato illuminato immaginario immateriale
+immediato immobile immortale immune impegnativo imperativo impermeabile implicito imponibile importante impossibile impreciso impressionante
+imprevedibile improbabile improprio improvviso inaccettabile inadatto inaffidabile inalterato inattivo incandescente incerto inclusivo incompatibile
+incompleto incomprensibile inconsapevole inconveniente incredibile incrementale incustodito indeciso indefinito indesiderato indeterminativo
+indeterminato indiano indicativo indipendente indiretto indirizzabile indispensabile indistinguibile individuabile individuale indossabile industriale
+induttivo inefficiente inerente inesistente inesorabile infallibile infelice inferiore infinito influente informale informatica informatico
+informativo infrarosso ingegneristico ingenuo inglese ingombrante ininfluente iniziale innocente innovativo innumerevole inquinante inscritto insito
+insolito insufficiente intatto integrabile integrale integrante integrativo integrato intellettuale intelligente intensivo intenso intenzionale
+interattivo intercambiabile interdisciplinare interessante intermedio intermittente internazionale interno intero interplanetario interpretabile
+interrogativo intrinseco introduttivo intuitivo inutile inutilizzabile inutilizzato invariabile invariantivo invariato invernale inverso invisibile
+involontario ipotetico ironico irraggiungibile irrazionale irregolare irreparabile irresistibile islamico isolante isolato isoscele istantaneo istante
+istituzionale istruttivo italiano iterativo labile lampeggiante largo laterale latino lavorativo legale legame leggero leggibile legittimo legnoso
+lento leonessa lessicale lessicografico letterale letterario libero lieto lieve limitante limitato limpido lineare linguistico liquido liscio locale
+logico lontano lordo lucido ludico luminoso lunare lungo lussuoso maggior maggiore maggiorenne magico magnetico magro maiuscolo malato malevolo
+malformato malfunzionante malvagio mancante manuale marginale marino marittimo marrone mascherato maschile massiccio massimo matematico materiale
+mattutino maturo meccanico medesimo mediatico medico medievale medio medioevale mediterraneo memorabile mensile mentale meraviglioso meridionale mero
+mesozoico metalinguistico metallico meteorologico metrico mezzo microscopico migliore militare mimica minaccioso minerale miniaturizzato minimale
+minimalista minimo minore minorenne minuscolo misterioso misto mite mitologico mnemonico mobile moderno modesto modificabile modulare molle molteplice
+moltiplicativo momentaneo mondiale monodimensionale monolitico montano montante montuoso morbido morfosintattico mortale morto mosso multicolore
+multidisciplinare multilingue multimediale multimodale multiplo muscoloso musicale mutuo napoletano narrativo nascosto natalizio nativo naturale
+navale navigabile nazionale nazista necessario negativo nemico neolitico neozoico nero nervoso netto neurale neutrale neutro nitido nobile noioso
+nomade nominale nominativo nono normale normativo norvegese notevole noto notturno nudo numerico numeroso nuovo nutriente nutritivo nuvolo
+obbligatorio obliquo obsoleto occasionale occidentale odierno oggettivo olandese olivo omnidirezionale omogeneo omonimo oneroso onesto onnivoro opaco
+operante operativo opponibile opportuno opposto opzionale orale orario ordinario ordinato organico organizzativo orgoglioso orientale originale
+originario orizzontale ortogonale ortografico osceno oscuro ospitante osservabile ottale ottavo ottenibile ottico ottimale ottimo ovale ovino ovvio
+paleolitico pallido paludoso paradossale paragonabile parallelo parametrico pari parlante partecipativo particolare parziale passante passivo pauroso
+paziente peculiare pedagogico peggiore peloso penale penultimo percentuale percepibile percorribile perduto perenne perfetto performante pericoloso
+periferico periodico permanente perpendicolare persiano persistente personale pertinente pervasivo pesante pesato pessimo pettorale piacevole
+pianeggiante piano piatto piccolissimo piccolo pieno pigro piovano piramidale pirata pitagorico pittorico plastico platonico player pleonastico
+plurale pneumatico poderoso poetico polare polemico politico polveroso ponderato popolare portabile portatile positivo posizionale possessivo
+possibile postale posteriore potabile potente potenziale povero pragmatico pratico precedente preciso predefinito predittivo predominante preesistente
+preferibile preferito pregresso preistorico preliminare prematuro preparativo presente prestabilito prestigioso prestino presuntuoso prevalente
+prevedibile preventivo previo previsto preziosissimo prezioso primario primitivo primordiale principale privato privo probabile probabilistico
+problematico procedurale produttivo professionale proficuo profondo profumato progettuale programmabile progressivo prolisso promettente pronto
+proporzionale proposizionale proprietario proprio prossimo protettivo protocollare proveniente prudente pseudocasuale pubblicitario pubblico pulito
+punibile puntuale puro quadrante quadrato quadrilatero quadro qualificativo qualitativo quantistico quantitativo quaternario quesito quieto quinto
+quotidiano quoto racchiuso radicale raffinato raggiungibile ragguardevole ragionevole rapidissimo rapido rappresentativo raro rato ravvicinato reale
+realistico realizzabile reattivo recente reciproco regale regionale regolare regolativo relativo relazionale religioso remoto reperibile replicante
+residenziale resistente responsabile restante restrittivo rettangolare rettangolo rettilineo riassuntivo ricaricabile ricco riciclato riconducibile
+riconoscente riconoscibile ricorrente ricostruibile ridondante ridotto riepilogativo rigido rigoroso riguardante rilevabile rilevante rimanente
+rinascimentale ripetitivo ripido riproducibile rischioso riservato risolutivo rispettivo ristretto risultante rivoluzionario robotico robusto roccioso
+romanesco romanico romano rosa rosso rotante rotondo rovesciato rudimentale rumoroso rupestre russo ruvido salato saliente salmastro salvatico
+sanitario sano santo sapiente satellitare satirico sazio sbagliato scalabile scaleno scaricabile scarico scarso scelto schematico scientifico sciocco
+scolastico scomodo sconosciuto scontato scontento scorretto scuro secco secondario seghettato segreto seguente selettivo selvatico semantico semplice
+sensato sensibile sensitivo sensoriale sentimentale separato sequenziale sereno seriale serio servente sesto settentrionale settimanale settimo
+settoriale severo sferico sfortunato sicuro significativo silenzioso simbolico simile simmetrico simpatico simultaneo sincrono singolare singolo
+sinistro sinonimo sintattico sintetico sistematico smarrito sociale sociolinguistico soddisfacente sofisticato solare solido solitario solito sonoro
+sordo sorgente sorprendente sorridente sospetto sostanziale sostenibile sotterraneo sottile sottomarino sottostante sovrabbondante sovraccarico
+sovradimensionato sovrastante spagnolo spartano spaziale speciale specialistico specializzato specifico spento sperimentale spesso spettacolare
+spinale spirituale spontaneo sporco sportivo squisito stabile stagionale stagnante stanco standard stante statico statistico statunitense stellare
+sterminato sterzante stesso stilistico stimolante storico storto stradale straniero stranio strano straordinario stratificato stretto stringente
+strutturale strutturato stupido subacqueo subordinato successivo sufficiente suino superbo superficiale superfluo superiore supplementare sussidiario
+svedese svizzero tabellare tagliente taiwanese tecnico tecnologico tedesco telecomandato telefonico telegrafico telematico televisivo tematico
+temporale temporaneo tenero teorico termico terminale terminante terminologico ternario terno terrestre terroristico terziario terzo tessile testuale
+tettonico tiepido timido tipico tipografico tollerabile tollerante tondeggiante tondo topografico topologico totale tradizionale tranquillo transitivo
+trascurabile trasmissivo trasparente trasversale triangolare tridimensionale trigonometrico triplo triste tropicale turistico ufficiale uguale
+ulteriore umano umido umile unario unico unidirezionale uniforme unitario unito universale universitario univoco urbano urgente uscente usuale utile
+utilizzabile valido vantaggioso variabile variante vario vasto vaticano vecchio vegetale velenoso veloce veniale verbale verde verificabile veritiero
+vero verosimile versante versatile vertebrale vertebrato verticale vestito vettoriale vicino vietato viola virale virtuale visibile visivo vispo
+vissuto visuale visualizzabile vitale vivace vivente vivo vocale vocalico volante volatile volgare voluminoso vulcanico vulnerabile vuoto
+[VERB]
+abbaiare abbandonare abbassare abbattere abbinare abbozzare abbracciare abbreviare abbronzare abilitare abitare abituare abolire abusare accadere
+accarezzare accavallare accecare accedere accelerare accendere accennare accentuare accertare accettare accodare accogliere accompagnare accontentare
+accoppiare accordare accorgere accorrere accreditare accrescere accumulare accurare accusare acquisire acquistare adattare addebitare addentrare
+addestrare addizionare addormentare adeguare aderire adoperare adottare affacciare affascinare affermare afferrare affiancare affidare affinare
+affittare affogare affollare affondare affrettare affrontare agevolare agganciare aggiornare aggirare aggiudicare aggiungere aggiustare aggredire
+aggregare agire agitare aiutare aleggiare alimentare allargare allattare allegare allenare allentare allestire allevare allineare allocare alloggiare
+allontanare alludere allungare alterare alternare alzare amare ambientare ammalare ammettere amministrare ammirare ammontare ammucchiare ampliare
+amplificare amputare analizzare ancorare andare anestetizzare animare annaffiare annegare annidare annodare annotare annoverare annullare annunciare
+anteporre anticipare apostrofare appaiare apparecchiare apparire appartenere appassionare appendere appesantire applaudire applicare appoggiare
+apporre apportare apprendere apprestare apprezzare approcciare approdare approfondire appropriare approssimare approvare appuntare appurare aprire
+arare archiviare arginare argomentare arrabbiare arrampicare arredare arrendere arrestare arretrare arricchire arrivare arrostire arrotondare
+arrugginire articolare asciugare ascoltare asfaltare aspettare assaggiare assalire assassinare assecondare assediare assegnare assemblare assicurare
+assimilare assistere associare assoggettare assolvere assomigliare assorbire assottigliare assumere astenere astrarre attaccare attendare attendere
+attenere attenuare atterrare attestare attingere attirare attivare attrarre attraversare attribuire attuare augurare aumentare autenticare
+automatizzare autorizzare avanzare avere avvalere avvelenare avvenire avventurare avverare avvertire avviare avvicendare avvicinare avvisare avvistare
+avvitare avvolgere azionare azzerare baciare bagnare ballare balzare banchettare barrare basare bastare battere benedire bere bestemmiare bilanciare
+bisbigliare bisognare bloccare bloggare bollire bombardare bonificare brevettare brillare brontolare bruciare bucare bussare buttare cablare cacciare
+cadere calare calciare calcolare calibrare calmare calpestare cambiare camminare campare campeggiare campionare cancellare candidare cantare capire
+capitare capovolgere captare caratterizzare caricare cascare castigare catturare causare cavalcare cedere celare celebrare cenare censire
+centralizzare centrare cercare cerchiare certificare cessare chattare chiacchierare chiamare chiarire chiedere chiudere cibare cifrare cimentare
+circolare circondare circoscrivere circuire citare classificare cliccare clonare clusterizzare codificare cogliere coincidere coinvolgere colare
+collaborare collaudare collegare collidere collocare colmare colonizzare colorare colpire coltivare comandare combattere combinare cominciare
+commentare commercializzare commerciare commettere commuovere commutare comparare comparire compattare compensare comperare competere compiacere
+compiere compilare compire completare complicare comporre comportare comprare comprendere comprimere compromettere comunicare concatenare concedere
+concentrare concepire concernere conciliare concludere concordare concorrere condannare condensare condire condividere condizionare condurre conferire
+confermare confessare confezionare configurare confinare confiscare confluire confondere conformare confrontare congedare congelare congestionare
+congiungere coniare coniugare connettere conoscere conquistare consegnare conseguire consentire conservare considerare consigliare consistere
+consolare consolidare constatare consultare consumare containerizzare contaminare contare contattare conteggiare contemplare contendere contenere
+continuare contraddire contraddistinguere contrassegnare contrastare contribuire controllare convenire convergere conversare convertire convincere
+convivere convogliare cooperare coordinare copiare coprire coronare corredare correggere correlare correre corrispondere corrompere corteggiare
+costare costeggiare costituire costringere costruire creare credere crescere criptare cristallizzare criticare crittografare crollare cronometrare
+cucinare cucire cullare culminare cuocere curare curvare custodire danneggiare danzare dare datare debuggare decadere decentralizzare decidere
+decifrare decodificare decollare decomporre decomprimere decorare decrementare decrescere decretare decriptare dedicare dedurre definire degradare
+delegare delimitare delineare deludere demandare denominare denotare denunciare deporre depositare deprecare depurare derivare derubare descrivere
+desertificare desiderare designare destare destinare detenere determinare detestare dettagliare dettare deturpare deviare diagnosticare dialogare
+dichiarare difendere differenziare differire diffondere digerire digitalizzare digitare digiunare dimagrire dimensionare dimenticare dimettere
+dimezzare diminuire dimostrare dipendere dipingere dire direzionare dirigere disabilitare disabituare disaccoppiare disattendere disattivare
+disboscare discendere discernere disciplinare disconnettere discorrere discostare discriminare discutere disegnare disfare disimparare disinstallare
+dislocare disobbedire disordinare disorientare disperdere dispiacere disporre disprezzare distanziare distare distinguere distrarre distribuire
+distruggere disturbare disubbidire divenire diventare divergere diversificare divertire dividere divorare divulgare documentare domandare domare
+dominare donare dormire dosare dotare dottorare dovere dubitare duplicare durare eccedere eccitare edificare editare educare effettuare elaborare
+eleggere elencare elevare eliminare emanare emergere emettere emigrare emozionare emulare enfatizzare entrare enumerare enunciare equivalere ereditare
+ereggere erodere erogare errare esagerare esaltare esaminare esasperare esaurire esclamare escludere eseguire esercitare esigere esistere esitare
+espandere espellere esplicitare esplodere esplorare esporre esportare esprimere essere estendere estinguere estrarre esulare esultare esumare
+etichettare evadere evangelizzare evaporare evidenziare evincere evitare evocare evolvere fabbricare facilitare fallire falsare falsificare fare
+faticare favorire fecondare ferire fermare fermentare festeggiare fidare filare filtrare fingere finire fiorire firmare fischiare fissare fiutare
+flettere fluire fluttuare focalizzare fondare fondere formalizzare formare formattare formulare fornire forzare fossilizzare fotocopiare fotografare
+frammentare frapporre frenare frequentare friggere fronteggiare fruire fruttare fuggire fumare fungere funzionare fuoriuscire galleggiare galoppare
+garantire gelare generalizzare generare gerarchizzare germinare germogliare gestire gettare ghiacciare giacere giocare girare giudicare giungere
+giurare giustificare gocciolare godere gonfiare governare gradire graffiare grattare gravare gridare guadagnare guardare guarire guastare guidare
+gustare hackerare idealizzare ideare identificare ignorare illuminare illustrare imballare imbarcare imbiancare imboccare imbottire imbrogliare
+imitare immagazzinare immaginare immergere immettere immigrare impacchettare imparare impartire impastare impattare impazzire impedire impegnare
+impersonare impiccare impiegare impilare implementare implicare implorare impollinare imporre importare impostare imprigionare imprimere improntare
+inalare inaugurare incapsulare incarnare incastrare incendiare incentrare inciampare incidere inclinare includere incollare incolonnare incominciare
+incontrare incoraggiare incorporare incorrere incrementare incrociare incuriosire indagare indebolire indentare indicare indicizzare indirizzare
+individuare indossare indovinare indurire indurre infastidire infettare infilare infiltrare influenzare influire informare infrangere ingannare
+inghiottire inglobare ingrandire ingrassare inibire inizializzare iniziare innaffiare innalzare innamorare innervosire innescare innestare innovare
+inoltrare inondare inquadrare inquietare inquinare insediare insegnare inseguire inserire insidiare insistere installare instaurare instradare
+insultare intasare integrare intendere interagire intercettare interconnettere intercorrere interessare interfacciare interferire internare
+interpellare interpretare interrogare interrompere intersecare intervenire intervistare intitolare intonare intossicare intraprendere intrecciare
+introdurre intuire invadere invecchiare inventare invertire investigare investire inviare invidiare invitare invocare ipotizzare irradiare irrigare
+irritare iscrivere isolare ispessire ispezionare ispirare istanziare istituire istruire iterare lamentare lampeggiare lanciare lasciare laureare
+lavare lavorare leccare legare leggere lessare levare levigare liberare licenziare limitare linkare liquefare lisciare litigare livellare localizzare
+locare lodare loggare lottare luccicare macellare macinare maledire mancare mandare mangiare manifestare manipolare manomettere mantenere mappare
+marcare marciare mascherare massacrare massimizzare masticare maturare mediare memorizzare mendicare mentire menzionare meravigliare meritare
+mescolare mettere miagolare mietere migliorare migrare minare minimizzare mirare mischiare misurare mitigare modellare modernizzare modificare
+modulare moltiplicare monitorare montare mordere morire morsicare mostrare motivare mummificare mungere muovere mutare narrare nascere nascondere
+navigare necessitare negare negoziare nevicare nidificare nitrire nominare normalizzare notare notificare numerare nuotare nutrire obbedire obbligare
+obliterare occorrere occupare odiare offendere offrire offuscare oltraggiare oltrepassare ombreggiare omettere ondeggiare ondulare onorare operare
+opporre opprimere optare orbitare ordinare organizzare orientare originare origliare ornare osare oscillare oscurare ospitare osservare ossidare
+ostacolare ostruire ottenere ottimizzare ovviare padroneggiare pagare parafrasare paragonare parametrizzare parare parere parlare parsare partecipare
+partire partizionare partorire pascolare passare passeggiare patire pattinare pedalare peggiorare pelare penalizzare pendere penetrare pensare pentire
+percepire percorrere percuotere perdere perdonare peregrinare perfezionare perforare perire permanere permettere permutare perquisire perseguire
+personalizzare persuadere pervenire pesare pescare pettegolare pettinare piacere piangere pianificare piantare picchiare piegare pilotare piovere
+piovigginare pitturare plasmare poggiare pompare popolare porre portare posare posizionare possedere postare potare potenziare potere pranzare
+praticare precedere precipitare precisare precorrere predefinire predeterminare predicare prediligere predire predisporre predominare preferire
+prefiggere prefissare pregare pregiare pregiudicare prelevare premere premettere premiare prendere prenotare preoccupare preparare prescegliere
+prescindere presentare preservare presiedere prestare presumere presupporre pretendere prevalere prevaricare prevedere prevenire privare privilegiare
+procedere processare proclamare procurare produrre progettare programmare proibire proiettare proliferare prolungare promettere promuovere
+pronosticare pronunciare propagare propendere proporre prosciugare proseguire prosperare prospettare proteggere protendere protestare provare
+provenire provocare provvedere pubblicare pulire pungere punire puntare punzecchiare quadrare quantificare quantizzare raccapricciare racchiudere
+raccogliere raccomandare raccontare raccordare raddoppiare raddrizzare radere radicare raffigurare raffinare rafforzare raffreddare raggiungere
+raggruppare ragionare ragliare rallegrare rallentare rammendare rapire rapportare rappresentare rassicurare rassomigliare ratificare razionare reagire
+realizzare recapitare recare recepire recintare recitare recuperare redigere referenziare regalare reggere registrare regnare regolare reindirizzare
+reinserire reinstallare relazionare remare rendere renderizzare reperire replicare resettare resistere respingere respirare restare restaurare
+restituire restringere retribuire revisionare riaccendere riaffermare riallocare riapparire riaprire riassegnare riassumere riavviare ribadire
+ribaltare ribellare ricadere ricalcare ricalcolare ricapitolare ricaricare ricavare ricercare ricevere richiamare richiedere ricollegare ricollocare
+ricombinare ricominciare ricompilare ricomporre riconciliare ricondurre riconfigurare riconoscere riconsiderare ricontattare ricontrollare
+riconvertire ricopiare ricoprire ricordare ricorrere ricostruire ricreare ridefinire ridere ridimensionare ridirigere ridisegnare ridistribuire
+ridurre riecheggiare rielaborare riempire rientrare riepilogare riferire rifiutare riflettere riformulare rifornire rifugiare rigenerare riguardare
+rilasciare rileggere rilevare rimandare rimanere rimbalzare rimborsare rimediare rimettere rimpatriare rimpiangere rimpiazzare rimpicciolire
+rimproverare rimuovere rinascere rincorrere rinfrescare ringiovanire ringraziare rinnovare rinominare rintracciare rinunciare rinvenire rinviare
+riordinare riorganizzare riparare riparlare ripartire ripassare ripensare ripercorrere ripetere ripiegare riportare riposare riposizionare riprendere
+ripristinare riprodurre riproporre riprovare ripudiare ripulire risalire risanare riscaldare riscattare rischiare riscontrare riscrivere risedere
+risentire riservare risiedere risolvere risorgere risparmiare rispecchiare rispedire rispettare rispondere risultare risuonare risvegliare ritagliare
+ritardare ritenere ritentare ritirare ritornare ritrasmettere ritrovare riunire riusare riuscire riutilizzare rivedere rivelare riverire riversare
+rivestire rivisitare rivolgere rivoltare rivoluzionare rodere rompere rosicchiare roteare rotolare rovesciare rovinare rubare ruggire ruotare russare
+saccheggiare sacrificare saggiare sagomare salare saldare salire salpare saltare salutare salvare sancire sanguinare sapere sbadigliare sbagliare
+sbarcare sbattere sbiadire sbiancare sbloccare sbocciare sbucciare scadere scalare scaldare scalfire scambiare scandagliare scandire scannerizzare
+scansionare scappare scaricare scarseggiare scartare scatenare scattare scavare scegliere scendere schedulare scheggiare schematizzare schermare
+scherzare schiacciare sciacquare sciare sciogliere scivolare scolare scollegare scolpire scommettere scomparire scomporre sconfiggere scongiurare
+sconsigliare scontare scontrare scoppiare scoprire scoraggiare scordare scorgere scorporare scorrere scricchiolare scrivere scuotere scusare seccare
+secernere sedere sedurre segmentare segnalare segnare seguire selezionare sembrare seminare semplificare sentire separare seppellire serializzare
+serrare servare servire setacciare settare sfamare sferrare sfidare sfilare sfiorare sfiorire sfociare sfogliare sfondare sforzare sfrattare sfregare
+sfruttare sfuggire sfumare sganciare sgocciolare sgombrare sgorgare sgridare sigillare significare simboleggiare simulare sincronizzare sintetizzare
+sistemare situare slegare smaltire smarrire smascherare smentire smettere smistare smontare soccorrere soddisfare soffermare soffiare soffocare
+soffrire sofisticare soggettare sognare solcare solere solidificare sollecitare sollevare somigliare sommare sommergere sondare sonnecchiare
+soppiantare sopportare sopprimere sopraelevare sopraffare sopraggiungere sopravvalutare sopravvivere sorgere sorpassare sorprendere sorreggere
+sorridere sorvegliare sorvolare sospendere sospettare sospirare sostenere sostituire sottendere sottintendere sottolineare sottoporre sottoscrivere
+sottoutilizzare sottrarre sovraccaricare sovrapporre sovrascrivere sovrastare sovrintendere spacciare spalancare spalare spalmare sparare spargere
+sparire sparpagliare spartire spaventare spaziare spazzare specchiare specializzare specificare spedire spegnere spendere spennare sperare
+sperimentare spettare spezzare spiare spiccare spiegare spingere splendere sponsorizzare sporcare sporgere sportare sposare spostare sprecare spremere
+spronare sprovvedere spuntare sputare squillare stabilire stabilizzare staccare stagnare stampare stancare standardizzare stare starnutire stendere
+sterilizzare sterzare stimare stimolare stirare stonare strappare straripare stravolgere strillare stringere strisciare strizzare strofinare
+strutturare studiare stupefare stupire stuzzicare subire succedere succhiare sudare suddividere suggerire suonare superare supervisionare supporre
+supportare suscitare susseguire sussistere svanire svariare svegliare sventolare svezzare sviluppare svincolare svitare svolgere svoltare svuotare
+tacere taggare tagliare tamponare tappare tappezzare tarare tatuare telefonare temere temporizzare tendere tenere tentare terminare tessere testare
+testimoniare timbrare tingere tipizzare tirare toccare togliere tollerare torcere tornare tosare tossire tracciare tradire tradurre trafficare
+trafiggere traghettare tralasciare tramandare tramontare transitare trarre trascinare trascorrere trascrivere trascurare trasferire trasformare
+trasgredire trasmettere trasportare trattare tratteggiare trattenere travasare traversare travolgere trebbiare tremare triplicare tritare trovare
+truccare tuffare tunnellare turbare tutelare twittare ubicare ubriacare uccidere udire ululare ungere unire urlare urtare usare uscire usufruire
+utilizzare vaccinare vagare valere validare valutare vantare variare vedere vegetare veicolare velocizzare vendemmiare vendere vendicare venire
+ventilare verificare verniciare versare vestire viaggiare vibrare vietare vigilare vincere vincolare violare virgolettare virtualizzare visare
+visionare visitare visualizzare vivere volare volere volgere voltare vomitare votare vuotare zampillare zappare zoppicare

@@ -7,7 +7,7 @@ unchanged, no auto-promotion, no persisted-format change).
 from __future__ import annotations
 
 from core.candidate_knowledge import STATE_PENDING, STATE_VALIDATED
-from core.evolutionary_memory import KnowledgeItem
+from core.evolutionary_memory import KnowledgeItem, KnowledgeStatus
 from core.fase52 import KnowledgeMemoryLevel, classify_memory_level
 
 
@@ -43,6 +43,9 @@ def test_knowledge_item_tracking_fields_default():
         confidence=0.5, creation_time=0.0, last_access=0.0,
         access_count=0, source="file",
     )
-    assert item.candidate_id is None
-    assert item.validation_source == ""
-    assert item.legacy_consolidated is False
+    assert item.verified is False
+    assert item.status == KnowledgeStatus.UNCERTAIN
+    assert item.knowledge_state == "observation"
+    assert item.entity_type == ""
+    assert item.version == 1
+    assert item.verification_count == 0

@@ -8,8 +8,7 @@ gating, embedding mode and memory tiering.
 from __future__ import annotations
 
 import logging
-import os
-from typing import Dict, Optional
+from typing import Optional
 
 from core.adaptive.benchmark import PerformanceBenchmark
 from core.adaptive.cache import CognitiveCache

@@ -10,6 +10,7 @@ from typing import Callable, Dict, List, Optional
 import numpy as np
 from bs4 import BeautifulSoup
 
+from core.error_handling import log_silent_error
 from core.security import SCAN_TIMEOUT, is_allowed_scan_url
 
 COUNTRIES = {
@@ -85,6 +86,12 @@ class WebScanner:
         self._url_cache: Dict[str, Dict] = {}
         self._cache_ttl: float = 3600.0
         self._seen_hashes: set = set()
+        # Content-level emission ledger. ``_url_cache`` prevents refetching but
+        # does not prevent a cached article from being submitted again on the
+        # next scan. The acquisition boundary must deduplicate before invoking
+        # the store callback, while still allowing changed content at the same
+        # URL to produce a new evidence item.
+        self._emitted_content_keys: set = set()
         self._max_retries: int = 3
         self._robots_cache: Dict[str, bool] = {}
 
@@ -130,6 +137,10 @@ class WebScanner:
 
         for article in articles:
             content = f"{article['title']}: {article.get('main_content', article['snippet'])}"
+            content_key = self._content_key(article, content)
+            if content_key in self._emitted_content_keys:
+                continue
+            self._emitted_content_keys.add(content_key)
             article_embedding = self.embed_fn(content)
             similarity = float(np.dot(embedding, article_embedding) / (
                 np.linalg.norm(embedding) * np.linalg.norm(article_embedding) + 1e-8
@@ -182,10 +193,14 @@ class WebScanner:
             if article is None:
                 dead.append(url)
                 continue
-            
+
             content = f"{article['title']}: {article.get('main_content', article['snippet'])}"
+            content_key = self._content_key(article, content)
+            if content_key in self._emitted_content_keys:
+                continue
+            self._emitted_content_keys.add(content_key)
             article_embedding = self.embed_fn(content)
-            
+
             if hasattr(self, '_store_callback') and self._store_callback:
                 self._store_callback(
                     content=content[:2000],
@@ -194,12 +209,12 @@ class WebScanner:
                     source=f"web:custom:{article['source']}",
                 )
                 created += 1
-            
+
             if article.get('links'):
                 for link in article['links'][:5]:
                     if self._validate_url(link['url']):
                         self.custom_urls.append(link['url'])
-            
+
             await asyncio.sleep(0.3)
         for url in dead:
             self.remove_url(url)
@@ -207,6 +222,25 @@ class WebScanner:
 
     def set_store_callback(self, callback: Callable) -> None:
         self._store_callback = callback
+
+    @staticmethod
+    def _content_key(article: Dict, content: str) -> str:
+        """Return a stable source+content fingerprint for one web evidence.
+
+        URL alone is intentionally insufficient: a changed page at the same
+        URL is new evidence. Conversely, identical content from the same
+        canonical URL must not be submitted again just because the scanner
+        returned a cached article.
+        """
+        from urllib.parse import urldefrag, urlsplit, urlunsplit
+
+        url = str(article.get("url") or article.get("source") or "").strip()
+        parts = urlsplit(urldefrag(url)[0])
+        canonical = urlunsplit((parts.scheme.lower(), parts.netloc.lower(),
+                                parts.path.rstrip("/"), parts.query, ""))
+        normalized = " ".join(str(content or "").split()).casefold()
+        digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+        return f"{canonical}|{digest}"
 
     _LOCALIZED_TOPICS = {
         "it": {
@@ -249,25 +283,25 @@ class WebScanner:
                 continue
 
             search_urls = self._build_search_urls(query, source, lang)
-            
+
             for search_url in search_urls[:2]:
                 fetched = await self._fetch_articles_from_page(search_url, source, max_results - len(articles))
                 articles.extend(fetched)
-                
+
                 if len(articles) >= max_results:
                     break
-                
+
                 await asyncio.sleep(0.3)
 
         return articles[:max_results]
 
     def _build_search_urls(self, query: str, source: str, lang: str) -> List[str]:
         from urllib.parse import quote_plus
-        
+
         encoded_query = quote_plus(query)
-        
+
         search_urls = []
-        
+
         if "wikipedia" in source:
             search_urls.append(f"https://{lang}.wikipedia.org/w/index.php?search={encoded_query}")
         elif "github" in source:
@@ -277,27 +311,31 @@ class WebScanner:
         else:
             search_urls.append(f"https://{source}/search?q={encoded_query}")
             search_urls.append(f"https://{source}/?s={encoded_query}")
-        
+
         return search_urls
 
     async def _fetch_articles_from_page(self, url: str, source: str, max_results: int) -> List[Dict]:
         articles = []
-        
+
         try:
             import httpx
+            # News/search origins answer with 301 to the canonical host: a scan
+            # that refuses redirects sees a 301 as a hard failure and returns
+            # zero articles (test_api::test_web_scan). Follow the canonical
+            # location before parsing the page.
             async with httpx.AsyncClient(timeout=SCAN_TIMEOUT, follow_redirects=True) as client:
                 resp = await client.get(url, headers={
                     "User-Agent": "Mozilla/5.0 (compatible; AEON-Bot/1.0; +https://aeon.local/bot)"
                 })
-                
+
                 if resp.status_code != 200:
                     return articles
-                
+
                 soup = BeautifulSoup(resp.text, "html.parser")
                 articles = self._parse_article_links(soup, source, url)
-                
-        except Exception:
-            pass
+
+        except Exception as exc:
+            log_silent_error("web_scanner", "internal", exc=exc)
 
         if len(articles) > 1:
             urls_to_fetch = [a["url"] for a in articles[:min(5, max_results)]]
@@ -309,55 +347,55 @@ class WebScanner:
                         "main_content": res.get("main_content", ""),
                         "meta": res.get("meta", {}),
                     })
-        
+
         return articles[:max_results]
 
     def _parse_article_links(self, soup: BeautifulSoup, source: str, base_url: str) -> List[Dict]:
         from urllib.parse import urljoin
         articles = []
         seen = set()
-        
+
         article_selectors = [
             {"tag": "article"},
             {"tag": "div", "class_": lambda x: x and any(k in str(x).lower() for k in ["article", "post", "entry", "story"])},
             {"tag": "h2", "class_": lambda x: x and any(k in str(x).lower() for k in ["title", "headline"])},
             {"tag": "h3", "class_": lambda x: x and any(k in str(x).lower() for k in ["title", "headline"])},
         ]
-        
+
         for selector in article_selectors:
             tag = selector.get("tag")
             class_filter = selector.get("class_")
-            
+
             if class_filter:
                 elements = soup.find_all(tag, class_=class_filter)
             else:
                 elements = soup.find_all(tag)
-            
+
             for element in elements[:10]:
                 link = element.find("a", href=True)
                 if not link:
                     continue
-                
+
                 href = link["href"]
                 full_url = urljoin(base_url, href)
-                
+
                 if full_url in seen or not full_url.startswith(("http://", "https://")):
                     continue
-                
+
                 title = link.get_text(strip=True)
                 if len(title) < 10 or len(title) > 200:
                     continue
-                
+
                 snippet = ""
                 desc = element.find(["p", "span", "div"], class_=lambda x: x and any(k in str(x).lower() for k in ["desc", "excerpt", "summary", "teaser"]))
                 if desc:
                     snippet = desc.get_text(strip=True)[:300]
-                
+
                 if not snippet:
                     next_p = element.find_next("p")
                     if next_p:
                         snippet = next_p.get_text(strip=True)[:300]
-                
+
                 articles.append({
                     "title": title,
                     "snippet": snippet or f"Article from {source}",
@@ -366,12 +404,13 @@ class WebScanner:
                     "country": "com",
                 })
                 seen.add(full_url)
-        
+
         return articles
 
     @staticmethod
     def _validate_url(url: str) -> bool:
         import re
+        import socket
         if not url.startswith(("http://", "https://")):
             return False
         host = re.sub(r"https?://([^/:]+).*", r"\1", url)
@@ -386,6 +425,23 @@ class WebScanner:
         for b in blocked:
             if host.startswith(b):
                 return False
+        # DNS-level guard: reject hostnames that resolve to loopback/private/
+        # link-local addresses, closing the hostname->127.0.0.1 SSRF vector.
+        _PRIVATE = ("127.", "10.", "192.168.", "169.254.", "::1", "::")
+        try:
+            for addr in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM):
+                ip = addr[4][0]
+                if ip.startswith(_PRIVATE):
+                    return False
+                if ip.startswith("172."):
+                    try:
+                        second = int(ip.split(".")[1])
+                    except (IndexError, ValueError):
+                        second = -1
+                    if 16 <= second <= 31:
+                        return False
+        except Exception:
+            return False
         if not is_allowed_scan_url(url):
             return False
         return True
@@ -451,32 +507,32 @@ class WebScanner:
         title_tag = soup.find("title")
         if title_tag:
             return title_tag.get_text(strip=True)
-        
+
         og_title = soup.find("meta", property="og:title")
         if og_title:
             return og_title.get("content", "").strip()
-        
+
         h1 = soup.find("h1")
         if h1:
             return h1.get_text(strip=True)
-        
+
         return None
 
     def _extract_snippet(self, soup: BeautifulSoup) -> Optional[str]:
         meta_desc = soup.find("meta", attrs={"name": "description"})
         if meta_desc:
             return meta_desc.get("content", "").strip()
-        
+
         og_desc = soup.find("meta", property="og:description")
         if og_desc:
             return og_desc.get("content", "").strip()
-        
+
         first_p = soup.find("p")
         if first_p:
             text = first_p.get_text(strip=True)
             if len(text) > 50:
                 return text[:300]
-        
+
         return None
 
     def _extract_main_content(self, soup: BeautifulSoup) -> Optional[str]:
@@ -490,7 +546,7 @@ class WebScanner:
                 text = element.get_text(separator="\n", strip=True)
                 if len(text) > 100:
                     return text[:3000]
-        
+
         body = soup.find("body")
         if body:
             self._remove_unwanted_elements(body)
@@ -499,7 +555,7 @@ class WebScanner:
                 text = "\n".join(p.get_text(strip=True) for p in paragraphs if len(p.get_text(strip=True)) > 30)
                 if text:
                     return text[:3000]
-        
+
         return None
 
     def _remove_unwanted_elements(self, element: BeautifulSoup) -> None:
@@ -510,14 +566,14 @@ class WebScanner:
         from urllib.parse import urljoin
         links = []
         seen = set()
-        
+
         for a in soup.find_all("a", href=True):
             href = a["href"]
             full_url = urljoin(base_url, href)
-            
+
             if full_url in seen or not full_url.startswith(("http://", "https://")):
                 continue
-            
+
             link_text = a.get_text(strip=True)
             if len(link_text) > 10 and len(link_text) < 200:
                 links.append({
@@ -525,28 +581,28 @@ class WebScanner:
                     "text": link_text[:100],
                 })
                 seen.add(full_url)
-        
+
         return links
 
     def _extract_meta_info(self, soup: BeautifulSoup) -> Dict:
         meta = {}
-        
+
         author = soup.find("meta", attrs={"name": "author"})
         if author:
             meta["author"] = author.get("content", "")
-        
+
         published = soup.find("meta", property="article:published_time")
         if published:
             meta["published"] = published.get("content", "")
-        
+
         keywords = soup.find("meta", attrs={"name": "keywords"})
         if keywords:
             meta["keywords"] = keywords.get("content", "")[:200]
-        
+
         og_image = soup.find("meta", property="og:image")
         if og_image:
             meta["image"] = og_image.get("content", "")
-        
+
         return meta
 
     def configure_schedule(self, interval_key: str, countries: List[str], use_custom_urls: bool = False) -> None:
@@ -573,6 +629,7 @@ class WebScanner:
         return [
             {
                 "id": r.id,
+                "acquisition_id": r.id,
                 "query": r.query,
                 "country": r.country,
                 "sources": r.sources,
@@ -607,6 +664,7 @@ class WebScanner:
             "recent_scans": [
                 {
                     "id": r.id,
+                    "acquisition_id": r.id,
                     "query": r.query,
                     "country": r.country,
                     "sources": r.sources[:5],

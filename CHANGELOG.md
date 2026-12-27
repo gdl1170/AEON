@@ -1,59 +1,5 @@
 # Changelog
 
-## Knowledge Pipeline Migration (FASE 5.2–5.18)
-
-### Aggiunto
-- **Knowledge Pipeline** completa: CandidateStore → ValidationPipeline → KAE →
-  Knowledge Graph → KnowledgeState → Memory Promotion.
-- **CandidateStore** (`core/candidate_knowledge.py`): contenitore candidati.
-- **ValidationPipeline** (`core/validation_pipeline.py`): validazione con
-  provenance e idempotenza.
-- **KAE** (`core/knowledge_acquisition_engine.py`): acquisizione fatti nel KG.
-- **KnowledgeState** (`core/knowledge_state.py`): unica autorità del
-  consolidamento (Consolidated ≠ high confidence).
-- **Feature flags** a default OFF per ogni migrazione:
-  `KNOWLEDGE_PIPELINE_UPLOAD_ENABLED`, `KNOWLEDGE_PIPELINE_MEMORY_ENABLED`,
-  `KNOWLEDGE_PIPELINE_CONVERSATION_ENABLED`,
-  `KNOWLEDGE_PIPELINE_KG_AUTHORITY_ENABLED`,
-  `KNOWLEDGE_PIPELINE_MEMORY_AUTHORITY_ENABLED`.
-- **Router gate**: `file_knowledge_router`, `cognitive_memory_router`,
-  `conversation_knowledge_router`, `kg_authority_router`,
-  `memory_promotion_router`.
-- **Shadow mode** (FASE 5.8): esecuzione senza side effect + evidenze.
-- **Pilot** (FASE 5.6/5.9): allowlist domini, metriche, rollback.
-- **Rollout controller** (FASE 5.17): modalità LEGACY/SHADOW/PILOT/ROLLOUT_5…100,
-  decisioni CONTINUE/HOLD/ROLLBACK/READY_NEXT_STAGE/BLOCKED.
-- **Audit append-only e hash-only** (FASE 5.16/5.17): nessun payload memorizzato.
-- **Release candidate validation** (FASE 5.18): modulo read-only
-  (`core/fase518.py`) con repository audit, build verification, checklist e
-  decisione finale READY_FOR_PUBLICATION / NEEDS_REVIEW / BLOCKED.
-- Moduli FASE 5.2–5.18 in `core/fase5*.py` con test dedicati in
-  `tests/test_fase5*.py`.
-
-### NON modificato
-- Schema, persistence, API, modelli.
-- Comportamento runtime legacy (tutte le flag OFF di default).
-- CandidateStore, ValidationPipeline, KAE, KnowledgeState,
-  cognitive_memory_controller, conversation_learning, semantic_learning_layer,
-  cognitive_learning_controller, evolutionary_memory, web_files.
-
-### Compatibilità
-- Comportamento legacy conservato byte-per-byte con flag OFF.
-- Regressione invariata dal baseline 5.10 (44 failure pre-esistenti, nessuna
-  nuova).
-- FASE 5.16 certificata: 0 unsafe, 0 unknown, coverage 100%.
-
-### Rollback
-- Rollback = cambio modalità (mai perdita di dati).
-- Disattivare le flag ripristina il comportamento legacy.
-- `KnowledgeRollbackController.rollback_to_legacy()` riporta a LEGACY.
-- Guida: `docs/rollback_guide.md`.
-
-### Feature Flag
-- Ogni flag default OFF; nessun rollout automatico; mai ROLLOUT_100 di default.
-- `feature_flags_under_control()` verifica lo stato OFF.
-- Dettaglio: `docs/feature_flags.md`.
-
 ## v1.1.0 (2026-07-12)
 
 ### Added

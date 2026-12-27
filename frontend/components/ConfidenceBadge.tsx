@@ -21,7 +21,7 @@ export default function ConfidenceBadge({ confidence, label }: ConfidenceBadgePr
   const pct = (confidence * 100).toFixed(0);
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-medium ${colors.bg} ${colors.text} ${colors.border} border`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-medium ${colors.bg} ${colors.text} ${colors.border} border`}
       title={`Confidenza: ${pct}% (${level})`}
     >
       <span>{colors.icon}</span>

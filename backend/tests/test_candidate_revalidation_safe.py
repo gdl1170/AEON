@@ -12,12 +12,8 @@ A candidate flagged `legacy_skip` or without provenance is left untouched.
 """
 from __future__ import annotations
 
-import pytest
-
 from core.candidate_knowledge import (
-    STATE_PENDING,
     STATE_REJECTED,
-    STATE_VALIDATED,
     CandidateKnowledgeStore,
 )
 from core.fase52 import revalidate_historical_candidates
@@ -47,7 +43,7 @@ def test_revalidation_only_touches_eligible_candidates():
     before_history = list(getattr(legacy, "validation_history", []))
     assert store.total() == 1
 
-    report = revalidate_historical_candidates(store)
+    _report = revalidate_historical_candidates(store)
     after = store.get(legacy.id)
     # id must NOT change.
     assert after.id == legacy.id
@@ -59,7 +55,7 @@ def test_revalidation_skips_unprovenanced_candidates():
     store = CandidateKnowledgeStore()
     no_prov = _candidate(store, "Roma", "is_a", "citta",
                          state=STATE_REJECTED, provenance=False)
-    report = revalidate_historical_candidates(store)
+    _report = revalidate_historical_candidates(store)
     c = store.get(no_prov.id)
     # untouched: still rejected, no new validation run appended.
     assert c.state == STATE_REJECTED

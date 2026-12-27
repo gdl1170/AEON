@@ -8,7 +8,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from core.dcf.ccsf.config import CCSFConfig
 from core.dcf.ccsf.models import (
-    CCSFIdentity, CertificateStatus, PeerCertificate, AuditEntry, AuditEventType,
+    CCSFIdentity,
+    CertificateStatus,
+    PeerCertificate,
 )
 
 log = logging.getLogger("aeon.ccsf.identity")
@@ -22,9 +24,8 @@ class PKIManager:
         self._lock = Lock()
 
     def generate_identity(self, aeon_id: str) -> CCSFIdentity:
-        from cryptography.hazmat.primitives.asymmetric import ed25519
         from cryptography.hazmat.primitives import serialization
-        from cryptography.hazmat.backends import default_backend
+        from cryptography.hazmat.primitives.asymmetric import ed25519
 
         private_key = ed25519.Ed25519PrivateKey.generate()
         public_key = private_key.public_key()

@@ -4,7 +4,6 @@ import logging
 from typing import Any, Dict
 
 from core.cognitive_fabric import CognitiveExecutionFabric, CognitiveModule
-from core.cognitive_fabric_models import EventPriority
 from core.cognitive_memory_controller import CognitiveMemoryController
 
 log = logging.getLogger("aeon.fabric.cmc")

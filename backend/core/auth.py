@@ -9,10 +9,18 @@ import logging
 import os
 import re
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+from fastapi import Request
+
 from core.security import AEON_ENV, IS_PRODUCTION
+from core.state_artifacts import (
+    default_data_dir,
+    state_artifact_path,
+    write_state_artifact,
+)
 
 log = logging.getLogger("aeon")
 
@@ -20,33 +28,103 @@ JWT_SECRET = os.getenv("AEON_JWT_SECRET", "")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
 
+# S8 — fail-closed claims + secret rotation.
+# * decode rejects every token whose header algorithm is not HS256 (no
+#   alg-confusion), whose exp/iat/nbf is missing or non-numeric, or whose sub
+#   is empty — signature valid or not (belt and suspenders).
+# * rotate_secret() swaps the signing secret while KEEPING the previous one
+#   valid for a rotation-overlap window, so existing sessions survive a
+#   server-side rotation. The previous secret is kept in memory only.
+_CLOCK_SKEW_SECONDS = 120.0
+_ROTATION_OVERLAP_SECONDS = 7 * 24 * 3600
+_LEGACY_SECRET: Optional[str] = None
+_LEGACY_SECRET_UNTIL: float = 0.0
+
 # httpOnly session cookie (token kept out of localStorage)
 AUTH_COOKIE_NAME = "aeon_token"
 AUTH_COOKIE_MAX_AGE = JWT_EXPIRATION_HOURS * 3600
 
-USERS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "users.json")
+# Resolved through the same registry every other artifact uses
+# (state_artifact_path -> env USERS_FILE > AEON_DATA_DIR > backend/data), so an
+# isolated run can never write credentials into the live backend/data/ — the
+# g39 leak family. Default layout is unchanged.
+#
+# `USERS_FILE` is also the sanctioned explicit seam: tests/harnesses rebind it
+# directly (auth.USERS_FILE = ...). A rebound value (== an explicit programmatic
+# override) wins over every ambient knob; the untampered default is resolved
+# at *call* time so import order is irrelevant and registry == reader == writer.
+_DEFAULT_USERS_FILE = state_artifact_path("users.json")
+USERS_FILE = _DEFAULT_USERS_FILE
+
+
+def _effective_users_file(path: Optional[str] = None) -> str:
+    """Resolve the users-store path. Explicit override > registry (call-time)."""
+    if path:
+        return path
+    if USERS_FILE != _DEFAULT_USERS_FILE:
+        return USERS_FILE
+    return state_artifact_path("users.json")
 _TOKEN_BLACKLIST: set = set()
 
 _MIN_PASSWORD_LENGTH = 8
 _USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_.-]{2,30}$")
 
 
+def _jwt_secret_file() -> str:
+    return os.path.join(default_data_dir(), ".jwt_secret")
+
+
+def _write_secret_file(secret: str) -> None:
+    secret_path = _jwt_secret_file()
+    # Security store: the gate owns the 0600 mode and the atomicity. Before this
+    # the blob inherited the umask default (0644 = world-readable signing key).
+    outcome = write_state_artifact(secret_path, secret, artifact=".jwt_secret",
+                                   operation="write_secret")
+    if not outcome.written:
+        raise RuntimeError(
+            f".jwt_secret write refused/failed: {outcome.reason} ({outcome.path})")
+
+
+def rotate_secret() -> Optional[str]:
+    """Rotate the signing secret, keeping the old one valid for the S8
+    rotation-overlap so live sessions survive.
+
+    Returns the new secret prefix or None when rotation is refused because
+    AEON_JWT_SECRET is env-sourced (an env var is authoritative and cannot be
+    rotated in-process — set the new value and restart instead).
+    """
+    global JWT_SECRET, _LEGACY_SECRET, _LEGACY_SECRET_UNTIL
+    if os.getenv("AEON_JWT_SECRET"):
+        log.warning("rotate_secret refused: AEON_JWT_SECRET is env-sourced.")
+        return None
+    if JWT_SECRET:
+        _LEGACY_SECRET = JWT_SECRET
+        _LEGACY_SECRET_UNTIL = time.time() + _ROTATION_OVERLAP_SECONDS
+    JWT_SECRET = secrets.token_hex(32)
+    _write_secret_file(JWT_SECRET)
+    log.warning("Rotated JWT secret (previous kept valid for overlap window).")
+    return JWT_SECRET[:8]
+
+
+def _current_or_legacy_secret() -> Optional[str]:
+    """S8: prefer the current secret; accept the pre-rotation one while the
+    overlap window is open."""
+    if _LEGACY_SECRET and time.time() < _LEGACY_SECRET_UNTIL:
+        return JWT_SECRET or _LEGACY_SECRET
+    return JWT_SECRET or None
+
+
 def _ensure_jwt_secret() -> str:
     global JWT_SECRET
     if not JWT_SECRET:
-        secret_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", ".jwt_secret")
+        secret_path = _jwt_secret_file()
         os.makedirs(os.path.dirname(secret_path), exist_ok=True)
         if os.path.exists(secret_path):
             with open(secret_path, "r") as f:
                 JWT_SECRET = f.read().strip()
         if not JWT_SECRET:
             JWT_SECRET = secrets.token_hex(32)
-            tmp_path = secret_path + ".tmp"
-            with open(tmp_path, "w") as f:
-                f.write(JWT_SECRET)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp_path, secret_path)
+            _write_secret_file(JWT_SECRET)
             log.warning("Generated new JWT secret. Set AEON_JWT_SECRET env var for production.")
         if not os.getenv("AEON_JWT_SECRET") and IS_PRODUCTION:
             log.warning(
@@ -59,7 +137,7 @@ def _ensure_jwt_secret() -> str:
 
 
 def _load_users(path: Optional[str] = None) -> dict:
-    path = path or USERS_FILE
+    path = _effective_users_file(path)
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         return {}
@@ -71,18 +149,17 @@ def _load_users(path: Optional[str] = None) -> dict:
 
 
 def _save_users(users: dict, path: Optional[str] = None) -> None:
-    path = path or USERS_FILE
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp_path = path + ".tmp"
-    with open(tmp_path, "w") as f:
-        json.dump(users, f, indent=2)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp_path, path)
+    path = _effective_users_file(path)
+    # Security store: the gate owns the 0600 mode, the advisory lock and the
+    # atomicity; a refusal or an I/O failure is raised, never swallowed.
+    outcome = write_state_artifact(path, users, artifact="users.json")
+    if not outcome.written:
+        raise RuntimeError(
+            f"users.json write refused/failed: {outcome.reason} ({outcome.path})")
 
 
 def _load_users_locked(path: Optional[str] = None) -> dict:
-    path = path or USERS_FILE
+    path = _effective_users_file(path)
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         return {}
@@ -98,18 +175,12 @@ def _load_users_locked(path: Optional[str] = None) -> dict:
 
 
 def _save_users_locked(users: dict, path: Optional[str] = None) -> None:
-    path = path or USERS_FILE
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp_path = path + ".tmp"
-    with open(tmp_path, "w") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        try:
-            json.dump(users, f, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-        finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
-    os.replace(tmp_path, path)
+    path = _effective_users_file(path)
+    outcome = write_state_artifact(path, users, artifact="users.json",
+                                   operation="save_locked")
+    if not outcome.written:
+        raise RuntimeError(
+            f"users.json write refused/failed: {outcome.reason} ({outcome.path})")
 
 
 def _pbkdf2_hash(password: str, salt: Optional[bytes] = None) -> tuple[str, bytes]:
@@ -184,19 +255,66 @@ def create_token(username: str, role: str) -> str:
 
 
 def decode_token(token: str) -> Optional[dict]:
+    """Fail-closed JWT validation (S8).
+
+    Rejects: blacklisted tokens, malformed (non 3-part) tokens, any header
+    whose ``alg`` differs from the configured HS256 (no alg-confusion), a
+    signature that matches NEITHER the current NOR the rotation-legacy secret,
+    an ``exp`` that is missing/non-numeric/passed, an ``iat`` in the future
+    (beyond clock skew), an ``nbf`` in the future when present, and a missing
+    or empty ``sub``. Any validation error -> None (the request is refused).
+    """
     try:
         if token in _TOKEN_BLACKLIST:
             return None
-        secret = _ensure_jwt_secret()
         parts = token.split(".")
         if len(parts) != 3:
             return None
         header, payload, sig = parts
-        expected_sig = _b64url_encode(hmac.new(secret.encode(), f"{header}.{payload}".encode(), hashlib.sha256).digest())
-        if not hmac.compare_digest(sig, expected_sig):
+
+        # strict header: the JWT MUST declare the exact configured algorithm
+        try:
+            header_obj = json.loads(_b64url_decode(header))
+            if not isinstance(header_obj, dict):
+                return None
+            if header_obj.get("alg") != JWT_ALGORITHM:
+                return None
+            if header_obj.get("typ", "JWT") != "JWT":
+                return None
+        except Exception:
             return None
+
+        secret = _ensure_jwt_secret()
+        expected_sig = _b64url_encode(
+            hmac.new(secret.encode(), f"{header}.{payload}".encode(), hashlib.sha256).digest()
+        )
+        if not hmac.compare_digest(sig, expected_sig):
+            if _LEGACY_SECRET and time.time() < _LEGACY_SECRET_UNTIL:
+                expected_legacy = _b64url_encode(
+                    hmac.new(_LEGACY_SECRET.encode(), f"{header}.{payload}".encode(),
+                             hashlib.sha256).digest()
+                )
+                if not hmac.compare_digest(sig, expected_legacy):
+                    return None
+            else:
+                return None
+
         data = json.loads(_b64url_decode(payload))
-        if data.get("exp", 0) < datetime.now(timezone.utc).timestamp():
+        now = datetime.now(timezone.utc).timestamp()
+
+        exp = data.get("exp")
+        if not isinstance(exp, (int, float)) or exp < now:
+            return None
+        iat = data.get("iat", now)
+        if not isinstance(iat, (int, float)):
+            return None
+        if iat > now + _CLOCK_SKEW_SECONDS:
+            return None
+        nbf = data.get("nbf", iat)
+        if isinstance(nbf, (int, float)) and nbf > now + _CLOCK_SKEW_SECONDS:
+            return None
+        sub = data.get("sub")
+        if not isinstance(sub, str) or not sub.strip():
             return None
         return data
     except Exception:
@@ -357,7 +475,7 @@ def ensure_admin_user(users_path: Optional[str] = None) -> dict:
     log.warning("=" * 72)
     log.warning("BOOTSTRAP ADMIN CREATED — AEON_ENV=%s (DEVELOPMENT ONLY, NOT SECURE).", AEON_ENV)
     log.warning("login: %s", bootstrap_user)
-    log.warning("password: %s", bootstrap_pass)
+    log.debug("generated password: %s", bootstrap_pass)
     log.warning("Set AEON_ADMIN_USER and AEON_ADMIN_PASS (and AEON_ENV=production) before deploying.")
     log.warning("=" * 72)
     return users["__admin__"]
@@ -369,3 +487,43 @@ def require_role(allowed_roles: list[str]):
             return False
         return user_info.get("role") in allowed_roles
     return decorator
+
+
+def get_current_user(request) -> Optional[dict]:
+    """Resolve the authenticated principal payload from the request.
+
+    Returns the decoded JWT payload (containing ``sub`` and ``role``) when a
+    valid session token is present, otherwise None. Used by route-level
+    authorization dependencies.
+    """
+    token = token_from_request(request)
+    if not token:
+        return None
+    return decode_token(token)
+
+
+def require_poweruser(request: Request):
+    """FastAPI dependency enforcing the ``poweruser`` role on a route.
+
+    AD-8: sensitive write endpoints (DCF start, AEML export) accept only
+    authenticated poweruser principals. Missing/invalid session → 401;
+    authenticated non-poweruser → 403.
+
+    Development parity (main.py): with no API key configured and the runtime
+    not in production, ``core.security.auth_dev_parity()`` is True and the gate
+    is bypassed exactly like the middleware, so the dev/runtime suite keeps the
+    pre-FIX-2 behaviour. Production always enforces the role.
+    """
+    from fastapi import HTTPException
+
+    from core import security
+
+    if security.auth_dev_parity(request):
+        return {"username": "dev-parity", "role": "poweruser", "dev_parity": True}
+
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if user.get("role") != "poweruser":
+        raise HTTPException(status_code=403, detail="Poweruser role required")
+    return user

@@ -1,13 +1,14 @@
 import sys
+
 sys.path.insert(0, '.')
 
 import numpy as np
 
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.graph_ingestion import safe_add_edge, safe_add_fact, safe_add_node
+from core.knowledge_acquisition_engine import authorized_write
 from core.knowledge_facts import (
     KnowledgeFact,
-    Provenance,
     make_provenance,
 )
 from core.quality_gate import KnowledgeQualityGate
@@ -54,20 +55,66 @@ def test_triple_validation_rules():
     assert not ok
 
 
+def test_is_a_partitive_object_rejected_by_validator():
+    # "tema/parte/argomento della X" non è una classe: niente edge is_a.
+    rv = RelationValidator()
+    ok, reason, _ = rv.validate_triple("Costituzione", "is_a", "tema della Geografia")
+    assert not ok and "partitiva" in reason
+    ok, _, _ = rv.validate_triple("Roma", "is_a", "parte della Geografia")
+    assert not ok
+    ok, _, _ = rv.validate_triple("Firenze", "is_a", "un argomento della Geografia")
+    assert not ok
+    # Una reale membership di classe resta accettata.
+    ok, _, canonical = rv.validate_triple("Python", "is_a", "linguaggio di programmazione")
+    assert ok and canonical == "is_a"
+
+
+def test_is_a_partitive_object_rejected_at_extraction():
+    from core.knowledge_extraction import (
+        ExtractedConcept,
+        RelationExtractor,
+        _classify_copula,
+    )
+
+    # Livello estrazione: il frame partitivo non produce alcun triple is_a.
+    assert _classify_copula("La Costituzione è un tema della Geografia.") is None
+    assert _classify_copula("Roma è una parte della Geografia.") is None
+    assert _classify_copula("Python è un linguaggio di programmazione.") is not None
+
+    # Integrazione: anche con "Geografia" nota come concetto (che in passato
+    # veniva back-mappata da "tema della Geografia" via best()) nessun
+    # "Costituzione is_a Geografia" deve essere emesso.
+    r = RelationExtractor()
+    out = r.extract(
+        ["La Costituzione è un tema della Geografia."],
+        [ExtractedConcept(label="Geografia")],
+        [],
+    )
+    bad = [
+        rel for rel in out
+        if rel.subject.lower().strip() == "costituzione"
+        and rel.predicate == "is_a"
+        and rel.object.lower().strip() == "geografia"
+    ]
+    assert not bad, f"tripla partitiva incoerente emessa: {bad}"
+
+
 # ── Safe ingestion (Problem 8) ──
 
 def test_safe_add_edge_accepts_valid_accepts_alias():
     kg = _kg()
-    eid = safe_add_edge(kg, "Python", "linguaggio di programmazione", "is_a",
-                        embed_fn=_embed, confidence=0.8, source="doc.md",
-                        provenance=make_provenance(source="doc.md"))
+    with authorized_write("knowledge_acquisition_engine"):
+        eid = safe_add_edge(kg, "Python", "linguaggio di programmazione", "is_a",
+                            embed_fn=_embed, confidence=0.8, source="doc.md",
+                            provenance=make_provenance(source="doc.md"))
     assert eid is not None
     edge = next(e for e in kg.edges if e.id == eid)
     assert edge.relation_type == "is_a"
     assert edge.kind == "fact"
     assert edge.sources[0]["source"] == "doc.md"
-    eid2 = safe_add_edge(kg, "Python", "sviluppo", "supporta",
-                         embed_fn=_embed, source="doc.md")
+    with authorized_write("knowledge_acquisition_engine"):
+        eid2 = safe_add_edge(kg, "Python", "sviluppo", "supporta",
+                             embed_fn=_embed, source="doc.md")
     assert eid2 is not None
     assert kg.edges[-1].relation_type == "supports"
 
@@ -85,17 +132,19 @@ def test_safe_add_edge_rejects_noise_triple():
 
 def test_safe_add_node_rejects_noise():
     kg = _kg()
-    assert safe_add_node(kg, "Python\n\nPython", embed_fn=_embed) is None
-    assert safe_add_node(kg, "Python supporta", embed_fn=_embed) is None
-    assert safe_add_node(kg, "Python", embed_fn=_embed) is not None
+    with authorized_write("knowledge_acquisition_engine"):
+        assert safe_add_node(kg, "Python\n\nPython", embed_fn=_embed) is None
+        assert safe_add_node(kg, "Python supporta", embed_fn=_embed) is None
+        assert safe_add_node(kg, "Python", embed_fn=_embed) is not None
     assert kg.find_node("Python") is not None
 
 
 def test_safe_add_inference_edge():
     kg = _kg()
-    eid = safe_add_edge(kg, "Python", "Django", "associated_with",
-                        embed_fn=_embed, kind="inference",
-                        rules=["co-occorrenza"], source="kacf")
+    with authorized_write("knowledge_acquisition_engine"):
+        eid = safe_add_edge(kg, "Python", "Django", "associated_with",
+                            embed_fn=_embed, kind="inference",
+                            rules=["co-occorrenza"], source="kacf")
     assert eid is not None
     edge = next(e for e in kg.edges if e.id == eid)
     assert edge.kind == "inference"
@@ -130,17 +179,18 @@ def test_fact_kind_normalization():
 
 def test_facts_attach_to_nodes():
     kg = _kg()
-    nid = safe_add_node(kg, "Python", embed_fn=_embed)
-    prov = make_provenance(source="doc.md")
-    assert safe_add_fact(kg, nid, "Python è interpretato", kind="fact",
-                         confidence=0.9, sources=[prov])
-    assert safe_add_fact(kg, nid, "Forse Python è lento", kind="hypothesis",
-                         confidence=0.2)
+    with authorized_write("knowledge_acquisition_engine"):
+        nid = safe_add_node(kg, "Python", embed_fn=_embed)
+        prov = make_provenance(source="doc.md")
+        assert safe_add_fact(kg, nid, "Python è interpretato", kind="fact",
+                             confidence=0.9, sources=[prov])
+        assert safe_add_fact(kg, nid, "Forse Python è lento", kind="hypothesis",
+                             confidence=0.2)
+        assert safe_add_fact(kg, nid, "   ") is False
     node = kg.nodes[nid]
     assert len(node.get_facts("fact")) == 1
     assert len(node.get_facts("hypothesis")) == 1
     assert len(node.get_facts("inference")) == 0
-    assert safe_add_fact(kg, nid, "   ") is False
 
 
 # ── Quality gate (Problem 8) ──
@@ -186,43 +236,44 @@ def test_kg_persistence_roundtrip_preserves_facts_and_provenance():
     from core.persistence import _kg_to_dict
 
     kg = _kg()
-    nid = safe_add_node(kg, "Python", embed_fn=_embed, source="doc.md")
-    prov = make_provenance(source="doc.md", url="https://ex.it/py",
-                           author="Mario", excerpt="Python è interpretato.")
-    safe_add_fact(kg, nid, "Python è interpretato", kind="fact",
-                  confidence=0.9, sources=[prov])
-    safe_add_edge(kg, "Python", "programmazione", "supports",
-                  embed_fn=_embed, source="doc.md", provenance=prov)
+    with authorized_write("knowledge_acquisition_engine"):
+        nid = safe_add_node(kg, "Python", embed_fn=_embed, source="doc.md")
+        prov = make_provenance(source="doc.md", url="https://ex.it/py",
+                               author="Mario", excerpt="Python è interpretato.")
+        safe_add_fact(kg, nid, "Python è interpretato", kind="fact",
+                      confidence=0.9, sources=[prov])
+        safe_add_edge(kg, "Python", "programmazione", "supports",
+                      embed_fn=_embed, source="doc.md", provenance=prov)
 
-    d = _kg_to_dict(kg)
-    node_dict = d["nodes"][0]
-    assert node_dict["facts"], "facts must be serialized"
-    assert node_dict["facts"][0]["sources"][0]["source"] == "doc.md"
-    assert node_dict["facts"][0]["sources"][0]["author"] == "Mario"
-    edge_dict = d["edges"][0]
-    assert edge_dict["sources"][0]["source"] == "doc.md"
-    assert edge_dict["kind"] == "fact"
+        d = _kg_to_dict(kg)
+        node_dict = d["nodes"][0]
+        assert node_dict["facts"], "facts must be serialized"
+        assert node_dict["facts"][0]["sources"][0]["source"] == "doc.md"
+        assert node_dict["facts"][0]["sources"][0]["author"] == "Mario"
+        edge_dict = d["edges"][0]
+        assert edge_dict["sources"][0]["source"] == "doc.md"
+        assert edge_dict["kind"] == "fact"
 
-    # mini-restore using the same code pattern as load_state
-    kg2 = _kg()
-    for nd in d["nodes"]:
-        nid2 = kg2.add_node(nd["label"], nd["node_type"], np.zeros(384),
-                            nd["description"], nd["confidence"],
-                            nd["source"], nd["properties"])
-        n2 = kg2.nodes[nid2]
-        n2.id = nd["id"]
-        kg2.nodes[nd["id"]] = kg2.nodes.pop(nid2)
-        kg2._node_index[n2.label.lower().strip()] = nd["id"]
-        n2.sources = nd["sources"]
-        for fd in nd["facts"]:
-            f = KnowledgeFact.from_dict(fd)
-            assert f is not None
-            n2.facts.append(f)
-    for ed in d["edges"]:
-        kg2.add_edge(ed["source_id"], ed["target_id"], ed["relation_type"],
-                     ed["weight"], ed["confidence"], ed["source"],
-                     ed["evidence"], kind=ed["kind"], sources=ed["sources"])
-    n_restored = kg2.find_node("Python")
-    assert n_restored is not None
-    assert n_restored.facts[0].sources[0].author == "Mario"
-    assert kg2.edges[0].sources[0]["url"] == "https://ex.it/py"
+        # mini-restore using the same code pattern as load_state
+        kg2 = _kg()
+        for nd in d["nodes"]:
+            nid2 = kg2.add_node(nd["label"], nd["node_type"], np.zeros(384),
+                                nd["description"], nd["confidence"],
+                                nd["source"], nd["properties"])
+            n2 = kg2.nodes[nid2]
+            n2.id = nd["id"]
+            kg2.nodes[nd["id"]] = kg2.nodes.pop(nid2)
+            kg2._node_index[n2.label.lower().strip()] = nd["id"]
+            n2.sources = nd["sources"]
+            for fd in nd["facts"]:
+                f = KnowledgeFact.from_dict(fd)
+                assert f is not None
+                n2.facts.append(f)
+        for ed in d["edges"]:
+            kg2.add_edge(ed["source_id"], ed["target_id"], ed["relation_type"],
+                         ed["weight"], ed["confidence"], ed["source"],
+                         ed["evidence"], kind=ed["kind"], sources=ed["sources"])
+        n_restored = kg2.find_node("Python")
+        assert n_restored is not None
+        assert n_restored.facts[0].sources[0].author == "Mario"
+        assert kg2.edges[0].sources[0]["url"] == "https://ex.it/py"

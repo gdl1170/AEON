@@ -1,12 +1,33 @@
 from __future__ import annotations
 
-import time
-from typing import Any, Dict, List, Optional, Tuple
+import re
+from typing import Any, Dict, List, Optional, Set
 
 import numpy as np
 
-from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
+from core.evolutionary_memory import EvolutionaryMemory
 from models.state import ReasoningOutput
+
+# Small LOCAL set of generic function words that must not count as a semantic
+# match between a query and a memory item. Everything else is derived from the
+# real text (deterministic, no LLM, no remote embeddings).
+_STOPWORDS: frozenset = frozenset({
+    "perche", "perché", "quale", "quali", "come", "cosa", "che", "dove",
+    "quando", "quanto", "quanti", "quante", "questo", "questa", "questi",
+    "queste", "quello", "quella", "quelli", "quelle", "della", "delle",
+    "dello", "degli", "dei", "della", "della", "alla", "alle", "allo",
+    "agli", "dalla", "dalle", "sulla", "sulle", "nella", "nelle", "con",
+    "senza", "per", "tra", "fra", "anche", "solo", "piu", "più", "molto",
+    "molti", "essere", "avere", "stato", "sono", "ma", "se", "poi", "ora",
+})
+
+
+def _meaningful_tokens(text: str) -> Set[str]:
+    """Deterministic local tokenization: lowercased words of length >= 3 minus
+    the generic stopword set. The ONLY semantic signal used by the deduction
+    matching — real text, no fabricated similarity."""
+    tokens = set(re.findall(r"[a-zàèéìòù]{3,}", (text or "").lower()))
+    return tokens - _STOPWORDS
 
 
 class ReasoningModule:
@@ -21,27 +42,47 @@ class ReasoningModule:
         conclusion_parts = []
         supporting = []
         gaps = []
+        evidence_units: List[Dict[str, Any]] = []
+        query_tokens = _meaningful_tokens(query)
+        from core.integrity.gate import enabled
+        from core.integrity.noise import usable
+
+        clean = enabled()
 
         for premise in premises:
             emb = self.embed_fn(premise)
             items = self.memory.retrieve(emb, top_k=3)
+            matched = None
             for item in items:
-                if item.confidence > 0.5 and query.lower() in item.content.lower():
-                    conclusion_parts.append(item.content)
-                    supporting.append(f"From memory: {item.content[:100]}")
+                if item.confidence > 0.5 and query_tokens & _meaningful_tokens(item.content):
+                    matched = item
                     break
+            text = matched.content if matched is not None else ""
+            if matched is not None and clean:
+                # A page of a book is not a premise: only its whole sentences on the subject are.
+                text = " ".join(usable(matched.content, query_tokens, limit=1))
+                if not text or text in conclusion_parts:
+                    matched = None
+            if matched is not None:
+                conclusion_parts.append(text)
+                supporting.append(f"From memory: {text[:100]}")
+                evidence_units.append({
+                    "text": text[:100],
+                    "confidence": round(float(matched.confidence), 4),
+                })
             else:
                 gaps.append(f"No direct knowledge linking: {premise[:50]}")
 
         if conclusion_parts:
             conclusion = " | ".join(conclusion_parts[:3])
             confidence = min(0.9, 0.5 + 0.1 * len(conclusion_parts))
-        elif supporting:
-            conclusion = "Related patterns found but no direct deduction"
-            confidence = 0.3
         else:
-            conclusion = "Insufficient knowledge to deduce"
-            confidence = 0.1
+            # NO SEMANTIC OUTPUT: no query↔memory relevance was established.
+            # An empty conclusion must not be treated as a confident answer by
+            # the caller (_reasoning_conclusion_text returns "" and the
+            # reasoning loop continues with the existing fallback).
+            conclusion = ""
+            confidence = 0.0
 
         output = ReasoningOutput(
             reasoning_type="deduction",
@@ -50,6 +91,7 @@ class ReasoningModule:
             confidence=confidence,
             supporting_evidence=supporting[:3],
             knowledge_gaps=gaps[:3],
+            evidence_units=evidence_units,
         )
         self.reasoning_history.append(output)
         if len(self.reasoning_history) > 200:

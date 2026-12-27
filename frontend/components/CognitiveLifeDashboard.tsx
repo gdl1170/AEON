@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface NeuronActivity {
   id: string; sleep_mode: string; activity_level: number; energy_state: number;
@@ -70,8 +71,8 @@ const sourceColors: Record<string, string> = {
 
 function sectionCard(title: string, children: React.ReactNode, className = "") {
   return (
-    <div className={`bg-gray-800/40 rounded-lg p-4 border border-gray-700/50 ${className}`}>
-      <h3 className="text-sm font-semibold text-gray-300 mb-3">{title}</h3>
+    <div className={`glass rounded-xl p-4 border border-white/5 ${className}`}>
+      <h3 className="text-sm font-semibold text-white mb-3">{title}</h3>
       {children}
     </div>
   );
@@ -79,15 +80,15 @@ function sectionCard(title: string, children: React.ReactNode, className = "") {
 
 function MetricCard({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
-    <div className="bg-gray-800/40 rounded-lg p-3 border border-gray-700/50">
-      <p className="text-[10px] text-gray-500 uppercase tracking-wider">{label}</p>
+    <div className="glass rounded-xl p-3 border border-white/5">
+      <p className="text-2xs text-gray-500 uppercase tracking-wider">{label}</p>
       <p className={`text-sm font-semibold font-mono mt-0.5 ${color || "text-white"}`}>{value}</p>
     </div>
   );
 }
 
 function Badge({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <span className={`text-[10px] px-1.5 py-0.5 rounded ${className || ""}`}>{children}</span>;
+  return <span className={`text-2xs px-1.5 py-0.5 rounded ${className || ""}`}>{children}</span>;
 }
 
 function SleepDot({ mode }: { mode: string }) {
@@ -99,7 +100,7 @@ function MiniGauge({ label, value, color }: { label: string; value: string; colo
   return (
     <div className="bg-white/5 rounded p-2 text-center">
       <div className={`text-sm font-bold font-mono ${color}`}>{value}</div>
-      <div className="text-[9px] text-gray-500">{label}</div>
+      <div className="text-2xs text-gray-500">{label}</div>
     </div>
   );
 }
@@ -144,7 +145,7 @@ export default function CognitiveLifeDashboard() {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, 3000);
+    const interval = visibleInterval(fetchData, 3000);
     return () => clearInterval(interval);
   }, [fetchData]);
 
@@ -178,44 +179,35 @@ export default function CognitiveLifeDashboard() {
   const sleepModes = ["ACTIVE", "LEARNING", "REFLECTION", "CONSOLIDATION", "SLEEP"];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6 space-y-6">
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-sm font-bold">L</div>
-          <div>
-            <h1 className="text-xl font-bold">Cognitive Life</h1>
-            <p className="text-xs text-gray-400">Lifecycle & Self-Regulation</p>
+    <div className="p-4 sm:p-6 space-y-6 overflow-y-auto h-full">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold tracking-tight text-white">AEON Life</h2>
+        <div className="flex items-center gap-2">
+          <span className="text-2xs text-gray-500">Phase:</span>
+          <Badge className="text-primary bg-primary/10">{rd?.phase || "---"}</Badge>
+          <div className="relative">
+            <button onClick={() => setSleepModeOpen(!sleepModeOpen)}
+              className={`text-2xs font-mono px-2 py-0.5 rounded cursor-pointer ${
+                rd?.sleep_mode === "ACTIVE" ? "text-green-400 bg-green-400/10" :
+                rd?.sleep_mode === "SLEEP" ? "text-blue-400 bg-blue-400/10" :
+                "text-yellow-400 bg-yellow-400/10"
+              }`}>
+              {rd?.sleep_mode || "---"} ▾
+            </button>
+            {sleepModeOpen && (
+              <div className="absolute right-0 top-full mt-1 bg-gray-900 border border-white/10 rounded-lg shadow-xl z-10 py-1 min-w-[120px]">
+                {sleepModes.map(m => (
+                  <button key={m} onClick={() => setSleepMode(m)}
+                    className={`block w-full text-left px-3 py-1 text-2xs hover:bg-white/5 ${
+                      rd?.sleep_mode === m ? "text-white bg-white/5" : "text-gray-400"
+                    }`}>
+                    {m}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
-      </div>
-
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${rd ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-        <span className="text-gray-400">{rd ? 'Live — AEON lifecycle' : 'Disconnected'}</span>
-        <Badge className="text-primary bg-primary/10">{rd?.phase || "---"}</Badge>
-        <div className="relative">
-          <button onClick={() => setSleepModeOpen(!sleepModeOpen)}
-            className={`text-[10px] font-mono px-2 py-0.5 rounded cursor-pointer ${
-              rd?.sleep_mode === "ACTIVE" ? "text-green-400 bg-green-400/10" :
-              rd?.sleep_mode === "SLEEP" ? "text-blue-400 bg-blue-400/10" :
-              "text-yellow-400 bg-yellow-400/10"
-            }`}>
-            {rd?.sleep_mode || "---"} ▾
-          </button>
-          {sleepModeOpen && (
-            <div className="absolute right-0 top-full mt-1 bg-gray-900 border border-white/10 rounded-lg shadow-xl z-10 py-1 min-w-[120px]">
-              {sleepModes.map(m => (
-                <button key={m} onClick={() => setSleepMode(m)}
-                  className={`block w-full text-left px-3 py-1 text-[11px] hover:bg-white/5 ${
-                    rd?.sleep_mode === m ? "text-white bg-white/5" : "text-gray-400"
-                  }`}>
-                  {m}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <button onClick={fetchData} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
       </div>
 
       {errors["runtime"] && !rd && (
@@ -245,21 +237,21 @@ export default function CognitiveLifeDashboard() {
                 <input value={searchNeuron} onChange={e => setSearchNeuron(e.target.value)}
                   placeholder="Filter neurons..." readOnly={neurons.length === 0}
                   className="mb-2 w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white placeholder-gray-500" />
-                <div className="text-[10px] text-gray-500 mb-2">
+                <div className="text-2xs text-gray-500 mb-2">
                   {filteredNeurons.length} / {neurons.length} neurons
                 </div>
                 <div className="space-y-0.5 max-h-64 overflow-y-auto">
                   {filteredNeurons.slice(0, 40).map((n) => (
-                    <div key={n.id} className="flex items-center justify-between text-[11px] font-mono hover:bg-white/5 rounded px-1">
+                    <div key={n.id} className="flex items-center justify-between text-2xs font-mono hover:bg-white/5 rounded px-1">
                       <div className="flex items-center gap-2 min-w-0">
                         <SleepDot mode={n.sleep_mode} />
                         <span className="text-gray-300 truncate max-w-[80px]">{n.id}</span>
-                        {n.internal_goal && <span className="text-[9px] text-purple-400">goal</span>}
+                        {n.internal_goal && <span className="text-2xs text-purple-400">goal</span>}
                       </div>
                       <div className="flex gap-2 text-gray-500 shrink-0">
-                        <span title={`Energy: ${n.energy_state}`} className="text-green-400/70">{n.energy_state.toFixed(2)}</span>
+                        <span title={`Energy: ${n.energy_state}`} className="text-green-400">{n.energy_state.toFixed(2)}</span>
                         <span title={`Activity: ${n.activity_level}`}>{n.activity_level.toFixed(2)}</span>
-                        <span title={`Confidence: ${n.confidence}`} className="text-blue-400/70">{n.confidence.toFixed(2)}</span>
+                        <span title={`Confidence: ${n.confidence}`} className="text-blue-400">{n.confidence.toFixed(2)}</span>
                         <span title={`Connections: ${n.connections}`} className="text-gray-600">{n.connections}</span>
                       </div>
                     </div>
@@ -271,31 +263,31 @@ export default function CognitiveLifeDashboard() {
             {sectionCard("Internal Thoughts",
               thoughts ? (
                 <>
-                  <div className="flex gap-3 text-[10px] text-gray-500 mb-2">
+                  <div className="flex gap-3 text-2xs text-gray-500 mb-2">
                     <span>Active: {thoughts.active_thoughts}</span>
                     <span>Total: {thoughts.total_generated}</span>
                     <span>Cooldown: {thoughts.cooldown_remaining.toFixed(0)}s</span>
                   </div>
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {thoughts.recent_thoughts.slice(0, 10).map((t) => (
-                      <div key={t.thought_id} className="text-[11px] font-mono border-l-2 pl-2"
+                      <div key={t.thought_id} className="text-2xs font-mono border-l-2 pl-2"
                         style={{ borderColor: t.resolved ? "#ffffff20" : "#22c55e40" }}>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <Badge className={categoryColors[t.category] || "text-gray-400 bg-gray-400/10"}>
                             {t.category}
                           </Badge>
-                          <span className={`text-[9px] ${sourceColors[t.source] || "text-gray-500"}`}>
+                          <span className={`text-2xs ${sourceColors[t.source] || "text-gray-500"}`}>
                             {t.source}
                           </span>
-                          <span className="text-gray-600 text-[9px]">
+                          <span className="text-gray-600 text-2xs">
                             {new Date(t.timestamp * 1000).toLocaleTimeString()}
                           </span>
-                          <span className={`text-[9px] ${t.resolved ? "text-gray-600" : "text-green-400"}`}>
+                          <span className={`text-2xs ${t.resolved ? "text-gray-600" : "text-green-400"}`}>
                             {t.resolved ? "done" : "active"}
                           </span>
-                          <span className="text-gray-600 text-[9px] ml-auto">c:{t.confidence.toFixed(2)}</span>
+                          <span className="text-gray-600 text-2xs ml-auto">c:{t.confidence.toFixed(2)}</span>
                         </div>
-                        <p className="text-gray-300 mt-0.5 text-[10px]">{t.content}</p>
+                        <p className="text-gray-300 mt-0.5 text-2xs">{t.content}</p>
                       </div>
                     ))}
                     {thoughts.recent_thoughts.length === 0 && (
@@ -314,15 +306,15 @@ export default function CognitiveLifeDashboard() {
                   <div key={i} className="flex flex-col items-center gap-1">
                     <div className="w-full bg-green-500/30 rounded-t transition-all"
                       style={{ height: `${(count / maxBucket) * 100}%`, minHeight: count > 0 ? "4px" : "0px" }} />
-                    <span className="text-[9px] text-gray-500">{i * 0.2}-{(i + 1) * 0.2}</span>
-                    <span className="text-[8px] text-gray-600">{count}</span>
+                    <span className="text-2xs text-gray-500">{i * 0.2}-{(i + 1) * 0.2}</span>
+                    <span className="text-2xs text-gray-600">{count}</span>
                   </div>
                 ))}
               </div>
             )}
 
             {sectionCard("Recent Activity",
-              <div className="text-[11px] font-mono text-gray-400 space-y-1">
+              <div className="text-2xs font-mono text-gray-400 space-y-1">
                 <div>Active neurons: {active.length} / {neurons.length}</div>
                 <div>Sleeping neurons: {sleeping.length}</div>
                 <div>Learning neurons: {learning.length}</div>
@@ -344,8 +336,8 @@ export default function CognitiveLifeDashboard() {
                 <div className="flex justify-between"><span className="text-gray-400">Concepts</span><span className="text-white">{rd.language.concepts}</span></div>
                 {rd.language.last_thought && (
                   <div className="pt-2 border-t border-white/5">
-                    <div className="text-gray-500 text-[10px] mb-0.5">Last thought:</div>
-                    <div className="text-gray-300 text-[10px] font-mono">{typeof rd.language.last_thought === "string" ? rd.language.last_thought.substring(0, 80) : (rd.language.last_thought.content || "").substring(0, 80)}</div>
+                    <div className="text-gray-500 text-2xs mb-0.5">Last thought:</div>
+                    <div className="text-gray-300 text-2xs font-mono">{typeof rd.language.last_thought === "string" ? rd.language.last_thought.substring(0, 80) : (rd.language.last_thought.content || "").substring(0, 80)}</div>
                   </div>
                 )}
               </div>
@@ -373,7 +365,7 @@ export default function CognitiveLifeDashboard() {
               {sectionCard("Neural Substrate",
                 <div className="text-xs space-y-2">
                   <div className="flex justify-between"><span className="text-gray-400">Functional Networks</span><span className="text-white">{rd.substrate.functional_networks}</span></div>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <MiniGauge label="Plasticity" value={(rd.substrate.plasticity * 100).toFixed(0) + "%"} color="text-orange-400" />
                     <MiniGauge label="Coherence" value={(rd.substrate.coherence * 100).toFixed(0) + "%"} color="text-blue-400" />
                     <MiniGauge label="Specialization" value={(rd.substrate.specialization_index * 100).toFixed(0) + "%"} color="text-purple-400" />
@@ -389,7 +381,7 @@ export default function CognitiveLifeDashboard() {
                   <div className="flex justify-between"><span className="text-gray-400">Learning</span><span className="text-yellow-400">{learning.length}</span></div>
                   {neurons.length > 0 && (
                     <div className="mt-2">
-                      <div className="flex justify-between text-[10px] text-gray-500 mb-0.5">
+                      <div className="flex justify-between text-2xs text-gray-500 mb-0.5">
                         <span>Avg Energy</span>
                         <span>{(neurons.reduce((s, n) => s + n.energy_state, 0) / neurons.length * 100).toFixed(0)}%</span>
                       </div>

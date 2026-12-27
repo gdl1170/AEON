@@ -38,7 +38,7 @@ export default function AeonVault() {
     <div className="glass border border-white/10 rounded-xl p-4">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-sm font-semibold text-white">AEON Vault</h2>
-        <button onClick={refresh} className="text-[10px] text-gray-500 hover:text-gray-300">
+        <button onClick={refresh} className="text-2xs text-gray-500 hover:text-gray-300">
           refresh
         </button>
       </div>
@@ -47,28 +47,28 @@ export default function AeonVault() {
         <div className="grid grid-cols-3 gap-2 mb-3">
           <div className="bg-gray-800/50 rounded-lg p-2 text-center">
             <div className="text-lg font-bold text-white">{stats.total_exports}</div>
-            <div className="text-[8px] text-gray-500">Exports</div>
+            <div className="text-2xs text-gray-500">Exports</div>
           </div>
           <div className="bg-gray-800/50 rounded-lg p-2 text-center">
             <div className="text-lg font-bold text-green-400">{stats.active_exports}</div>
-            <div className="text-[8px] text-gray-500">Active</div>
+            <div className="text-2xs text-gray-500">Active</div>
           </div>
           <div className="bg-gray-800/50 rounded-lg p-2 text-center">
             <div className="text-lg font-bold text-blue-400">{stats.total_size_mb?.toFixed(1)}MB</div>
-            <div className="text-[8px] text-gray-500">Size</div>
+            <div className="text-2xs text-gray-500">Size</div>
           </div>
         </div>
       )}
 
       {msg && (
-        <div className="mb-2 p-1.5 bg-gray-800 border border-white/10 rounded-lg text-[10px] text-gray-300 font-mono">
+        <div className="mb-2 p-1.5 bg-gray-800 border border-white/10 rounded-lg text-2xs text-gray-300 font-mono">
           {msg}
         </div>
       )}
 
       <div className="space-y-1 max-h-60 overflow-y-auto">
         {entries.map((e) => (
-          <div key={e.export_id} className="flex items-center gap-1 text-[10px] font-mono bg-gray-800/30 rounded px-2 py-1.5 border border-white/5">
+          <div key={e.export_id} className="flex items-center gap-1 text-2xs font-mono bg-gray-800/30 rounded px-2 py-1.5 border border-white/5">
             <span className={`w-1.5 h-1.5 rounded-full ${e.status === "available" ? "bg-green-500" : "bg-gray-500"}`} />
             <span className="text-gray-300 flex-1 truncate">{e.filename}</span>
             <span className="text-gray-500">v{e.version}</span>
@@ -84,7 +84,7 @@ export default function AeonVault() {
           </div>
         ))}
         {!loading && entries.length === 0 && (
-          <p className="text-[10px] text-gray-600 text-center py-4">No exports in vault</p>
+          <p className="text-2xs text-gray-600 text-center py-4">No exports in vault</p>
         )}
       </div>
     </div>

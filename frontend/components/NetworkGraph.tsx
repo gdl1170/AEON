@@ -12,6 +12,7 @@ import {
   SimulationLinkDatum,
 } from "d3-force";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 /* ── Types ─────────────────────────────────────────────────────── */
 
@@ -210,7 +211,7 @@ export default function NetworkGraph() {
 
   useEffect(() => {
     fetchData();
-    const id = window.setInterval(fetchData, 5000);
+    const id = visibleInterval(fetchData, 5000);
     return () => window.clearInterval(id);
   }, [fetchData]);
 
@@ -598,7 +599,7 @@ export default function NetworkGraph() {
       <div className="absolute top-2 left-2 flex gap-1.5 z-10">
         <button
           onClick={() => setShowConcepts(!showConcepts)}
-          className={`text-[9px] px-2 py-1 rounded border transition-colors ${
+          className={`text-2xs px-2 py-1 rounded border transition-colors ${
             showConcepts
               ? "border-yellow-500/40 bg-yellow-500/10 text-yellow-300"
               : "border-gray-700 bg-dark-light/60 text-gray-500"
@@ -608,7 +609,7 @@ export default function NetworkGraph() {
         </button>
         <button
           onClick={() => setShowStats(!showStats)}
-          className={`text-[9px] px-2 py-1 rounded border transition-colors ${
+          className={`text-2xs px-2 py-1 rounded border transition-colors ${
             showStats
               ? "border-primary/40 bg-primary/10 text-primary"
               : "border-gray-700 bg-dark-light/60 text-gray-500"
@@ -618,14 +619,14 @@ export default function NetworkGraph() {
         </button>
         <button
           onClick={resetView}
-          className="text-[9px] px-2 py-1 rounded border border-gray-700 bg-dark-light/60 text-gray-500 hover:text-white transition-colors"
+          className="text-2xs px-2 py-1 rounded border border-gray-700 bg-dark-light/60 text-gray-500 hover:text-white transition-colors"
         >
           Reset
         </button>
       </div>
 
       {/* ── Legend ── */}
-      <div className="absolute top-2 right-2 flex flex-wrap gap-1 text-[9px] z-10 max-w-[320px]">
+      <div className="absolute top-2 right-2 flex flex-wrap gap-1 text-2xs z-10 max-w-[320px]">
         {Object.entries(SPEC_LABELS).map(([key, label]) => {
           const count = stats?.specCounts[key] || 0;
           if (count === 0) return null;
@@ -648,7 +649,7 @@ export default function NetworkGraph() {
 
       {/* ── Hover tooltip ── */}
       {hovered && !selected && (
-        <div className="absolute bottom-2 left-2 glass rounded-lg p-2.5 text-[10px] space-y-1 pointer-events-none z-10 min-w-[160px]">
+        <div className="absolute bottom-2 left-2 glass rounded-lg p-2.5 text-2xs space-y-1 pointer-events-none z-10 min-w-[160px]">
           <div className="flex items-center gap-1.5 mb-0.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: hovered.color }} />
             <span className="text-primary font-semibold">
@@ -657,7 +658,7 @@ export default function NetworkGraph() {
           </div>
           <div className="flex items-center gap-2">
             <span
-              className="text-[9px] px-1 rounded"
+              className="text-2xs px-1 rounded"
               style={{ border: `1px solid ${hovered.color}44`, color: hovered.color }}
             >
               {hovered.type === "concept"
@@ -684,7 +685,7 @@ export default function NetworkGraph() {
 
       {/* ── Selected panel ── */}
       {selected && (
-        <div className="absolute bottom-2 left-2 glass rounded-lg p-2.5 text-[10px] space-y-1.5 z-10 min-w-[200px]" onClick={(e) => e.stopPropagation()}>
+        <div className="absolute bottom-2 left-2 glass rounded-lg p-2.5 text-2xs space-y-1.5 z-10 min-w-[200px]" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: selected.color }} />
@@ -692,11 +693,11 @@ export default function NetworkGraph() {
                 {selected.type === "concept" ? (selected as SimConcept).label : selected.id.slice(0, 10)}
               </span>
             </div>
-            <button className="text-gray-500 hover:text-white text-[9px]" onClick={() => setSelected(null)}>x</button>
+            <button className="text-gray-500 hover:text-white text-2xs" onClick={() => setSelected(null)}>x</button>
           </div>
           <div className="flex items-center gap-2">
             <span
-              className="text-[9px] px-1 rounded"
+              className="text-2xs px-1 rounded"
               style={{ border: `1px solid ${selected.color}44`, color: selected.color, backgroundColor: `${selected.color}11` }}
             >
               {selected.type === "concept"
@@ -725,8 +726,8 @@ export default function NetworkGraph() {
 
       {/* ── Stats panel ── */}
       {showStats && stats && (
-        <div className="absolute bottom-2 right-2 glass rounded-lg p-2.5 text-[10px] space-y-1 z-10 min-w-[180px]">
-          <div className="text-primary font-semibold text-[11px] mb-1">Network Stats</div>
+        <div className="absolute bottom-2 right-2 glass rounded-lg p-2.5 text-2xs space-y-1 z-10 min-w-[180px]">
+          <div className="text-primary font-semibold text-2xs mb-1">Network Stats</div>
           <div className="text-gray-400 grid grid-cols-2 gap-x-4 gap-y-0.5">
             <span>neurons: <span className="text-gray-300">{stats.neurons}</span></span>
             <span>edges: <span className="text-gray-300">{stats.edges}</span></span>
@@ -739,7 +740,7 @@ export default function NetworkGraph() {
       )}
 
       {/* ── Bottom info ── */}
-      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[9px] text-gray-600 z-10 pointer-events-none">
+      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-2xs text-gray-600 z-10 pointer-events-none">
         {stats?.neurons} neurons · {stats?.edges} edges · {stats?.concepts} concepts · scroll to zoom · drag to move
       </div>
     </div>

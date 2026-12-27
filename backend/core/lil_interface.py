@@ -4,11 +4,11 @@ import logging
 import time
 from typing import Any, Callable, Dict, List, Optional
 
+from core.error_handling import log_silent_error
 from models.lil_models import (
     AirProposition,
     CommunicationGoal,
     LinguisticFeedbackType,
-    SupportStatus,
 )
 
 log = logging.getLogger("aeon.lil")
@@ -87,8 +87,8 @@ class LILInterface:
         if self.contradiction_objects is not None:
             try:
                 self.contradiction_objects.sync_from_cmc()
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("lil_interface", "internal", exc=exc)
         return result
 
     def _propositions_from_understanding(self, understanding: Dict[str, Any]) -> List[AirProposition]:
@@ -137,8 +137,8 @@ class LILInterface:
         if self.conversation_learning is not None:
             try:
                 self.conversation_learning.add_turn("user", text)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("lil_interface", "internal", exc=exc)
         understanding = self.understand(text, language)
         props = self._propositions_from_understanding(understanding)
         concepts = self._register_entities(understanding)
@@ -152,8 +152,8 @@ class LILInterface:
         if self.conversation_learning is not None:
             try:
                 self.conversation_learning.add_turn("assistant", response.get("text", ""))
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("lil_interface", "internal", exc=exc)
         response["understanding"] = {
             "input": text,
             "concepts": concepts,

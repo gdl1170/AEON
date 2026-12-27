@@ -49,7 +49,7 @@ class DomainAnswerValidator:
         contains_domain (bool), off_domain (bool).
         """
         answer_l = (answer or "").lower()
-        query_l = (query or "").lower()
+        _query_l = (query or "").lower()
         domain_l = (domain or "").strip().lower()
 
         # 1. Off-domain marker detection (strong blockers)

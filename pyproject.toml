@@ -10,3 +10,8 @@ requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]
 include = ["aeon_core*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "backend"]
+addopts = "-q"

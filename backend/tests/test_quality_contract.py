@@ -1,4 +1,5 @@
 import sys
+
 sys.path.insert(0, 'backend')
 sys.path.insert(0, '.')
 
@@ -7,7 +8,7 @@ import numpy as np
 from core.concept_validation_layer import ConceptValidationLayer
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.graph_ingestion import safe_add_edge, safe_add_node
-from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
+from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine, authorized_write
 from core.quality_contract import (
     ConceptCandidate,
     Outcome,
@@ -205,8 +206,9 @@ class TestIngestionIntegration:
 
     def test_safe_add_node_accepts_real_concepts(self):
         kg = EnhancedKnowledgeGraph()
-        for label in ["Roma", "Sinner", "Python"]:
-            assert safe_add_node(kg, label, embed_fn=_emb, source="web") is not None
+        with authorized_write("knowledge_acquisition_engine"):
+            for label in ["Roma", "Sinner", "Python"]:
+                assert safe_add_node(kg, label, embed_fn=_emb, source="web") is not None
         assert len(kg.nodes) == 3
 
     def test_safe_add_edge_rejects_noise_subject(self):
@@ -217,8 +219,9 @@ class TestIngestionIntegration:
 
     def test_safe_add_edge_accepts_valid_triple(self):
         kg = EnhancedKnowledgeGraph()
-        eid = safe_add_edge(kg, "Roma", "Italia", "has",
-                            embed_fn=_emb, source="web")
+        with authorized_write("knowledge_acquisition_engine"):
+            eid = safe_add_edge(kg, "Roma", "Italia", "has",
+                                embed_fn=_emb, source="web")
         assert eid is not None
         assert len(kg.edges) == 1
 

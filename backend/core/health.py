@@ -136,7 +136,7 @@ def persistence_status(state: Any) -> Dict[str, Any]:
         dirty = int(getattr(state, "_dirty", 0) or 0)
         last_activity = max(last_save, mtime)
         age = max(0.0, time.time() - last_activity)
-        if exists and size == 0:
+        if (exists and size == 0) or getattr(state, "load_incomplete", False):
             status = FAILED
         elif not exists or age > _SAVE_STALE_SECONDS:
             status = DEGRADED
@@ -154,6 +154,15 @@ def persistence_status(state: Any) -> Dict[str, Any]:
         return _failed(exc)
 
 
+def encoder_status(state: Any) -> Dict[str, Any]:
+    """Whether the encoder can read the neurons (see dimension_status)."""
+    try:
+        status = state.engine.dimension_status()
+        return {"status": "healthy" if status["coherent"] else "degraded", **status}
+    except Exception as exc:
+        return _failed(exc)
+
+
 def collect(state: Any, perception: Any = None) -> Dict[str, Dict[str, Any]]:
     """Assemble the /health ``components`` map (additive, compatible)."""
     return {
@@ -162,4 +171,5 @@ def collect(state: Any, perception: Any = None) -> Dict[str, Dict[str, Any]]:
         "crypto_signing": crypto_signing_status(),
         "perception": perception_status(perception),
         "persistence": persistence_status(state),
+        "encoder": encoder_status(state),
     }

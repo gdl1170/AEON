@@ -1,16 +1,18 @@
 from __future__ import annotations
 
+import base64
 import json
 import hashlib
 import logging
 import os
+import tempfile
 import time
 from contextlib import nullcontext
-from typing import Any, Dict
+from typing import Any, Dict, Iterable
 
 import numpy as np
 
-from core.adaptation_memory import AdaptationTracker
+from core.adaptation_memory import AdaptationEvent, AdaptationTracker
 from core.attention_mechanism import AttentionMechanism
 from core.autonomy_module import AutonomyModule
 from core.budget_manager import BudgetManager
@@ -19,6 +21,7 @@ from core.cognitive_engine import CognitiveEngine
 from core.communication_api import CommunicationAPI
 from core.curiosity_engine import CuriosityEngine
 from core.error_evaluator import ErrorEvaluator
+from core.error_handling import log_silent_error
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.evolutionary_memory import (
     EvolutionaryMemory,
@@ -61,36 +64,117 @@ from core.truth_engine import TruthEngine
 from core.web_scanner import ScanResult, ScanSchedule, WebScanner
 from core.world_model import WorldModel
 from core.conversation_learning import ConversationLearningEngine
-from models.neuron import Connection, Neuron, SynapticTrace
-from models.state import (
-    AEONNeuralState,
-    AutonomyPhase,
-    CognitiveMaturity,
-    ConceptFormationState,
-    CoherenceState,
-    CuriosityState,
-    GoalRecord,
-    LanguageState,
-    MotivationState,
-    OutputQualityMetric,
-    ProgressionVector,
-    ProgressionVectorAdvanced,
-    RealityState,
-    ReflectionOutput,
-    SelfState,
-    StabilityState,
-    SystemState,
-    WorldEntityState,
+from core.persistence_safety import (
+    StateOutcome,
+    atomic_write,
+    integrity_warnings,
+    note_boot_verification_in_meta,
+    record_write,
+    recovery_transaction,
+    select_recovery_candidate,
+    validate_state_dict,
 )
+from models.neuron import Connection, Neuron, SynapticTrace
+from models.state import AutonomyPhase, LanguageState, OutputQualityMetric, ProgressionVectorAdvanced, SystemState
 
 log = logging.getLogger("aeon")
 
-_BASE_DIR = os.path.dirname(os.path.dirname(__file__))
-_SAVE_PATH_ENV = os.environ.get("AEON_STATE_PATH", "").strip()
-if _SAVE_PATH_ENV:
-    SAVE_PATH = _SAVE_PATH_ENV if os.path.isabs(_SAVE_PATH_ENV) else os.path.join(_BASE_DIR, _SAVE_PATH_ENV)
-else:
-    SAVE_PATH = os.path.join(_BASE_DIR, "state.json")
+SAVE_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "state.json")
+
+# PHASE 2 §16 — schema version of the persisted state envelope.
+_STATE_SCHEMA_VERSION = 2
+# Monotonic per-process state version used in the journal/manifest.
+_state_version_counter = 0
+
+
+def current_state_version() -> int:
+    """Public read-only accessor for the persistence journal counter."""
+    return _state_version_counter
+
+
+def _seed_state_version(data: dict) -> None:
+    """Continue the persisted state version across restarts.
+
+    state_version is a monotonic, PERSISTENT journal counter: the counter is
+    seeded from the last persisted _meta.state_version on load, so restarts
+    keep incrementing instead of resetting to 1. New/empty state.json (no
+    _meta) seeds from 0, making the first full save version 1."""
+    global _state_version_counter
+    try:
+        meta = data.get("_meta") or {}
+        _state_version_counter = int(meta.get("state_version", 0))
+    except (TypeError, ValueError):
+        _state_version_counter = 0
+
+
+# --- S9: versioned capability history -------------------------------------
+# _meta.capability_history records WHAT changed in the capability surface at
+# each state version (stato t -> t+1 diff). Repeated saves with an unchanged
+# capability set produce NO new entry, keeping the full blob byte-stable.
+_CAPABILITY_HISTORY_MAX = 200
+_capability_history: list = []
+_last_capability_snapshot: Optional[dict] = None
+
+
+def _normalize_capabilities(capabilities: Optional[dict]) -> dict:
+    """Top-level capability map rendered deterministically for diffing:
+    {name: json.dumps(value, sort_keys)} — order/serialization independent."""
+    out: dict = {}
+    for k, v in (capabilities or {}).items():
+        try:
+            out[str(k)] = json.dumps(v, sort_keys=True, default=_to_serializable)
+        except Exception:
+            out[str(k)] = str(v)
+    return out
+
+
+def _diff_capabilities(previous: Optional[dict], current: dict) -> Dict[str, Any]:
+    added = sorted(k for k in current if previous is None or k not in previous)
+    removed = sorted(k for k in previous if k not in current) if previous else []
+    changed = sorted(
+        k for k in current
+        if previous is not None and k in previous and previous[k] != current[k]
+    )
+    return {
+        "added": added,
+        "removed": removed,
+        "changed": changed,
+        "same": bool(previous is not None and not added and not removed and not changed),
+    }
+
+
+def _update_capability_history(state_version: int, now: float,
+                               capabilities: Optional[dict], meta: dict) -> None:
+    """Diff current capabilities against the previous snapshot and append a
+    chrono entry when the surface moved (S9). Repeated saves with an unchanged
+    capability set add nothing, keeping the blob byte-stable."""
+    global _last_capability_snapshot, _capability_history
+    current = _normalize_capabilities(capabilities)
+    diff = _diff_capabilities(_last_capability_snapshot, current)
+    _last_capability_snapshot = current
+    if diff["same"]:
+        return  # no surface move since the last tracked snapshot
+    entry = {
+        "state_version": int(state_version),
+        "ts": now,
+        "added": diff["added"][:50],
+        "removed": diff["removed"][:50],
+        "changed": diff["changed"][:50],
+    }
+    _capability_history.append(entry)
+    if len(_capability_history) > _CAPABILITY_HISTORY_MAX:
+        _capability_history = _capability_history[-_CAPABILITY_HISTORY_MAX:]
+    meta["capability_history"] = _capability_history
+
+
+def _seed_capability_history(data: dict) -> None:
+    """Restore history from the persisted _meta on load (S9); the snapshot is
+    re-seeded at the next full save."""
+    global _capability_history, _last_capability_snapshot
+    meta = data.get("_meta") or {}
+    hist = meta.get("capability_history") or []
+    _capability_history = list(hist)
+    _last_capability_snapshot = None
 
 # --- Sidecar asset store -----------------------------------------------------
 # Heavy payloads (embedding vectors, raw file contents) are persisted OUTSIDE
@@ -98,31 +182,69 @@ else:
 # stable signature. state.json keeps only lightweight references, so the JSON
 # stays small and cheap to rewrite on every full save.
 _ASSET_DIR = os.path.join(os.path.dirname(SAVE_PATH), "state_assets")
+
+
+def asset_dir() -> str:
+    """Asset directory, always consistent with the CURRENT ``SAVE_PATH``.
+
+    ``_ASSET_DIR`` stays a supported override seam (conftest / m8_isolation /
+    test_benchmark set it next to ``SAVE_PATH``), but the two must never
+    diverge: assets written beside a *different* blob are both unreachable and a
+    silent way to touch the live state_assets/. So an override that disagrees
+    with the path derived from ``SAVE_PATH`` is reported and the derived one
+    wins.
+    """
+    derived = os.path.join(os.path.dirname(SAVE_PATH), "state_assets")
+    if _ASSET_DIR != derived:
+        log.warning(
+            "asset dir override disagrees with SAVE_PATH; using the derived path",
+            extra={"override": _ASSET_DIR, "derived": derived, "save_path": SAVE_PATH},
+        )
+        return derived
+    return _ASSET_DIR
+
+
 _last_vocab_sig = None
 _saved_file_assets = set()
+# prefix -> signature to keep. A sidecar is retired only after the state.json
+# that references the new signature has been committed: pruning during the
+# prepare phase deleted the asset the still-current state pointed to.
+_pending_sidecar_prunes: Dict[str, str] = {}
 
 
 def _asset_write(name: str, data: Any) -> None:
-    path = os.path.join(_ASSET_DIR, name)
+    path = os.path.join(asset_dir(), name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
+    fd, tmp = tempfile.mkstemp(
+        prefix=f".{os.path.basename(path)}.", suffix=".tmp",
+        dir=os.path.dirname(path),
+    )
+    try:
+      with os.fdopen(fd, "w") as f:
         json.dump(data, f, separators=(",", ":"), default=_to_serializable)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(tmp, path)
+      os.replace(tmp, path)
+      from core.persistence_safety import fsync_directory
+      fsync_directory(os.path.dirname(path))
+    except Exception:
+      try:
+        os.unlink(tmp)
+      except FileNotFoundError:
+        pass
+      raise
 
 
 def _asset_read(name: str, default: Any = None) -> Any:
     try:
-        with open(os.path.join(_ASSET_DIR, name), "r") as f:
+        with open(os.path.join(asset_dir(), name), "r") as f:
             return json.load(f)
     except Exception:
         return default
 
 
 def _asset_exists(name: str) -> bool:
-    return os.path.isfile(os.path.join(_ASSET_DIR, name))
+    return os.path.isfile(os.path.join(asset_dir(), name))
 
 
 def _vocab_signature(vocab: Any) -> Any:
@@ -148,17 +270,70 @@ def _prune_sidecars(prefix: str, keep: str) -> None:
     """
     try:
         current = f"{prefix}{keep}.json"
-        for name in os.listdir(_ASSET_DIR):
+        for name in os.listdir(asset_dir()):
             if not name.startswith(prefix):
                 continue
             if name == current:
                 continue
             try:
-                os.remove(os.path.join(_ASSET_DIR, name))
+                os.remove(os.path.join(asset_dir(), name))
             except OSError:
                 pass
     except OSError:
         pass
+
+
+def _flush_pending_sidecar_prunes() -> None:
+    """Retire superseded sidecars after a successful commit.
+
+    Called only from ``_commit_snapshot`` once the state document is on disk,
+    so the asset set on disk is always a superset of what the canonical state
+    references. A failed commit leaves every pending prune queued and every
+    old artifact readable.
+    """
+    for prefix in list(_pending_sidecar_prunes):
+        keep = _pending_sidecar_prunes.get(prefix)
+        if not keep:
+            _pending_sidecar_prunes.pop(prefix, None)
+            continue
+        _prune_sidecars(prefix, keep=keep)
+        if _pending_sidecar_prunes.get(prefix) == keep:
+            _pending_sidecar_prunes.pop(prefix, None)
+
+
+def _restore_vocabulary(engine: Any, vocab_data: Any,
+                       saved_dims: int, target_dim: int) -> None:
+    """Repopulate ``engine.vocab`` from whichever representation was saved.
+
+    Inline dicts are the legacy shape; ``asset:<sig>`` points at a
+    ``vocab_<sig>.json`` sidecar. A reference to a sidecar that is not on disk
+    is an integrity failure, not a fresh install: it is logged as
+    ``VOCAB_ASSET_MISSING`` and the vocabulary stays empty, which is visible
+    degradation rather than a silent substitution of ``{}``.
+    """
+    engine.vocab.clear()
+
+    def _put(items: Dict[str, Any]) -> None:
+        for token, vec in items.items():
+            v = _from_serializable(vec)
+            if saved_dims != target_dim:
+                v = _maybe_pad(v, target_dim)
+            engine.vocab[token] = v
+
+    if isinstance(vocab_data, dict) and vocab_data:
+        _put(vocab_data)
+    elif isinstance(vocab_data, str) and vocab_data.startswith("asset:"):
+        sig = vocab_data.split(":")[-1]
+        asset = _asset_read("vocab_{}.json".format(sig), None)
+        if asset is None:
+            log.error(
+                "VOCAB_ASSET_MISSING: state references vocab_%s.json "
+                "but the sidecar is absent; the vocabulary will load "
+                "empty and the language layer is degraded",
+                sig,
+            )
+            return
+        _put(asset)
 
 
 def _extract_cognitive_engine(engine: Any) -> Dict:
@@ -168,7 +343,12 @@ def _extract_cognitive_engine(engine: Any) -> Dict:
     if sig and sig != _last_vocab_sig:
         _asset_write("vocab_{}.json".format(sig),
                      {t: _to_serializable(v) for t, v in vocab.items()})
-        _prune_sidecars("vocab_", keep=sig)
+        # Retirement is deferred to the commit: the sidecar currently named by
+        # state.json stays on disk until the document that references this new
+        # signature has been atomically written. Pruning here (prepare phase)
+        # made a failed commit leave a dangling reference and silently emptied
+        # the vocabulary on the next boot.
+        _pending_sidecar_prunes["vocab_"] = sig
         _last_vocab_sig = sig
     return {
         "n_dims": engine.n_dims,
@@ -210,6 +390,15 @@ def _extract_file_parser(file_parser: Any) -> Dict:
     return out
 
 _dirty_modules: set = set()
+# Generation-safe dirty tracking (hardening Fix A): each `mark_dirty` bumps a
+# global counter and records per-module generations. A snapshot taken on the
+# caller thread records the generations it serialised; `_clear_dirty_since`
+# then only clears modules whose generation is UNCHANGED since that snapshot,
+# so a module mutated by a worker thread *during* the write stays dirty and is
+# re-serialised on the next save (no torn/partially-serialised snapshot and no
+# silent loss of concurrent mutations).
+_dirty_generation: Dict[str, int] = {}
+_dirty_counter: int = 0
 _ALL_MODULE_KEYS = [
     "cognitive_engine", "evolutionary_memory", "learning_engine", "meta_network",
     "error_evaluator", "budget_manager", "identity_module", "system_state",
@@ -221,7 +410,7 @@ _ALL_MODULE_KEYS = [
     "maturity_engine", "coherence_engine", "language_acquisition", "language_state",
     "concept_space", "internal_representation", "multilingual_mapper",
     "semantic_language_engine", "language_evolution_state", "ontology_engine",
-    "concept_formation",
+    "concept_formation", "symbol_memory",
     "knowledge_graph", "reasoning_memory", "procedural_memory", "adaptation_tracker",
     "reasoning_engine", "attention_mechanism", "simulation_engine",
     "meta_cognition", "value_system", "goal_generator", "decision_engine",
@@ -240,6 +429,15 @@ _ALL_MODULE_KEYS = [
     "document_provenance",
     "abstract_reasoning_layer",
     "cognitive_problem_solver",
+    "evolution_history",
+    "source_continuum",
+    "knowledge_reuse",
+    "behavioral_adaptation",
+    "evolutionary_continuity",
+    "cognitive_adaptation",
+    "reasoning_policy",
+    "strategy_exploration_policy",
+    "strategy_comparison_store",
 ]
 _last_full_save: float = 0.0
 _FORCE_SAVE_INTERVAL = 30.0
@@ -247,11 +445,68 @@ _module_json_cache: Dict[str, str] = {}
 
 
 def mark_dirty(module_key: str) -> None:
-    _dirty_modules.add(module_key)
+    global _dirty_counter
+    _dirty_counter += 1
+    if module_key == "*":
+        _dirty_modules.update(_ALL_MODULE_KEYS)
+    else:
+        _dirty_modules.add(module_key)
+    _dirty_generation[module_key] = _dirty_counter
+
+
+def _clear_dirty_since(generations: Dict[str, int]) -> None:
+    """Clear the dirty set, but keep every module whose generation advanced
+    past the generations captured at serialisation time, so a mutation that
+    raced with the write is persisted on the next pass.
+
+    `recorded == 0` marks a module that had no recorded mutation when the
+    snapshot was taken: it clears unless a later `mark_dirty` advanced its
+    generation past 0."""
+    if not generations:
+        _dirty_modules.clear()
+        _dirty_generation.clear()
+        return
+    for key in list(_dirty_modules):
+        recorded = generations.get(key)
+        if recorded is not None and _dirty_generation.get(key, recorded) == recorded:
+            _dirty_modules.discard(key)
+            _dirty_generation.pop(key, None)
+    for key in list(_dirty_generation):
+        if key not in _dirty_modules:
+            _dirty_generation.pop(key, None)
+
+
+def _dirty_generations_for(dirty_keys: Iterable[str]) -> Dict[str, int]:
+    return {k: _dirty_generation.get(k, _dirty_counter) for k in dirty_keys}
+
+
+def is_dirty() -> bool:
+    """True when at least one module has unsaved in-memory mutations.
+
+    Single source of truth for the dirty contract (M4): `persist()` decides
+    whether to save by observing `_dirty_modules`, never a separate counter.
+    """
+    return bool(_dirty_modules)
+
+
+# AEON_COMPACT_STATE (default OFF; 1/true/yes/on): a 1-D array is written as
+# the base64 of its little-endian float64 bytes. Restore always produced
+# float64, so the restored array is bit-for-bit the one the list format gives;
+# the decoder reads both formats whatever the flag. Measured on a copy of the
+# live state: 65.6 -> 48.2 MB, json.dumps 0.58 -> 0.12 s. A blob written with
+# the flag on is not readable by older code: turn it off and re-save first.
+_COMPACT_STATE_FLAG = "AEON_COMPACT_STATE"
+
+
+def _compact_state_enabled() -> bool:
+    return os.environ.get(_COMPACT_STATE_FLAG, "").strip().lower() in ("1", "true", "yes", "on")
 
 
 def _to_serializable(obj):
     if isinstance(obj, np.ndarray):
+        if obj.ndim == 1 and _compact_state_enabled():
+            raw = np.asarray(obj, dtype="<f8").tobytes()
+            return {"__numpy__": True, "b64f64": base64.b64encode(raw).decode("ascii")}
         return {"__numpy__": True, "data": obj.tolist()}
     if isinstance(obj, (np.floating,)):
         return float(obj)
@@ -262,39 +517,11 @@ def _to_serializable(obj):
 
 def _from_serializable(obj):
     if isinstance(obj, dict) and obj.get("__numpy__"):
+        if "b64f64" in obj:
+            raw = base64.b64decode(obj["b64f64"])
+            return np.frombuffer(raw, dtype="<f8").astype(np.float64)
         return np.array(obj["data"], dtype=np.float64)
     return obj
-
-
-def _state_obj_to_dict(obj: Any) -> Optional[Dict[str, Any]]:
-    """Serialize a dataclass state object (or None) to a plain dict.
-
-    These state sub-objects (SelfState, GoalRecord, RealityState, ...)
-    contain only primitives, so ``asdict`` is JSON-safe once passed
-    through ``_to_serializable``.
-    """
-    if obj is None:
-        return None
-    import dataclasses
-
-    return dataclasses.asdict(obj, dict_factory=lambda items: {
-        k: _to_serializable(v) for k, v in items
-    })
-
-
-def _state_obj_from_dict(cls: Any, data: Any, default: Any = None) -> Any:
-    """Rebuild a dataclass state object from a persisted dict (or None).
-
-    Returns ``default`` when ``data`` is empty so that fields absent from
-    older state files keep the model's current default value.
-    """
-    if not data:
-        return default
-    try:
-        return cls(**dict(data))
-    except TypeError:
-        log.exception("Failed to rebuild %s state from persisted dict", cls.__name__)
-        return default
 
 
 def _neuron_to_dict(n: Neuron) -> Dict:
@@ -381,6 +608,7 @@ def _neuron_from_dict(d: Dict) -> Neuron:
         last_activation=d.get("last_activation", 0.0),
         creation_time=d.get("creation_time", time.time()),
         specialization=d.get("specialization", "general"),
+        processing_type=d.get("processing_type", "general"),
         reliability=d.get("reliability", 0.5),
         experience_count=d.get("experience_count", 0),
         curiosity_score=d.get("curiosity_score", 0.3),
@@ -483,11 +711,16 @@ def _knowledge_to_dict(item: KnowledgeItem) -> Dict:
         "source": item.source,
         "verified": bool(item.verified),
         "related_ids": item.related_ids,
+        "knowledge_state": item.knowledge_state,
+        "status": getattr(item.status, "value", item.status),
+        "version": int(item.version),
     }
 
 
 def _knowledge_from_dict(d: Dict) -> KnowledgeItem:
-    return KnowledgeItem(
+    from core.evolutionary_memory import KnowledgeItem, KnowledgeStatus
+
+    item = KnowledgeItem(
         id=d["id"],
         content=d["content"],
         embedding=_from_serializable(d["embedding"]),
@@ -498,22 +731,24 @@ def _knowledge_from_dict(d: Dict) -> KnowledgeItem:
         source=d.get("source", "unknown"),
         verified=d.get("verified", False),
         related_ids=d.get("related_ids", []),
+        knowledge_state=d.get("knowledge_state", "observation"),
+        status=KnowledgeStatus(d.get("status", "uncertain")),
+        version=int(d.get("version", 1)),
     )
+    return item
 
 
 _MAX_BACKUPS = 5
 
 
 def _cleanup_old_backups():
-    import glob
-    # Match state.json.bak.* AND manually-named backups (state.json.cleanup.bak,
-    # state.json.pre_sidecar.bak) that the older ".bak.*" glob never matched.
-    backups = sorted(glob.glob(SAVE_PATH + ".bak*"), key=os.path.getmtime)
-    while len(backups) > _MAX_BACKUPS:
-        try:
-            os.remove(backups.pop(0))
-        except OSError:
-            pass
+    """PHASE 2 — rotation that never removes recovery artifacts or the only
+    valid backup, and never runs inside a live save transaction."""
+    from core.persistence_safety import safe_cleanup_backups
+    try:
+        safe_cleanup_backups(SAVE_PATH, max_backups=_MAX_BACKUPS)
+    except Exception:
+        log.exception("safe backup rotation failed")
 
 
 def _extract_module_data(module_key: str, **kwargs) -> dict | None:
@@ -554,6 +789,7 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
     multilingual_mapper = kwargs.get("multilingual_mapper")
     semantic_language_engine = kwargs.get("semantic_language_engine")
     language_evolution_state = kwargs.get("language_evolution_state")
+    symbol_memory = kwargs.get("symbol_memory")
     ontology = kwargs.get("ontology")
     concept_formation = kwargs.get("concept_formation")
     knowledge_graph = kwargs.get("knowledge_graph")
@@ -588,12 +824,25 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
     document_provenance = kwargs.get("document_provenance")
     abstract_reasoning_layer = kwargs.get("abstract_reasoning_layer")
     cognitive_problem_solver = kwargs.get("cognitive_problem_solver")
+    evolution_history = kwargs.get("evolution_history")
+    source_continuum = kwargs.get("source_continuum")
+    knowledge_reuse = kwargs.get("knowledge_reuse")
+    behavioral_adaptation = kwargs.get("behavioral_adaptation")
+    evolutionary_continuity = kwargs.get("evolutionary_continuity")
+    cognitive_adaptation = kwargs.get("cognitive_adaptation")
+    reasoning_policy = kwargs.get("reasoning_policy")
+    strategy_exploration_policy = kwargs.get("strategy_exploration_policy")
+    strategy_comparison_store = kwargs.get("strategy_comparison_store")
 
     extractors = {
         "cognitive_engine": lambda: _extract_cognitive_engine(engine),
         "evolutionary_memory": lambda: {
-            "ephemeral": [_knowledge_to_dict(item) for item in memory.ephemeral.items[-50:]],
-            "ephemeral_hypotheses": [_knowledge_to_dict(item) for item in memory.ephemeral.hypotheses[-20:]],
+            "ephemeral": [
+                _knowledge_to_dict(item) for item in memory.ephemeral.items[-50:] if item is not None
+            ],
+            "ephemeral_hypotheses": [
+                _knowledge_to_dict(item) for item in memory.ephemeral.hypotheses[-20:] if item is not None
+            ],
             "ephemeral_max_size": memory.ephemeral.max_size,
             "consolidated": {iid: _knowledge_to_dict(item) for iid, item in memory.consolidated.items.items()},
             "consolidated_relations": {
@@ -676,26 +925,6 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
             "exploration_level": state_obj.exploration_level,
             "total_reasoning_ops": state_obj.total_reasoning_ops,
             "total_simulations": state_obj.total_simulations,
-            "progression": _state_obj_to_dict(state_obj.progression),
-            "progression_advanced": _state_obj_to_dict(state_obj.progression_advanced),
-            "self_state": _state_obj_to_dict(state_obj.self_state),
-            "goal_state": _state_obj_to_dict(state_obj.goal_state),
-            "world_state": _state_obj_to_dict(state_obj.world_state),
-            "curiosity_state": _state_obj_to_dict(state_obj.curiosity_state),
-            "motivation_state": _state_obj_to_dict(state_obj.motivation_state),
-            "reflection_output": _state_obj_to_dict(state_obj.reflection_output),
-            "autonomy_phase_reflective": state_obj.autonomy_phase_reflective,
-            "cognitive_maturity": _state_obj_to_dict(state_obj.cognitive_maturity),
-            "stability": _state_obj_to_dict(state_obj.stability),
-            "coherence": _state_obj_to_dict(state_obj.coherence),
-            "total_experiences": state_obj.total_experiences,
-            "validated_knowledge_count": state_obj.validated_knowledge_count,
-            "active_contradictions": state_obj.active_contradictions,
-            "knowledge_nodes": state_obj.knowledge_nodes,
-            "total_concepts_formed": state_obj.total_concepts_formed,
-            "concept_formation_state": _state_obj_to_dict(state_obj.concept_formation_state),
-            "reality_state": _state_obj_to_dict(state_obj.reality_state),
-            "neural_substrate": _state_obj_to_dict(state_obj.neural_substrate),
         },
         "web_scanner": lambda: {
             "scan_history": [
@@ -728,8 +957,14 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
         "reasoning_module": lambda: {
             "total_operations": reasoning.total_operations,
             "reasoning_history": [
-                {"reasoning_type": r.reasoning_type, "conclusion": r.conclusion[:200],
-                 "confidence": r.confidence, "premises": r.premises[:3]}
+                {
+                    "reasoning_type": r.reasoning_type,
+                    "premises": list(r.premises or []),
+                    "conclusion": r.conclusion,
+                    "confidence": r.confidence,
+                    "supporting_evidence": list(getattr(r, "supporting_evidence", None) or []),
+                    "knowledge_gaps": list(getattr(r, "knowledge_gaps", None) or []),
+                }
                 for r in reasoning.reasoning_history[-30:]
             ],
         },
@@ -877,6 +1112,8 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
         } if coherence_engine else {},
         "ontology_engine": lambda: _ontology_to_dict(ontology) if ontology else {},
         "language_evolution_state": lambda: language_evolution_state.to_dict() if language_evolution_state else {},
+        "concept_space": lambda: concept_space.serialize() if concept_space else {},
+        "symbol_memory": lambda: symbol_memory.to_dict() if symbol_memory else {},
         "concept_formation": lambda: _concept_formation_to_dict(concept_formation) if concept_formation else {},
         "knowledge_graph": lambda: _kg_to_dict(knowledge_graph) if knowledge_graph else {},
         "reasoning_memory": lambda: reasoning_memory.to_dict() if reasoning_memory else {},
@@ -899,6 +1136,9 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
             cognitive_evolution_observatory.get_state()
             if cognitive_evolution_observatory else {}
         ),
+        "cognitive_lineage": lambda: lineage.get_state() if lineage else {},
+        "cognitive_bootstrap": lambda: bootstrap.get_state() if bootstrap else {},
+        "cognitive_capability": lambda: capability.get_state() if capability else {},
         "conversation_learning": lambda: conversation_learning.persist() if conversation_learning else {},
         "episodic_memory": lambda: episodic_memory.to_dict() if episodic_memory else {},
         "candidate_knowledge": lambda: candidate_store.to_dict() if candidate_store else {},
@@ -915,6 +1155,33 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
         if abstract_reasoning_layer else {},
         "cognitive_problem_solver": lambda: cognitive_problem_solver.to_dict()
         if cognitive_problem_solver else {},
+        "evolution_history": lambda: (
+            evolution_history.get_state() if evolution_history else {}
+        ),
+        "source_continuum": lambda: (
+            source_continuum.to_dict() if source_continuum else {}
+        ),
+        "knowledge_reuse": lambda: (
+            knowledge_reuse.to_dict() if knowledge_reuse else {}
+        ),
+        "behavioral_adaptation": lambda: (
+            behavioral_adaptation.to_dict() if behavioral_adaptation else {}
+        ),
+        "evolutionary_continuity": lambda: (
+            evolutionary_continuity.to_dict() if evolutionary_continuity else {}
+        ),
+        "cognitive_adaptation": lambda: (
+            cognitive_adaptation.to_dict() if cognitive_adaptation else {}
+        ),
+        "reasoning_policy": lambda: (
+            reasoning_policy.to_dict() if reasoning_policy else {}
+        ),
+        "strategy_exploration_policy": lambda: (
+            strategy_exploration_policy.to_dict() if strategy_exploration_policy else {}
+        ),
+        "strategy_comparison_store": lambda: (
+            strategy_comparison_store.to_dict() if strategy_comparison_store else {}
+        ),
     }
 
     extractor = extractors.get(module_key)
@@ -927,65 +1194,197 @@ def _extract_module_data(module_key: str, **kwargs) -> dict | None:
         return None
 
 
-def _atomic_write(payload: str, path: str) -> None:
-    """Write ``payload`` atomically to ``path``.
+def _extract_module_data_with_retry(module_key: str, **kwargs) -> dict | None:
+    """Extract a module paying the RuntimeError retry tax.
 
-    The temporary file is unique per process so that multiple uvicorn
-    workers writing to the same state file never interleave; ``os.replace``
-    keeps the final swap atomic.
+    Some extractors iterate over live engine structures from a background
+    thread (e.g. memory maturation / self-correction mutating
+    ``evolutionary_memory``) while a save thread snapshots them, which can
+    raise the GIL-held 'RuntimeError: dictionary changed size during
+    iteration'. Retry once after a short yield so a concurrent mutation
+    finishes before we give up and mark the snapshot as failed.
     """
-    tmp = f"{path}.tmp.{os.getpid()}"
-    with open(tmp, "w") as f:
-        f.write(payload)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    try:
+        return _extract_module_data(module_key, **kwargs)
+    except RuntimeError:
+        time.sleep(0.05)
+        return _extract_module_data(module_key, **kwargs)
 
 
-def _save_incremental(kwargs: dict) -> None:
-    """Save only dirty modules by caching serialized JSON per module."""
-    global _last_full_save
+class _PreparedSave:
+    """Frozen snapshot of the serialised state, produced on the CALLER
+    thread and committed by a worker thread. No module object is kept alive
+    post-serialisation; only the JSON strings and the dirty generations
+    captured *before* serialisation travel across the thread boundary."""
+
+    __slots__ = ("parts", "full_json", "is_full", "generations", "now", "expected_version")
+
+    def __init__(self, parts, full_json, is_full, generations, now, expected_version):
+        self.parts = parts
+        self.full_json = full_json
+        self.is_full = is_full
+        self.generations = generations
+        self.now = now
+        self.expected_version = expected_version
+
+
+def _prepare_snapshot(kwargs: dict, force_full: bool = False) -> _PreparedSave | None:
+    """Serialise the dirty modules into the JSON cache (CALLER thread).
+
+    Never touches the disk, never blocks the writer thread, and never clears
+    the dirty set. Returns the prepared payload (or None when no write is
+    due). The dirty generations are captured BEFORE serialisation so that any
+    ``mark_dirty`` racing with the write keeps that module dirty afterwards.
+    """
+    global _dirty_counter
 
     now = time.time()
     is_full_save = (
-        not _dirty_modules
+        force_full
+        or not _dirty_modules
         or (now - _last_full_save) >= _FORCE_SAVE_INTERVAL
         or not os.path.exists(SAVE_PATH)
     )
 
     if is_full_save:
-        _dirty_modules.update(_ALL_MODULE_KEYS)
+        dirty_keys = set(_ALL_MODULE_KEYS)
+        _dirty_modules.update(dirty_keys)
+    else:
+        dirty_keys = set(_dirty_modules)
 
-    if not _dirty_modules:
-        return
+    if not dirty_keys:
+        return None
 
+    generations = {k: _dirty_generation.get(k, 0) for k in dirty_keys}
+
+    for key in list(_dirty_modules):
+        data = _extract_module_data_with_retry(key, **kwargs)
+        if data is not None:
+            _module_json_cache[key] = json.dumps(
+                data, separators=(",", ":"), default=_to_serializable
+            )
+
+    parts = []
+    for key in _ALL_MODULE_KEYS:
+        cached = _module_json_cache.get(key)
+        if cached is not None:
+            parts.append(f'"{key}":{cached}')
+
+    full_json = None
+    expected_version = None
+    if is_full_save:
+        expected_version = _state_version_counter + 1
+        now = time.time()
+        return _PreparedSave(
+            parts=parts,
+            full_json=None,
+            is_full=True,
+            generations=generations,
+            now=now,
+            expected_version=expected_version,
+        )
+
+    return _PreparedSave(
+        parts=parts,
+        full_json=None,
+        is_full=False,
+        generations=generations,
+        now=now,
+        expected_version=None,
+    )
+
+
+def _build_full_json(prepared: _PreparedSave, kwargs: dict) -> str:
+    """Build the full JSON payload (still caller thread — needs the counter
+    and the live self_model for the capability-history bookkeeping)."""
+    global _state_version_counter
+
+    if not prepared.is_full:
+        return ""
+    _state_version_counter += 1
+    meta_obj = {
+        "schema_version": _STATE_SCHEMA_VERSION,
+        "state_version": prepared.expected_version,
+        "written_at": prepared.now,
+    }
+    # S9 — versioned capability chronology: append the stato t -> t+1
+    # diff only when the capability surface actually moved.
+    sm = kwargs.get("self_model")
+    _update_capability_history(
+        prepared.expected_version, prepared.now,
+        sm.capabilities if sm is not None else None,
+        meta_obj,
+    )
+    _meta = json.dumps(meta_obj, separators=(",", ":"))
+    return "{" + ",".join(prepared.parts + [f'"_meta":{_meta}']) + "}"
+
+
+def _validated_full_state(data: Any):
+    """Commit-time validator: hard schema/semantics, soft degradation warnings.
+
+    Runs inside the atomic write on the already-parsed payload, so the
+    degradation report costs no extra parse and cannot race the written bytes.
+    """
+    ok, issues = validate_state_dict(data)
+    if ok:
+        for warning in integrity_warnings(data):
+            log.warning("STATE_INTEGRITY: %s", warning)
+    return ok, issues
+
+
+def _commit_snapshot(prepared: _PreparedSave, full_json: str) -> bool:
+    """Atomically write the prepared payload and clear the observed dirty set
+    (WORKER thread). Only runs after a successful atomic_write + record_write,
+    so a failed write keeps the dirty set intact for the next retry.
+
+    Returns True when the document actually reached the disk; a non-full pass
+    refreshes the in-memory cache only and returns False, which is what lets
+    the caller keep dependent sidecars from running ahead of the canonical.
+    """
+    global _last_full_save
+
+    if not prepared.is_full:
+        return False
+    now = prepared.now
+    payload_hash = atomic_write(
+        SAVE_PATH, full_json,
+        validator=_validated_full_state,
+        validate_raw=True,
+        backup_before_replace=True,
+    )
+    _last_full_save = now
+    _cleanup_old_backups()
+    record_write(
+        SAVE_PATH, payload_hash, _STATE_SCHEMA_VERSION,
+        writer="aeon-persist",
+        state_version=prepared.expected_version,
+    )
+    # The state that references the new sidecar is now durable: only here is
+    # it safe to retire the artifact the previous state pointed to.
+    _flush_pending_sidecar_prunes()
+    _clear_dirty_since(prepared.generations)
+    return True
+
+
+def _save_incremental(kwargs: dict, force_full: bool = False) -> bool:
+    """Synchronous save (M4/g1 contract for the direct test path).
+
+    Hardening Fix A: serialisation now happens on the calling thread
+    (`_prepare_snapshot`) and only the bounded, module-free payload is handed
+    to `_commit_snapshot`; the historical single-writer semantics are
+    unchanged. Exceptions propagate to `save_state` exactly as before.
+
+    Returns True only when a full document was committed to disk.
+    """
+    prepared = _prepare_snapshot(kwargs, force_full=force_full)
+    if prepared is None:
+        return False
     try:
-        for key in list(_dirty_modules):
-            data = _extract_module_data(key, **kwargs)
-            if data is not None:
-                _module_json_cache[key] = json.dumps(
-                    data, separators=(",", ":"), default=_to_serializable
-                )
-
-        _dirty_modules.clear()
-
-        parts = []
-        for key in _ALL_MODULE_KEYS:
-            cached = _module_json_cache.get(key)
-            if cached is not None:
-                parts.append(f'"{key}":{cached}')
-
-        full_json = "{" + ",".join(parts) + "}"
-
-        # Every incremental save is written durably to disk: the JSON is
-        # cheaply reassembled from the per-module cache, and relying on an
-        # in-memory cache would silently drop state on a crash.
-        _atomic_write(full_json, SAVE_PATH)
-        _cleanup_old_backups()
-        _last_full_save = now
-
+        full_json = _build_full_json(prepared, kwargs)
+        return _commit_snapshot(prepared, full_json)
     except Exception:
         log.exception("Incremental save failed")
+        raise
 
 
 def save_state(
@@ -1026,6 +1425,7 @@ def save_state(
     multilingual_mapper: "MultilingualMapper" | None = None,
     semantic_language_engine: "SemanticLanguageEngine" | None = None,
     language_evolution_state: "LanguageEvolutionState" | None = None,
+    symbol_memory: "SymbolMemory" | None = None,
     ontology: "OntologyEngine" | None = None,
     concept_formation: "ConceptFormationEngine" | None = None,
     knowledge_graph: "EnhancedKnowledgeGraph" | None = None,
@@ -1060,6 +1460,16 @@ def save_state(
     document_provenance: Any | None = None,
     abstract_reasoning_layer: Any | None = None,
     cognitive_problem_solver: Any | None = None,
+    evolution_history: Any | None = None,
+    source_continuum: Any | None = None,
+    knowledge_reuse: Any | None = None,
+    behavioral_adaptation: Any | None = None,
+    evolutionary_continuity: Any | None = None,
+    cognitive_adaptation: Any | None = None,
+    reasoning_policy: Any | None = None,
+    strategy_exploration_policy: Any | None = None,
+    strategy_comparison_store: Any | None = None,
+    force_full: bool = False,
 ) -> None:
     try:
         kwargs = dict(
@@ -1079,6 +1489,7 @@ def save_state(
             multilingual_mapper=multilingual_mapper,
             semantic_language_engine=semantic_language_engine,
             language_evolution_state=language_evolution_state,
+            symbol_memory=symbol_memory,
             ontology=ontology, concept_formation=concept_formation,
             knowledge_graph=knowledge_graph, reasoning_memory=reasoning_memory,
             procedural_memory=procedural_memory,
@@ -1101,10 +1512,86 @@ def save_state(
             document_provenance=document_provenance,
             abstract_reasoning_layer=abstract_reasoning_layer,
             cognitive_problem_solver=cognitive_problem_solver,
+            evolution_history=evolution_history,
+            source_continuum=source_continuum,
+            knowledge_reuse=knowledge_reuse,
+            behavioral_adaptation=behavioral_adaptation,
+            evolutionary_continuity=evolutionary_continuity,
+            cognitive_adaptation=cognitive_adaptation,
+            reasoning_policy=reasoning_policy,
+            strategy_exploration_policy=strategy_exploration_policy,
+            strategy_comparison_store=strategy_comparison_store,
         )
-        _save_incremental(kwargs)
+        _save_incremental(kwargs, force_full=force_full)
     except Exception:
         log.exception("Save failed")
+        raise
+
+
+def _restore_ontology(ont_data: Dict, ontology: "OntologyEngine") -> Dict[str, int]:
+    """Restore ontology nodes through the quality gate, remapping relation ids.
+
+    Two defects are closed here:
+
+    * ontology nodes bypassed the gate the KG restore already applies, so the
+      stored 730 included 390 labels the current quality contract rejects
+      ("che non", "della lingua", "Come"). They are skipped, never mutated on
+      disk by this function; the boot log reports the count.
+    * ``relate`` was called with the *saved* node ids, but ``_add_node`` mints
+      a new id, so every restored relation pointed at a non-existent endpoint
+      and ``relate`` dropped it silently. With 0 stored relations the bug was
+      invisible; the relation feed added on import would not have survived a
+      restart. Endpoints are now translated through ``id_map``.
+
+    Returns ``{"nodes", "dropped", "relations"}`` for the boot log.
+    """
+    qcl = None
+    try:
+        from core.quality_contract import get_quality_contract_layer
+
+        qcl = get_quality_contract_layer()
+    except Exception:
+        qcl = None
+
+    id_map: Dict[str, str] = {}
+    dropped = 0
+    for nd in ont_data.get("nodes", []):
+        nd["embedding"] = _from_serializable(nd.get("embedding", {}))
+        name = nd.get("name", "")
+        if qcl is not None and not qcl.concept_allowed(
+            name, confidence=float(nd.get("confidence", 0.5)),
+        ):
+            log.warning("Ontology restore: scartato nodo rumore '%s' (QCL)", name)
+            dropped += 1
+            continue
+        nid = ontology._add_node(
+            name, nd["node_type"], nd["kind"],
+            nd.get("embedding"), nd.get("description", ""),
+            nd.get("confidence", 0.5), nd.get("source", "restored"),
+            nd.get("properties"), nd.get("aliases", []),
+        )
+        id_map[nd.get("id")] = nid
+
+    from core.ontology_engine import RelationType
+
+    linked = 0
+    for rd in ont_data.get("relations", []):
+        source_id = id_map.get(rd.get("source_id"))
+        target_id = id_map.get(rd.get("target_id"))
+        if not source_id or not target_id:
+            continue
+        try:
+            relation_type = RelationType(rd.get("relation_type"))
+        except ValueError:
+            relation_type = RelationType.RELATED
+        rid = ontology.relate(
+            source_id, target_id, relation_type,
+            rd.get("weight", 0.5), rd.get("confidence", 0.5),
+            rd.get("source", "restored"), rd.get("evidence", []),
+        )
+        if rid:
+            linked += 1
+    return {"nodes": len(id_map), "dropped": dropped, "relations": linked}
 
 
 def _ontology_to_dict(ontology: "OntologyEngine") -> Dict:
@@ -1179,6 +1666,9 @@ def _kg_to_dict(kg: "EnhancedKnowledgeGraph") -> Dict:
             "consolidation_score": n.consolidation_score,
             "conversation_uses": n.conversation_uses,
             "verified": n.verified,
+            "aliases": list(n.aliases),
+            "canonical_id": n.canonical_id,
+            "evidence_ids": list(n.evidence_ids),
             "facts": [f.to_dict() for f in n.facts[-50:]],
         })
     edges = []
@@ -1191,6 +1681,7 @@ def _kg_to_dict(kg: "EnhancedKnowledgeGraph") -> Dict:
             "created_at": e.created_at, "metadata": e.metadata,
             "kind": e.kind, "premises": e.premises,
             "rules": e.rules, "sources": e.sources,
+            "obsolete": e.obsolete,
         })
     return {"nodes": nodes, "edges": edges}
 
@@ -1324,8 +1815,13 @@ def _se_to_dict(se: "SimulationEngine") -> Dict:
 
 
 def _validate_data(data: dict) -> bool:
-    required = {"cognitive_engine", "evolutionary_memory", "system_state"}
-    return required.issubset(data.keys())
+    """PHASE 2 — schema+semantics validation (fail-closed, no 3-key shortcut).
+
+    Backward-compatible signature kept for existing callers.
+    """
+    from core.persistence_safety import validate_state_dict
+    ok, _ = validate_state_dict(data)
+    return ok
 
 
 def _lineage_to_dict(lineage) -> Dict:
@@ -1357,45 +1853,26 @@ def _capability_to_dict(capability) -> Dict:
 
 
 def _find_latest_backup() -> str | None:
-    import glob
-    backups = sorted(glob.glob(SAVE_PATH + ".bak.*"), key=os.path.getmtime, reverse=True)
-    for b in backups:
-        try:
-            with open(b) as f:
-                data = json.loads(f.read())
-            if _validate_data(data):
-                return b
-        except Exception:
-            continue
-    return None
+    """PHASE 2 — best *valid* backup (prefix-recoverable allowed), not merely
+    the most recent. Raises nothing: returns None when nothing is usable."""
+    from core.persistence_safety import _list_backups
+    best = select_recovery_candidate(_list_backups(SAVE_PATH))
+    return best.path if best is not None else None
 
 
 def recover_state() -> bool:
+    """PHASE 2 — fail-closed recovery transaction.
+
+    Returns True when the current state (or a validated recovery) is usable.
+    Raises RecoveryRequired/NoValidBackup instead of silently booting an empty
+    state when the state is corrupted and no valid backup exists.
+    """
     if not os.path.exists(SAVE_PATH):
-        return False
-    try:
-        with open(SAVE_PATH) as f:
-            raw = f.read()
-        data = json.loads(raw)
-        if _validate_data(data):
-            return True
-    except (json.JSONDecodeError, ValueError) as e:
-        log.error("Corrupted state.json: %s.", e)
-        backup_path = SAVE_PATH + ".bak." + str(int(time.time()))
-        try:
-            os.rename(SAVE_PATH, backup_path)
-            log.info("Corrupted file moved to %s", backup_path)
-        except OSError:
-            pass
-        latest = _find_latest_backup()
-        if latest:
-            log.info("Restoring from backup: %s", latest)
-            try:
-                import shutil
-                shutil.copy2(latest, SAVE_PATH)
-                return True
-            except Exception:
-                pass
+        return False  # MISSING_STATE -> legitimate fresh start
+    result = recovery_transaction(SAVE_PATH)
+    if result.outcome in (StateOutcome.VALID, StateOutcome.VALID_EMPTY,
+                          StateOutcome.RECOVERED):
+        return True
     return False
 
 
@@ -1445,6 +1922,7 @@ def load_state(
     multilingual_mapper: "MultilingualMapper" | None = None,
     semantic_language_engine: "SemanticLanguageEngine" | None = None,
     language_evolution_state: "LanguageEvolutionState" | None = None,
+    symbol_memory: "SymbolMemory" | None = None,
     ontology: OntologyEngine | None = None,
     concept_formation: "ConceptFormationEngine" | None = None,
     knowledge_graph: EnhancedKnowledgeGraph | None = None,
@@ -1479,6 +1957,15 @@ def load_state(
     document_provenance: Any | None = None,
     abstract_reasoning_layer: Any | None = None,
     cognitive_problem_solver: Any | None = None,
+    evolution_history: Any | None = None,
+    source_continuum: Any | None = None,
+    knowledge_reuse: Any | None = None,
+    behavioral_adaptation: Any | None = None,
+    evolutionary_continuity: Any | None = None,
+    cognitive_adaptation: Any | None = None,
+    reasoning_policy: Any | None = None,
+    strategy_exploration_policy: Any | None = None,
+    strategy_comparison_store: Any | None = None,
 ) -> bool:
     if not os.path.exists(SAVE_PATH):
         return False
@@ -1487,6 +1974,16 @@ def load_state(
     try:
         with open(SAVE_PATH, "r") as f:
             data = json.load(f)
+
+        _seed_state_version(data)
+        _seed_capability_history(data)
+
+        # S2 — surface the boot-time journal crosscheck state so an out-of-band
+        # state swap is never silently invisible (recovery_transaction already
+        # recorded the report; mismatch also logged at ERROR + optional hard
+        # gate AEON_ENFORCE_JOURNAL=1). Only injected when not clean, so normal
+        # boots keep the persisted blob byte-stable.
+        note_boot_verification_in_meta(data)
 
         target_dim = engine.n_dims
         saved_dims: int = 64
@@ -1501,21 +1998,7 @@ def load_state(
                     n.internal_state = _maybe_pad(n.internal_state, target_dim)
                 engine.neurons[nid] = n
             engine.n_dims = target_dim
-            engine.vocab.clear()
-            vocab_data = ce.get("vocab", {})
-            if isinstance(vocab_data, dict) and vocab_data:
-                for token, vec in vocab_data.items():
-                    v = _from_serializable(vec)
-                    if saved_dims != target_dim:
-                        v = _maybe_pad(v, target_dim)
-                    engine.vocab[token] = v
-            elif isinstance(vocab_data, str) and vocab_data.startswith("asset:"):
-                sig = vocab_data.split(":")[-1]
-                for token, vec in (_asset_read("vocab_{}.json".format(sig), {}) or {}).items():
-                    v = _from_serializable(vec)
-                    if saved_dims != target_dim:
-                        v = _maybe_pad(v, target_dim)
-                    engine.vocab[token] = v
+            _restore_vocabulary(engine, ce.get("vocab", {}), saved_dims, target_dim)
             engine.evolution_history = ce.get("evolution_history", [])
 
         em = data.get("evolutionary_memory", {})
@@ -1630,26 +2113,6 @@ def load_state(
             state.exploration_level = ss.get("exploration_level", 0.3)
             state.total_reasoning_ops = ss.get("total_reasoning_ops", 0)
             state.total_simulations = ss.get("total_simulations", 0)
-            state.progression = _state_obj_from_dict(ProgressionVector, ss.get("progression"), state.progression)
-            state.progression_advanced = _state_obj_from_dict(ProgressionVectorAdvanced, ss.get("progression_advanced"), state.progression_advanced)
-            state.self_state = _state_obj_from_dict(SelfState, ss.get("self_state"), state.self_state)
-            state.goal_state = _state_obj_from_dict(GoalRecord, ss.get("goal_state"), state.goal_state)
-            state.world_state = _state_obj_from_dict(WorldEntityState, ss.get("world_state"), state.world_state)
-            state.curiosity_state = _state_obj_from_dict(CuriosityState, ss.get("curiosity_state"), state.curiosity_state)
-            state.motivation_state = _state_obj_from_dict(MotivationState, ss.get("motivation_state"), state.motivation_state)
-            state.reflection_output = _state_obj_from_dict(ReflectionOutput, ss.get("reflection_output"), state.reflection_output)
-            state.autonomy_phase_reflective = ss.get("autonomy_phase_reflective", False)
-            state.cognitive_maturity = _state_obj_from_dict(CognitiveMaturity, ss.get("cognitive_maturity"), state.cognitive_maturity)
-            state.stability = _state_obj_from_dict(StabilityState, ss.get("stability"), state.stability)
-            state.coherence = _state_obj_from_dict(CoherenceState, ss.get("coherence"), state.coherence)
-            state.total_experiences = ss.get("total_experiences", 0)
-            state.validated_knowledge_count = ss.get("validated_knowledge_count", 0)
-            state.active_contradictions = ss.get("active_contradictions", 0)
-            state.knowledge_nodes = ss.get("knowledge_nodes", 0)
-            state.total_concepts_formed = ss.get("total_concepts_formed", 0)
-            state.concept_formation_state = _state_obj_from_dict(ConceptFormationState, ss.get("concept_formation_state"), state.concept_formation_state)
-            state.reality_state = _state_obj_from_dict(RealityState, ss.get("reality_state"), state.reality_state)
-            state.neural_substrate = _state_obj_from_dict(AEONNeuralState, ss.get("neural_substrate"), state.neural_substrate)
 
         ws = data.get("web_scanner", {})
         if "scan_history" in ws:
@@ -1902,22 +2365,18 @@ def load_state(
                 if hasattr(language_evolution_state, k):
                     setattr(language_evolution_state, k, v)
 
+        sm_data = data.get("symbol_memory")
+        if sm_data and symbol_memory:
+            symbol_memory.restore(sm_data)
+
         ont_data = data.get("ontology_engine", {})
         if ont_data and ontology:
-            for nd in ont_data.get("nodes", []):
-                nd["embedding"] = _from_serializable(nd.get("embedding", {}))
-                n = ontology._add_node(
-                    nd["name"], nd["node_type"], nd["kind"],
-                    nd.get("embedding"), nd.get("description", ""),
-                    nd.get("confidence", 0.5), nd.get("source", "restored"),
-                    nd.get("properties"), nd.get("aliases", []),
-                )
-            for rd in ont_data.get("relations", []):
-                ontology.relate(
-                    rd["source_id"], rd["target_id"], rd["relation_type"],
-                    rd.get("weight", 0.5), rd.get("confidence", 0.5),
-                    rd.get("source", "restored"), rd.get("evidence", []),
-                )
+            _ont_stats = _restore_ontology(ont_data, ontology)
+            log.info(
+                "Ontology restore: %d nodi, %d scartati (QCL), %d relazioni",
+                _ont_stats["nodes"], _ont_stats["dropped"],
+                _ont_stats["relations"],
+            )
 
         cf_data = data.get("concept_formation", {})
         if cf_data and concept_formation:
@@ -1981,7 +2440,9 @@ def load_state(
                             nd["label"], nd.get("node_type", "concept"),
                             nd.get("embedding"), nd.get("description", ""),
                             nd.get("confidence", 0.5), nd.get("source", "restored"),
-                            nd.get("properties"),
+                            nd.get("properties"), nd.get("aliases", []),
+                            evidence_ids=nd.get("evidence_ids"),
+                            canonical_id=nd.get("canonical_id"),
                         )
                         n = knowledge_graph.nodes[nid]
                         saved_id = nd.get("id", nid)
@@ -1989,6 +2450,12 @@ def load_state(
                             n.id = saved_id
                             knowledge_graph.nodes[saved_id] = knowledge_graph.nodes.pop(nid)
                             knowledge_graph._node_index[n.label.lower().strip()] = saved_id
+                            if n.canonical_id:
+                                knowledge_graph._canonical_index[n.canonical_id] = saved_id
+                            # aliases may have been indexed under the temporary
+                            # nid; rebind them so resolution survives the remap
+                            for _a in n.aliases:
+                                knowledge_graph._alias_index[_a.lower().strip()] = saved_id
                         n.created_at = nd.get("created_at", n.created_at)
                         n.updated_at = nd.get("updated_at", n.updated_at)
                         n.access_count = nd.get("access_count", 0)
@@ -1997,6 +2464,9 @@ def load_state(
                         n.consolidation_score = nd.get("consolidation_score", 0.0)
                         n.conversation_uses = nd.get("conversation_uses", 0)
                         n.verified = nd.get("verified", False)
+                        for alias in nd.get("aliases", []) or []:
+                            if n.add_alias(alias):
+                                knowledge_graph._alias_index[alias.lower().strip()] = n.id
                         from core.knowledge_facts import KnowledgeFact
                         for fd in nd.get("facts", []) or []:
                             fact = KnowledgeFact.from_dict(fd)
@@ -2015,9 +2485,9 @@ def load_state(
                                     relation_type,
                                 )
                                 continue
-                        except Exception:
-                            pass
-                        knowledge_graph.add_edge(
+                        except Exception as exc:
+                            log_silent_error("persistence", "internal", exc=exc)
+                        eid = knowledge_graph.add_edge(
                             ed["source_id"], ed["target_id"],
                             relation_type,
                             ed.get("weight", 0.5), ed.get("confidence", 0.5),
@@ -2027,6 +2497,19 @@ def load_state(
                             rules=ed.get("rules", []),
                             sources=ed.get("sources", []),
                         )
+                        if eid is not None:
+                            edge = next(
+                                (e for e in knowledge_graph.edges if e.id == eid),
+                                None,
+                            )
+                            if edge is not None:
+                                saved_edge_id = ed.get("id", eid)
+                                if saved_edge_id != eid:
+                                    edge.id = saved_edge_id
+                                edge.created_at = ed.get("created_at", edge.created_at)
+                                edge.last_used = ed.get("last_used", edge.last_used)
+                                edge.metadata = ed.get("metadata", {}) or {}
+                                edge.obsolete = bool(ed.get("obsolete", False))
             except Exception:
                 log.exception("KG restore failed")
                 raise
@@ -2229,6 +2712,13 @@ def load_state(
             except Exception:
                 log.exception("Failed to restore cognitive_evolution_observatory")
 
+        cs_data = data.get("concept_space", {})
+        if cs_data and concept_space:
+            try:
+                concept_space.restore(cs_data)
+            except Exception:
+                log.exception("Failed to restore concept_space")
+
         lin_data = data.get("cognitive_lineage", {})
         if lin_data and lineage:
             lineage.load_state(lin_data)
@@ -2315,6 +2805,51 @@ def load_state(
                 cognitive_problem_solver.restore(cps_data)
             except Exception:
                 log.exception("Failed to restore cognitive_problem_solver")
+
+        eh_data = data.get("evolution_history", {})
+        if eh_data and evolution_history is not None:
+            try:
+                evolution_history.restore(eh_data)
+            except Exception:
+                log.exception("Failed to restore evolution_history")
+
+        sc_data = data.get("source_continuum", {})
+        if sc_data and source_continuum is not None:
+            try:
+                source_continuum.restore(sc_data)
+            except Exception:
+                log.exception("Failed to restore source_continuum")
+
+        for name, store in [
+            ("knowledge_reuse", knowledge_reuse),
+            ("behavioral_adaptation", behavioral_adaptation),
+            ("evolutionary_continuity", evolutionary_continuity),
+            ("cognitive_adaptation", cognitive_adaptation),
+            ("reasoning_policy", reasoning_policy),
+            ("strategy_exploration_policy", strategy_exploration_policy),
+            ("strategy_comparison_store", strategy_comparison_store),
+        ]:
+            sdata = data.get(name, {})
+            if sdata and store is not None:
+                try:
+                    # P1.9 resilience: keep runtime (sidecar) evidence that is
+                    # newer than the canonical snapshot. The store was loaded
+                    # from its sidecar at construction; if the server was
+                    # terminated after a runtime outcome but before the next
+                    # canonical persist, a plain restore() would roll back that
+                    # evidence (e.g. a learned strategy reorder). Snapshot the
+                    # sidecar state first so the merge can re-apply anything
+                    # the canonical lacks — canonical stays SSOT/authority.
+                    runtime_before = (
+                        store.to_dict()
+                        if hasattr(store, "merge_runtime_state")
+                        else None
+                    )
+                    store.restore(sdata)
+                    if runtime_before and hasattr(store, "merge_runtime_state"):
+                        store.merge_runtime_state(runtime_before)
+                except Exception:
+                    log.exception("Failed to restore %s", name)
 
         if saved_dims != target_dim:
             log.info("Dimension mismatch: %d → %d (vectors padded)", saved_dims, target_dim)

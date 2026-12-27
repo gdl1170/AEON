@@ -3,39 +3,42 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from api.routes._shared import (
-    _sm, engine, ontology, knowledge_graph,
-    procedural_memory, adaptation_tracker,
-    reasoning_engine, attention, simulation_engine,
-    meta_cognition, value_system, goal_generator, decision_engine,
-    creative_synthesis, social_cognition, narrative_identity,
-    cognitive_economy, global_workspace, observatory,
-    cre, orchestrator_v2,
-    evaluator, state,
-    simulation, autonomy, exploration, progression,
-    communication, plugins,
-    goal_manager, world_model, motivation,
-    reflection, knowledge_validation, time_engine, experience_engine,
-    maturity_engine, truth_engine, coherence_engine,
-    runtime, scheduler, message_bus, thought_engine,
-    semantic_graph, language_cognition, language_generator, language_learning,
-    internal_language, concept_formation, concept_space,
-    internal_representation, multilingual_mapper, semantic_language_engine,
-    grammar_engine, language_state,
-    language_evolution_state, reality_alignment, concept_emergence,
-    dynamic_concept_space, meta_learning, evolution_controller,
-    knowledge_generation, user_model, user_interface, explanation_engine,
-    neural_plasticity, neural_population,
-    concept_space_engine, language_evolution, self_organization,
-    collective_intelligence, cognitive_state, validation,
-    kacf_engine, kacf_orchestrator, acef_engine, cmc, fabric,
+    _sm,
+    attention,
+    autonomy,
+    cognitive_economy,
+    cre,
+    creative_synthesis,
+    decision_engine,
+    engine,
+    evaluator,
+    global_workspace,
+    goal_generator,
+    goal_manager,
+    knowledge_graph,
+    knowledge_validation,
+    meta_cognition,
+    narrative_identity,
+    ontology,
+    procedural_memory,
+    progression,
+    reasoning_engine,
+    reflection,
+    runtime,
+    simulation_engine,
+    social_cognition,
+    state,
+    thought_engine,
+    truth_engine,
+    value_system,
 )
-
+from core.auth import require_poweruser
 from core.cognitive_response_engine import CognitiveResponse
-from models.state import SleepMode, ReflectionOutput
+from models.state import ReflectionOutput, SleepMode
 
 log = logging.getLogger("aeon")
 router = APIRouter()
@@ -284,7 +287,7 @@ async def simulation_summary():
 
 
 @router.post("/simulation/procedure/{proc_id}")
-async def simulate_procedure(proc_id: str):
+async def simulate_procedure(proc_id: str, _user: dict = Depends(require_poweruser)):
     result = simulation_engine.simulate_procedure(
         proc_id,
         procedural_memory=procedural_memory,
@@ -297,7 +300,7 @@ async def simulate_procedure(proc_id: str):
 
 
 @router.post("/simulation/predictive")
-async def simulate_predictive(query: str = Query(...)):
+async def simulate_predictive(query: str = Query(...), _user: dict = Depends(require_poweruser)):
     result = simulation_engine.simulate_predictive(
         query,
         ontology=ontology,
@@ -308,7 +311,7 @@ async def simulate_predictive(query: str = Query(...)):
 
 
 @router.post("/simulation/what-if")
-async def simulate_what_if(req: WhatIfRequest):
+async def simulate_what_if(req: WhatIfRequest, _user: dict = Depends(require_poweruser)):
     result = simulation_engine.simulate_what_if(
         req.scenario, req.changes,
         ontology=ontology,
@@ -318,7 +321,8 @@ async def simulate_what_if(req: WhatIfRequest):
 
 
 @router.post("/simulation/counterfactual")
-async def simulate_counterfactual(req: CounterfactualRequest):
+async def simulate_counterfactual(req: CounterfactualRequest,
+                                  _user: dict = Depends(require_poweruser)):
     cf = simulation_engine.simulate_counterfactual(
         req.antecedent, req.antecedent_fact, req.consequent,
         ontology=ontology, knowledge_graph=knowledge_graph,
@@ -327,13 +331,18 @@ async def simulate_counterfactual(req: CounterfactualRequest):
 
 
 @router.post("/simulation/accuracy")
-async def record_accuracy(req: AccuracyRequest):
+async def record_accuracy(req: AccuracyRequest, _user: dict = Depends(require_poweruser)):
     acc = simulation_engine.record_accuracy(
         req.simulation_id, req.actual_outcome, req.success,
     )
     if acc is None:
         raise HTTPException(404, "Simulation not found")
     return {"accuracy": acc}
+
+
+@router.get("/simulation/counterfactuals")
+async def list_counterfactuals(limit: int = Query(default=20, le=100)):
+    return {"counterfactuals": [c.to_dict() for c in simulation_engine.get_counterfactuals(limit)]}
 
 
 @router.get("/simulation/{sim_id}")
@@ -348,11 +357,6 @@ async def get_simulation(sim_id: str):
         **result.to_dict(),
         "steps": [s.to_dict() for s in result.steps],
     }
-
-
-@router.get("/simulation/counterfactuals")
-async def list_counterfactuals(limit: int = Query(default=20, le=100)):
-    return {"counterfactuals": [c.to_dict() for c in simulation_engine.get_counterfactuals(limit)]}
 
 
 # ── Meta-Cognitive Monitor API ──
@@ -493,7 +497,6 @@ async def creativity_summary():
 
 @router.post("/creativity/combinatorial")
 async def creative_combinatorial(concepts: List[str] = Query(...)):
-    from core.creative_synthesis import CreativeIdea
     concept_embs = [(c, creative_synthesis.embed_fn(c)) for c in concepts]
     idea = creative_synthesis.combinatorial(
         concept_embs,

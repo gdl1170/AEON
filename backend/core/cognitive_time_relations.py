@@ -4,7 +4,7 @@ import time
 from collections import defaultdict
 from typing import Any, Dict, List, Optional
 
-from models.cmc_models import CognitiveTemporalRelation, MemoryActivationState, MemoryEntry
+from models.cmc_models import MemoryEntry
 
 
 class CognitiveTimeRelations:

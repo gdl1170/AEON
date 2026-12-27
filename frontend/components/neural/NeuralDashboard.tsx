@@ -21,7 +21,7 @@ export default function NeuralDashboard() {
   }, [connect, disconnect]);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white overflow-y-auto scrollbar-thin">
+    <div className="h-full overflow-y-auto scrollbar-thin">
       <div className="max-w-[1400px] mx-auto p-3 md:p-6 space-y-4">
         {/* Header */}
         <div className="mb-6">
@@ -43,7 +43,7 @@ export default function NeuralDashboard() {
         </div>
 
         {error && (
-          <div className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+          <div className="text-2xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
             {error} — retrying automatically.
           </div>
         )}
@@ -74,7 +74,7 @@ export default function NeuralDashboard() {
           <NeuralTimeline limit={40} />
         </Panel>
 
-        <footer className="pt-2 pb-4 text-center text-[10px] text-gray-400">
+        <footer className="pt-2 pb-4 text-center text-2xs text-gray-400">
           Neural Observatory UI · SSE realtime · panels are independent
         </footer>
       </div>

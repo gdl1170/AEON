@@ -2,7 +2,7 @@
 
 ## 1. Visione generale della piattaforma
 
-AEON è una piattaforma cognitiva artificiale progettata per simulare un sistema di coscienza artificiale dotato di memoria, ragionamento, apprendimento continuo, motivazione, metacognizione e identità evolutiva. A differenza di un tradizionale agente LLM, AEON mantiene uno stato persistente, elabora stimoli attraverso un ciclo cognitivo strutturato, pubblica eventi interni su un bus di comunicazione asincrono e si evolve autonomamente nel tempo.
+AEON è un sistema cognitivo artificiale evolutivo composto da componenti computazionali, reti neurali specializzate e sistemi di memoria cooperanti. Non è un LLM e non usa un modello linguistico generativo per la propria cognizione. Mantiene uno stato persistente, elabora stimoli attraverso un ciclo cognitivo strutturato, pubblica eventi interni su un bus asincrono e si evolve mantenendo continuità, provenienza e controllo della conoscenza.
 
 La piattaforma si compone di un backend in Python basato su FastAPI, un frontend in Next.js con TypeScript e Tailwind CSS, una libreria Python standalone (aeon_core) che incapsula i modelli cognitivi fondamentali, e un'API leggera aggiuntiva per esposizione semplificata. L'architettura è pensata per essere modulare, osservabile e persistente, con un flusso di elaborazione che parte dall'input utente e termina con la persistenza su disco dello stato cognitivo aggiornato.
 
@@ -772,7 +772,7 @@ Di seguito viene descritto il flusso end-to-end che parte da un input utente e a
 ### Fase 11: Persistenza
 
 32. Periodicamente, il `CognitiveRuntime` salva lo stato aggiornato su `state.json`.
-33. Le metriche di osservazione vengono registrate in `observatory.db`.
+33. Le metriche di osservazione vengono registrate nello stato `observatory` di `state.json`. (`observatory.db` è uno schema SQLite presente ma vuoto — nessuna scrittura runtime, classificato come artefatto legacy in PHASE 3 STEP 1.)
 34. Backup automatici preservano versioni precedenti dello stato.
 
 ### Fase 12: Ciclo continuo
@@ -808,3 +808,51 @@ Di seguito viene descritto il flusso end-to-end che parte da un input utente e a
 - **WebSocket bidirezionale**: per scenari che richiedono comandi dal frontend al backend in tempo reale (oltre all'attuale SSE unidirezionale).
 - **Sharding dello stato**: per gestire carichi elevati con stato partizionato su più nodi.
 - **Persistenza su database**: migrazione da file JSON a database relazionale o a grafo per query più efficienti.
+
+## 21. Convergenza architetturale (PHASE 3)
+
+### 21.1 Catena cognitiva unica
+
+Il backend è convergente su una singola catena cognitiva verificata nel codice
+(vedi `recovery/phase3/reports/`):
+
+```
+Extraction → CandidateKnowledgeStore → ValidationPipeline → KAE
+           → authorized_write → KnowledgeGraph → KnowledgeState → Memory/Evolution
+```
+
+- **KAE (KnowledgeAcquisitionEngine)** è l'unico gateway di acquisizione
+  (`knowledge_acquisition_engine.py`). Ogni scrittura KG passa da
+  `authorized_write()`.
+- **Write-guard** (`enhanced_knowledge_graph.py:204`): una scrittura KG non
+  autorizzata viene rifiutata (PermissionError) e registrata. Non può essere
+  aggirato: è la difesa finale, ma l'architettura blocca il bypass già a monte.
+- **Authorization ≠ Validation** (`main.py` `auth_middleware`): API-key o JWT
+  decidono *chi* può chiamare; non conferiscono mai validità cognitiva.
+  L'autorizzazione avviene prima della pipeline: REQUEST → AUTHORIZATION →
+  PROCESSING → CANDIDATE → VALIDATION → KAE → KG.
+- **Memory ≠ Knowledge**: la memoria (evolutionary_memory, episodic_memory) non
+  diventa conoscenza per confidence o flag `verified=True`. Solo la pipeline
+  completa produce conoscenza nel KG.
+- **INV-05 Persistence**: ogni scrittura di stato passa da
+  `persistence.py:save_state` → `atomic_write` (temp unico + fsync + validate +
+  os.replace) + manifest/journal + rotazione backup protetta.
+
+### 21.2 Stato verificato (PHASE 3 STEP 0/11)
+
+- 3 backup protetti intatti (hash invariati in tutte le fasi).
+- Recovery fail-closed: `RECOVERY REQUIRED ≠ VALID EMPTY STATE`.
+- Serializzazione estesa ai moduli cognitivi `cognitive_lineage`,
+  `cognitive_bootstrap`, `cognitive_capability` (prima registrati ma mai
+  persistiti).
+- Scritture di stato storiche e live: tutte convalidano e passano dal percorso
+  canonico; nessun writer legacy su `state.json` nel codice su disco.
+
+### 21.3 Gap documentati (non risolti in PHASE 3)
+
+- Store separati non canonici (`dcf/ccsf/acos/adaptive`) su file dedicati.
+- `api/routes.py` monolitico: codice legacy shadowed (non live), conservato.
+- `aeon_core/`: stack parallelo usato come libreria (ethics, import); non
+  scrive lo stato cognitivo del backend.
+- 39 test di regressione legacy con scritture KG dirette ancora da migrare
+  alla pipeline canonica.

@@ -5,6 +5,7 @@ import {
   PolarGrid, PolarAngleAxis, PolarRadiusAxis, AreaChart, Area,
 } from "recharts";
 import { api } from "../lib/api";
+import { visibleInterval } from "../lib/polling";
 
 interface CEIResponse {
   value: number;
@@ -66,7 +67,7 @@ interface MetricsResponse {
 const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: Array<Record<string, unknown>> }) => {
   if (!active || !payload || !payload.length) return null;
   return (
-    <div className="bg-gray-800/40 rounded-lg p-3 text-xs space-y-1 border border-gray-700/50">
+    <div className="glass rounded-lg p-3 text-xs space-y-1">
       {payload.map((entry, i) => (
         <div key={i} style={{ color: entry.color as string }}>
           {entry.name as string}: {(entry.value as number).toFixed(4)}
@@ -78,8 +79,8 @@ const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: Array<
 
 function SectionCard({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-gray-800/40 rounded-lg p-4 border border-gray-700/50 ${className}`}>
-      <h3 className="text-sm font-semibold text-gray-300 mb-3">{title}</h3>
+    <div className={`glass rounded-xl p-4 border border-white/5 ${className}`}>
+      <h3 className="text-xs font-semibold text-white mb-3 uppercase tracking-wider">{title}</h3>
       {children}
     </div>
   );
@@ -96,7 +97,7 @@ function HealthBadge({ status }: { status: string }) {
     high: "bg-orange-500/20 text-orange-400 border-orange-500/30",
   };
   return (
-    <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${colors[status] || colors.low}`}>
+    <span className={`px-2 py-0.5 rounded text-2xs font-medium border ${colors[status] || colors.low}`}>
       {status}
     </span>
   );
@@ -136,13 +137,13 @@ export default function EvolutionObservatoryDashboard() {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, 4000);
+    const interval = visibleInterval(fetchData, 4000);
     return () => clearInterval(interval);
   }, []);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center p-4 md:p-6">
+      <div className="flex items-center justify-center h-full">
         <div className="text-xs text-gray-500 animate-pulse">Loading observatory data...</div>
       </div>
     );
@@ -170,27 +171,10 @@ export default function EvolutionObservatoryDashboard() {
   const ceiHistoryData = ceiHistory.map((p, i) => ({ index: i, value: p.value }));
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6 space-y-4 overflow-y-auto" style={{ maxHeight: "calc(100vh - 120px)" }}>
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center text-sm font-bold">O</div>
-          <div>
-            <h1 className="text-xl font-bold">Evolution Observatory</h1>
-            <p className="text-xs text-gray-400">Cognitive Evolution Index — Multi-Dimension Monitoring</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${state ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-        <span className="text-gray-400">{state ? 'Connected' : 'Disconnected'}</span>
-        {loading && <span className="text-gray-500 ml-2">loading...</span>}
-        <button onClick={fetchData} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
-      </div>
-
+    <div className="p-4 space-y-4 overflow-y-auto" style={{ maxHeight: "calc(100vh - 120px)" }}>
       {/* CEI & Health row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <SectionCard title="Cognitive Evolution Index (CEI)" className="lg:col-span-2">
+        <SectionCard title="Growth Index (8 components)" className="lg:col-span-2">
           {cei ? (
             <div className="space-y-3">
               <div className="flex items-center gap-4">
@@ -203,7 +187,7 @@ export default function EvolutionObservatoryDashboard() {
                   {cei.trend}
                 </div>
                 {state?.timestamp && (
-                  <span className="text-[9px] text-gray-600 font-mono ml-auto">
+                  <span className="text-2xs text-gray-600 font-mono ml-auto">
                     updated {Math.floor((Date.now() / 1000 - state.timestamp) / 60)}m ago
                   </span>
                 )}
@@ -254,7 +238,7 @@ export default function EvolutionObservatoryDashboard() {
             {health.map((h) => (
               <div key={h.name} className="flex items-center justify-between gap-2">
                 <div className="flex-1 min-w-0">
-                  <div className="text-[11px] text-gray-300 truncate">{h.name.replace(/_/g, " ")}</div>
+                  <div className="text-2xs text-gray-300 truncate">{h.name.replace(/_/g, " ")}</div>
                   <div className="w-full h-1.5 bg-gray-800 rounded-full mt-1">
                     <div
                       className={`h-full rounded-full transition-all ${
@@ -267,7 +251,7 @@ export default function EvolutionObservatoryDashboard() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] text-gray-500 font-mono">{h.value.toFixed(2)}</span>
+                  <span className="text-2xs text-gray-500 font-mono">{h.value.toFixed(2)}</span>
                   <HealthBadge status={h.status} />
                 </div>
               </div>
@@ -282,7 +266,7 @@ export default function EvolutionObservatoryDashboard() {
           {suggestions.length > 0 ? (
             <ul className="space-y-1.5">
               {suggestions.map((s, i) => (
-                <li key={i} className="text-[11px] text-gray-400 flex items-start gap-2">
+                <li key={i} className="text-2xs text-gray-400 flex items-start gap-2">
                   <span className="text-yellow-500 mt-0.5 shrink-0">&#9654;</span>
                   {s}
                 </li>
@@ -318,7 +302,7 @@ export default function EvolutionObservatoryDashboard() {
             <div className="space-y-1.5">
               {heatData.slice(0, 10).map((h) => (
                 <div key={h.name} className="flex items-center gap-2">
-                  <span className="text-[10px] text-gray-400 w-20 truncate">{h.name}</span>
+                  <span className="text-2xs text-gray-400 w-20 truncate">{h.name}</span>
                   <div className="flex-1 h-4 bg-gray-800 rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
@@ -328,7 +312,7 @@ export default function EvolutionObservatoryDashboard() {
                       }}
                     />
                   </div>
-                  <span className="text-[10px] text-gray-500 font-mono w-12 text-right">
+                  <span className="text-2xs text-gray-500 font-mono w-12 text-right">
                     {(h.value * 100).toFixed(0)}%
                   </span>
                 </div>
@@ -347,8 +331,8 @@ export default function EvolutionObservatoryDashboard() {
             <div className="space-y-1.5 max-h-48 overflow-y-auto">
               {trajData.map((t) => (
                 <div key={t.name} className="flex items-center justify-between">
-                  <span className="text-[11px] text-gray-300">{t.name}</span>
-                  <span className={`text-[10px] font-medium px-2 py-0.5 rounded ${
+                  <span className="text-2xs text-gray-300">{t.name}</span>
+                  <span className={`text-2xs font-medium px-2 py-0.5 rounded ${
                     t.trend === "growing" ? "bg-green-500/20 text-green-400" :
                     t.trend === "declining" ? "bg-red-500/20 text-red-400" :
                     "bg-gray-500/20 text-gray-400"
@@ -367,7 +351,7 @@ export default function EvolutionObservatoryDashboard() {
           {events.length > 0 ? (
             <div className="space-y-1 max-h-48 overflow-y-auto">
               {events.slice(0, 30).map((e) => (
-                <div key={e.id} className="flex items-start gap-2 text-[10px] border-b border-white/5 pb-1.5 last:border-0">
+                <div key={e.id} className="flex items-start gap-2 text-2xs border-b border-white/5 pb-1.5 last:border-0">
                   <div className="w-1.5 h-1.5 rounded-full bg-primary/60 mt-1 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="text-gray-300 truncate">{e.summary || e.event_type}</div>
@@ -375,7 +359,7 @@ export default function EvolutionObservatoryDashboard() {
                       {e.component} &middot; {(e.age / 60).toFixed(0)}m ago
                     </div>
                   </div>
-                  <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
+                  <span className={`text-2xs px-1.5 py-0.5 rounded font-medium ${
                     e.impact_score > 0.5 ? "bg-purple-500/20 text-purple-400" : "bg-gray-700/50 text-gray-500"
                   }`}>
                     {e.impact_score.toFixed(2)}
@@ -393,35 +377,35 @@ export default function EvolutionObservatoryDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard title="System Overview">
           <div className="grid grid-cols-3 gap-2">
-            <div className="text-center p-2 bg-gray-800/40 rounded-lg border border-gray-700/50">
+            <div className="text-center p-2 glass rounded-lg">
               <div className="text-lg font-bold text-white">{eventsSummary?.total_events || 0}</div>
-              <div className="text-[9px] text-gray-500">Total Events</div>
+              <div className="text-2xs text-gray-500">Total Events</div>
             </div>
-            <div className="text-center p-2 bg-gray-800/40 rounded-lg border border-gray-700/50">
+            <div className="text-center p-2 glass rounded-lg">
               <div className="text-lg font-bold text-white">{metrics?.event_rate?.toFixed(2) || "—"}</div>
-              <div className="text-[9px] text-gray-500">Evt/s</div>
+              <div className="text-2xs text-gray-500">Evt/s</div>
             </div>
-            <div className="text-center p-2 bg-gray-800/40 rounded-lg border border-gray-700/50">
+            <div className="text-center p-2 glass rounded-lg">
               <div className="text-lg font-bold text-white">{state?.snapshot_count || 0}</div>
-              <div className="text-[9px] text-gray-500">Snapshots</div>
+              <div className="text-2xs text-gray-500">Snapshots</div>
             </div>
-            <div className="text-center p-2 bg-gray-800/40 rounded-lg border border-gray-700/50">
+            <div className="text-center p-2 glass rounded-lg">
               <div className="text-lg font-bold text-white">{Object.keys(trajectories).length}</div>
-              <div className="text-[9px] text-gray-500">Trajectories</div>
+              <div className="text-2xs text-gray-500">Trajectories</div>
             </div>
-            <div className="text-center p-2 bg-gray-800/40 rounded-lg border border-gray-700/50">
+            <div className="text-center p-2 glass rounded-lg">
               <div className="text-lg font-bold text-white">{Object.keys(heatMap).length}</div>
-              <div className="text-[9px] text-gray-500">Components</div>
+              <div className="text-2xs text-gray-500">Components</div>
             </div>
-            <div className="text-center p-2 bg-gray-800/40 rounded-lg border border-gray-700/50">
+            <div className="text-center p-2 glass rounded-lg">
               <div className="text-lg font-bold text-white">
                 {health.filter(h => h.status === "ok").length}/{health.length}
               </div>
-              <div className="text-[9px] text-gray-500">Healthy</div>
+              <div className="text-2xs text-gray-500">Healthy</div>
             </div>
           </div>
           {metrics?.timespan && (
-            <div className="mt-2 text-[9px] text-gray-600 font-mono text-center">
+            <div className="mt-2 text-2xs text-gray-600 font-mono text-center">
               timespan: {Math.round(metrics.timespan.duration / 3600)}h &middot;
               earliest: {new Date(metrics.timespan.earliest * 1000).toLocaleDateString()}
             </div>
@@ -433,7 +417,7 @@ export default function EvolutionObservatoryDashboard() {
             <div className="space-y-1.5">
               {componentEvents.map((c) => (
                 <div key={c.name} className="flex items-center gap-2">
-                  <span className="text-[10px] text-gray-400 w-28 truncate">{c.name}</span>
+                  <span className="text-2xs text-gray-400 w-28 truncate">{c.name}</span>
                   <div className="flex-1 h-3 bg-gray-800 rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
@@ -443,7 +427,7 @@ export default function EvolutionObservatoryDashboard() {
                       }}
                     />
                   </div>
-                  <span className="text-[10px] text-gray-500 font-mono w-10 text-right">{c.count}</span>
+                  <span className="text-2xs text-gray-500 font-mono w-10 text-right">{c.count}</span>
                 </div>
               ))}
             </div>

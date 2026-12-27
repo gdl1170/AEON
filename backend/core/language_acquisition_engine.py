@@ -2,21 +2,18 @@ from __future__ import annotations
 
 import json
 import os
-import time
-import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple, Callable
+from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 
 from models.language_models import (
-    LanguageToken,
-    LanguageAcquisitionState,
     GrammarProduction,
     GrammarRule,
+    LanguageAcquisitionState,
+    LanguageToken,
     MultilingualMapping,
 )
-
 
 DICTIONARY_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "language", "dictionaries")
 GRAMMAR_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "language", "grammar")
@@ -291,7 +288,7 @@ class LanguageAcquisitionEngine:
 
     def _classify_sentence(self, original_text: str, tokens: List[Dict]) -> str:
         text = " ".join(t["symbol"] for t in tokens)
-        text_lower = text.lower()
+        _text_lower = text.lower()
         original_lower = original_text.lower()
         if "?" in original_lower:
             return "interrogative"
@@ -466,7 +463,7 @@ class LanguageAcquisitionEngine:
                 token.use()
                 token.strengthen(0.02)
 
-            similarity = float(np.dot(context_embedding, self.get_meaning_vector(word, language))) / 1e-8
+            _similarity = float(np.dot(context_embedding, self.get_meaning_vector(word, language))) / 1e-8
 
         for i in range(len(self._new_terms_queue) - 1, -1, -1):
             word = self._new_terms_queue[i]
@@ -522,7 +519,7 @@ class LanguageAcquisitionEngine:
         confidence_sum = 0.0
 
         for word in words:
-            token = self.get_token(word, from_lang)
+            _token = self.get_token(word, from_lang)
             mapped = False
             for m in self._multilingual_mappings:
                 src_word = m.word_a if m.language_a == from_lang else m.word_b

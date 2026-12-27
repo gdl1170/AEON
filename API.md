@@ -14,6 +14,7 @@ Primary cognitive pipeline. Accepts a question and returns a structured response
 ```json
 {
   "answer": "The capital of France is Paris.",
+  "confidence": 0.92,
   "structured_answer": { "conclusion": "...", "confidence": 0.92, "steps": [...], "concepts_used": [...] },
   "question_type": "informational",
   "reasoning_conclusion": "...",
@@ -22,6 +23,23 @@ Primary cognitive pipeline. Accepts a question and returns a structured response
   "language_analysis": {...}
 }
 ```
+
+The response is a forward-compatible superset of the example above. The
+`AskResponse` envelope additionally carries (among others):
+
+- `reasoning_status` — `"DEDUCTION_FOUND"`/`"completed"`/`"no_output"`/`"NOT_REQUIRED"`. Set to `"DEDUCTION_FOUND"` only when the router decision is a decisive reasoning deduction AND `response_mode` is not `no_knowledge`/`low_confidence`/`pipeline_error`.
+- `response_mode` / `response_mode_explanation` — production-mode routing reason (e.g. `model_predict`, `domain_knowledge`, `low_confidence`, `no_knowledge`).
+- `confidence` — top-level confidence; coherent with `confidence_breakdown.overall` when present.
+- `confidence_breakdown` — per-production-source breakdown (`source`, `evidence`, `coherence`, `reasoning`).
+- `provenance` — source lineage (`origin`, `concept`, `sources`, `consolidated`) for production paths that emit provenance.
+- `transparency` / `processing_path` — decision transparency when produced.
+- `cache_hit` / `cache_created_at` — request-RESPONSE cache indicators (repeat identical production).
+- `external_sources`, `knowledge_confidence`, `self_model_confidence`, `knowledge_status`, `entities`, `related_concepts`, `resolved_concepts`, `unresolved_terms`, `registered_knowledge_gaps`, `query_router`, `domain_knowledge`, `domain_validation`, `composition`, `consensus`, `fused_knowledge`, `explanation`, `cognitive_synthesis`, `self_reflection`, `reasoning_required`, `intent`, `complexity`, `knowledge_level`, `learning_event`, `verdict`, `doubt`, `cre_response_id`.
+
+Optional groups (`structured_answer`, `evaluator_output`, `autonomy`,
+`progression`, `simulation_outcome`, `curiosity_questions`, ...) are omitted or
+empty when the production mode does not produce them; consumers should treat
+all fields not shown in the core example as optional.
 
 ### GET `/health`
 ```json

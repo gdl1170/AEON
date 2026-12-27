@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 
 from core.state_manager import get_state
-from models.state import CognitiveKnowledgeState
 
 
 def _load_dataset():
@@ -170,7 +169,7 @@ def test_008_experience_replay_effect(ctrl, engine, replay, dataset):
     for step in td["steps"]:
         if step["action"] == "learn":
             emb = engine.embed_text(step["content"])
-            item = ctrl.process_experience(step["content"], emb, source="test_008",
+            _item = ctrl.process_experience(step["content"], emb, source="test_008",
                                            source_quality=step.get("source_quality", 0.7))
         elif step["action"] == "record_experience":
             emb = engine.embed_text("speed of light is 299792458 m/s")

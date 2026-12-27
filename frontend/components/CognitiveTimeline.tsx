@@ -26,7 +26,7 @@ function TimelineIcon({ type }: { type: string }) {
     ? "\u25B6"
     : "\u2022";
   return (
-    <span className="w-4 text-center text-[10px] font-mono text-gray-500">
+    <span className="w-4 text-center text-2xs font-mono text-gray-500">
       {dot}
     </span>
   );
@@ -49,17 +49,17 @@ const TimelineRow = memo(function TimelineRow({
         isLatest ? "bg-primary/5" : ""
       } transition-colors`}
     >
-      <span className="text-[10px] text-gray-600 font-mono w-14 shrink-0 tabular-nums">
+      <span className="text-2xs text-gray-600 font-mono w-14 shrink-0 tabular-nums">
         {time}
       </span>
       <span
-        className="text-[10px] font-mono w-20 shrink-0"
+        className="text-2xs font-mono w-20 shrink-0"
         style={{ color }}
       >
         {entry.source}
       </span>
       <TimelineIcon type={entry.type} />
-      <span className="text-[11px] text-gray-300 font-mono truncate">
+      <span className="text-2xs text-gray-300 font-mono truncate">
         {entry.summary}
       </span>
     </div>
@@ -77,15 +77,15 @@ const CognitiveTimeline = memo(function CognitiveTimeline() {
   return (
     <div className="glass rounded-lg p-3 max-h-[400px] overflow-y-auto scrollbar-thin">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[10px] text-gray-500 font-mono uppercase tracking-wider">
+        <span className="text-2xs text-gray-500 font-mono uppercase tracking-wider">
           Cognitive Timeline
         </span>
-        <span className="text-[10px] text-gray-600 font-mono">
+        <span className="text-2xs text-gray-600 font-mono">
           {timeline.length} events
         </span>
       </div>
       {timeline.length === 0 ? (
-        <div className="text-[10px] text-gray-600 font-mono text-center py-4">
+        <div className="text-2xs text-gray-600 font-mono text-center py-4">
           Waiting for events...
         </div>
       ) : (

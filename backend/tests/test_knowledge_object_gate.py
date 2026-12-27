@@ -16,11 +16,10 @@ processo, per testare il gate in isolamento e senza rompere la querys.
 from __future__ import annotations
 
 from core.candidate_knowledge import (
-    CandidateKnowledge,
     CandidateKnowledgeStore,
 )
 from core.cognitive_router import CognitiveRouter
-from core.domain_knowledge import DomainKnowledgeService, KnowledgeProfile
+from core.domain_knowledge import KnowledgeProfile
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.knowledge_acquisition_engine import authorized_write
 from core.knowledge_object import KnowledgeObjectStore
@@ -43,7 +42,7 @@ def _profile(sources=True, con=0.9):
 
 def _kg_with_validated_node():
     kg = EnhancedKnowledgeGraph()
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         n = kg.add_node("python", node_type="linguaggio",
                         embedding=[0.0] * 8, confidence=0.99, source="KAE")
         o = kg.add_node("linguaggio", node_type="classe",
@@ -125,7 +124,6 @@ class TestCapabilitySnapshot:
     def test_capability_positive_snapshot(self):
         # Il gate NON modifica il comportamento del KnowledgeComposer (FASE 4):
         # la capability resta invariata; qui ne fissiamo lo snapshot.
-        from core.competence_engine import CompetenceEngine
         from core.knowledge_composer import KnowledgeComposer
         composer = KnowledgeComposer()
         ans = composer.capability_answer("python", _profile(sources=3))

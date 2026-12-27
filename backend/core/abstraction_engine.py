@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional
 
 import numpy as np
 
@@ -128,7 +128,7 @@ class AbstractionEngine:
         norm = np.linalg.norm(merged_emb)
         if norm > 0:
             merged_emb = merged_emb / norm
-        merged_features = list(set(a1.common_features + a2.common_features))
+        _merged_features = list(set(a1.common_features + a2.common_features))
         new_label = label or f"{a1.label}_{a2.label}"
         return self.abstract(
             member_ids=merged_members,

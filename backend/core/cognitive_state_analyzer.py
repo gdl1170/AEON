@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import copy
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 
@@ -65,7 +64,7 @@ class CognitiveStateAnalyzer:
                 "source": getattr(i, 'source', ''),
             } for i in all_items[:50]]
         except Exception as e:
-            log.debug(f"snapshot error: {e}")
+            log.debug(f"snapshot error: {e}", exc_info=True)
 
         self._snapshots[label] = state
         return state

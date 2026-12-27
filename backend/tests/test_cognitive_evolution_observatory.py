@@ -7,13 +7,10 @@ internal ids in public projections.
 
 import time
 
-import pytest
-
 from core.cognitive_evolution_observatory import (
+    _EMERGENT_LABEL,
     AbstractionLevel,
     CognitiveEvolutionObservatory,
-    EvolutionTrace,
-    _EMERGENT_LABEL,
 )
 
 
@@ -249,3 +246,48 @@ class TestPersistenceContract:
         dbg = obs.debug_state()
         assert dbg["total_traces"] == 1
         assert "id" in dbg["traces"][0]
+
+
+class TestContinuityEventForwarding:
+    """The observatory must forward the continuity.* event family so that the
+    SSE /source-evolution/stream can surface AUTONOMOUS COGNITIVE CONTINUITY
+    verdicts in the live ticker. Events not in the whitelist must be dropped."""
+
+    def _rig(self):
+        from core.event_bus import EventBus
+        bus = EventBus()
+        obs = CognitiveEvolutionObservatory()
+        obs.bind_modules(event_bus=bus)
+        return bus, obs
+
+    def test_continuity_events_are_recorded_from_event_bus(self):
+        bus, obs = self._rig()
+        for etype in (
+            "continuity.observed",
+            "continuity.persisted",
+            "continuity.reused",
+            "continuity.outcome",
+            "continuity.verified",
+            "continuity.not_verified",
+        ):
+            bus.publish(etype, {"concept": "Ultimate Raspberry",
+                                "concept_label": "Ultimate Raspberry",
+                                "confidence": 0.6}, source="cognitive_continuity")
+        types = [t.event_type for t in obs.traces]
+        for etype in (
+            "continuity.observed",
+            "continuity.persisted",
+            "continuity.reused",
+            "continuity.outcome",
+            "continuity.verified",
+            "continuity.not_verified",
+        ):
+            assert etype in types
+
+    def test_non_whitelisted_events_are_dropped(self):
+        bus, obs = self._rig()
+        bus.publish("continuity.verified", {"concept": "Ultimate Raspberry"},
+                    source="cognitive_continuity")
+        bus.publish("unrelated.made_up_event", {"x": 1}, source="anything")
+        assert len(obs.traces) == 1
+        assert obs.traces[0].event_type == "continuity.verified"

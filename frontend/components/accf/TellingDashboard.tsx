@@ -1,7 +1,9 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
+import { readable } from "../../lib/color";
 import { useACCFStore } from "../../stores/accfStore";
 import { accfService } from "../../services/accfService";
 import type { TellingEventDTO, DiscoveryDTO, NarrativeDTO } from "../../services/accfService";
+import { visibleInterval } from "../../lib/polling";
 
 function TypeBreakdown({ events = [] }: { events?: TellingEventDTO[] }) {
   const counts = useMemo(() => {
@@ -20,7 +22,7 @@ function TypeBreakdown({ events = [] }: { events?: TellingEventDTO[] }) {
   const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
   return (
     <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-      <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Learning by Type</h3>
+      <h3 className="text-2xs font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Learning by Type</h3>
       <div className="flex h-1.5 rounded-full overflow-hidden mb-2">
         {Object.entries(counts).sort(([, a], [, b]) => b - a).map(([type, count]) => (
           <div key={type} style={{ width: `${(count / total) * 100}%`, backgroundColor: colors[type] || "#6b7280" }}
@@ -31,8 +33,8 @@ function TypeBreakdown({ events = [] }: { events?: TellingEventDTO[] }) {
         {Object.entries(counts).sort(([, a], [, b]) => b - a).map(([type, count]) => (
           <div key={type} className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: colors[type] || "#6b7280" }} />
-            <span className="text-[9px] text-gray-500 flex-1">{labels[type] || type}</span>
-            <span className="text-[9px] text-gray-400 font-mono tabular-nums">{count}</span>
+            <span className="text-2xs text-gray-500 flex-1">{labels[type] || type}</span>
+            <span className="text-2xs text-gray-400 font-mono tabular-nums">{count}</span>
           </div>
         ))}
       </div>
@@ -64,17 +66,17 @@ function ConfidenceByType({ events = [] }: { events?: TellingEventDTO[] }) {
   const entries = Object.entries(stats);
   return (
     <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-      <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Confidence by Type</h3>
-      {entries.length === 0 && <p className="text-[10px] text-gray-600 italic">No confidence data</p>}
+      <h3 className="text-2xs font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Confidence by Type</h3>
+      {entries.length === 0 && <p className="text-2xs text-gray-600 italic">No confidence data</p>}
       <div className="space-y-1">
         {entries.map(([type, s]) => (
           <div key={type}>
             <div className="flex items-center justify-between mb-[1px]">
               <div className="flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: colors[type] || "#6b7280" }} />
-                <span className="text-[9px] text-gray-500">{type}</span>
+                <span className="text-2xs text-gray-500">{type}</span>
               </div>
-              <span className="text-[9px] font-mono text-gray-400 tabular-nums">{(s.avg * 100).toFixed(0)}% · {s.count}</span>
+              <span className="text-2xs font-mono text-gray-400 tabular-nums">{(s.avg * 100).toFixed(0)}% · {s.count}</span>
             </div>
             <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
               <div className="h-full rounded-full transition-all" style={{ width: `${s.avg * 100}%`, backgroundColor: colors[type] || "#6b7280" }} />
@@ -103,20 +105,20 @@ function LearningFeed({ events = [] }: { events?: TellingEventDTO[] }) {
   return (
     <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
       <div className="flex items-center justify-between mb-2">
-        <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.15em]">Learning Feed</h3>
-        <span className="text-[9px] text-gray-600 font-mono">{events.length} events</span>
+        <h3 className="text-2xs font-semibold text-gray-400 uppercase tracking-[0.15em]">Learning Feed</h3>
+        <span className="text-2xs text-gray-600 font-mono">{events.length} events</span>
       </div>
       <div className="space-y-[2px] max-h-[480px] overflow-y-auto scrollbar-thin">
-        {events.length === 0 && <p className="text-[10px] text-gray-600 italic text-center py-4">No knowledge events yet</p>}
+        {events.length === 0 && <p className="text-2xs text-gray-600 italic text-center py-4">No knowledge events yet</p>}
         {events.slice(0, 60).map((e) => (
           <div key={e.id} className={`rounded border ${typeColors[e.type] || "border-white/5"} px-2 py-1.5 hover:bg-white/[0.02] transition-colors`}>
             <div className="flex items-center gap-2 mb-0.5">
               <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: typeDots[e.type] || "#6b7280" }} />
-              <span className="text-[9px] font-mono text-gray-600 tabular-nums">{new Date(e.timestamp * 1000).toLocaleTimeString()}</span>
-              <span className="text-[9px] font-mono text-gray-500">{e.type}</span>
-              {e.confidence > 0 && <span className="ml-auto text-[9px] font-mono text-gray-600 tabular-nums">{(e.confidence * 100).toFixed(0)}%</span>}
+              <span className="text-2xs font-mono text-gray-600 tabular-nums">{new Date(e.timestamp * 1000).toLocaleTimeString()}</span>
+              <span className="text-2xs font-mono text-gray-500">{e.type}</span>
+              {e.confidence > 0 && <span className="ml-auto text-2xs font-mono text-gray-600 tabular-nums">{(e.confidence * 100).toFixed(0)}%</span>}
             </div>
-            <p className="text-[10px] text-gray-300 ml-[10px]">{e.narrative_text || e.title || e.description}</p>
+            <p className="text-2xs text-gray-300 ml-[10px]">{e.narrative_text || e.title || e.description}</p>
           </div>
         ))}
       </div>
@@ -127,15 +129,15 @@ function LearningFeed({ events = [] }: { events?: TellingEventDTO[] }) {
 function Discoveries({ discoveries = [] }: { discoveries?: DiscoveryDTO[] }) {
   return (
     <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-      <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Discoveries · {discoveries.length}</h3>
+      <h3 className="text-2xs font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Discoveries · {discoveries.length}</h3>
       <div className="space-y-[2px] max-h-[260px] overflow-y-auto">
-        {discoveries.length === 0 && <p className="text-[10px] text-gray-600 italic">No discoveries yet</p>}
+        {discoveries.length === 0 && <p className="text-2xs text-gray-600 italic">No discoveries yet</p>}
         {discoveries.slice(0, 20).map((d) => (
           <div key={d.id} className="border border-blue-500/10 rounded px-2 py-1.5">
-            <p className="text-[10px] text-gray-300 leading-snug">{d.content}</p>
+            <p className="text-2xs text-gray-300 leading-snug">{d.content}</p>
             <div className="flex items-center gap-2 mt-1">
-              <span className="text-[8px] text-gray-600 font-mono">{(d.confidence * 100).toFixed(0)}% conf</span>
-              <span className="text-[8px] text-gray-600 font-mono">{d.source_module}</span>
+              <span className="text-2xs text-gray-600 font-mono">{(d.confidence * 100).toFixed(0)}% conf</span>
+              <span className="text-2xs text-gray-600 font-mono">{d.source_module}</span>
             </div>
           </div>
         ))}
@@ -156,12 +158,12 @@ function KnowledgeTrends({ tellingState = null }: { tellingState?: Record<string
 
   return (
     <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-      <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Knowledge Trends</h3>
+      <h3 className="text-2xs font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Knowledge Trends</h3>
       <div className="grid grid-cols-3 gap-1">
         {items.map(({ label, value, color }) => (
           <div key={label} className="bg-white/[0.02] rounded px-1.5 py-1">
-            <div className="text-[7px] text-gray-600 uppercase tracking-wider font-mono">{label}</div>
-            <div className="text-[10px] font-bold font-mono tabular-nums" style={{ color }}>{value}</div>
+            <div className="text-2xs text-gray-600 uppercase tracking-wider font-mono">{label}</div>
+            <div className="text-2xs font-bold font-mono tabular-nums" style={{ color: readable(color) }}>{value}</div>
           </div>
         ))}
       </div>
@@ -172,14 +174,14 @@ function KnowledgeTrends({ tellingState = null }: { tellingState?: Record<string
 function EvolutionStory({ narratives = [] }: { narratives?: NarrativeDTO[] }) {
   return (
     <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-      <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Evolution Story · {narratives.length}</h3>
+      <h3 className="text-2xs font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Evolution Story · {narratives.length}</h3>
       <div className="space-y-2 max-h-[260px] overflow-y-auto">
-        {narratives.length === 0 && <p className="text-[10px] text-gray-600 italic">No narratives yet</p>}
+        {narratives.length === 0 && <p className="text-2xs text-gray-600 italic">No narratives yet</p>}
         {narratives.slice(-10).reverse().map((n) => (
           <div key={n.id} className="p-2 rounded-lg border border-purple-500/10 bg-purple-500/[0.03]">
-            <p className="text-[10px] text-gray-300 leading-relaxed">{n.narrative_text}</p>
+            <p className="text-2xs text-gray-300 leading-relaxed">{n.narrative_text}</p>
             <div className="flex items-center gap-2 mt-1">
-              <span className="text-[8px] text-gray-600 font-mono">{new Date(n.timestamp * 1000).toLocaleDateString()} · {n.events_summarized} events</span>
+              <span className="text-2xs text-gray-600 font-mono">{new Date(n.timestamp * 1000).toLocaleDateString()} · {n.events_summarized} events</span>
             </div>
           </div>
         ))}
@@ -202,18 +204,18 @@ function AccfSearch() {
 
   return (
     <div className="bg-gray-800/40 rounded-lg p-4 border border-gray-700/50">
-      <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Search</h3>
+      <h3 className="text-2xs font-semibold text-gray-400 uppercase tracking-[0.15em] mb-2">Search</h3>
       <div className="flex gap-1.5">
         <input type="text" value={query} onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && search()}
           placeholder="Search knowledge..."
-          className="flex-1 bg-gray-800/50 border border-white/10 rounded px-2 py-1 text-[10px] text-gray-200 placeholder-gray-600" />
-        <button onClick={search} className="px-2 py-1 rounded text-[10px] bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition-colors shrink-0">Go</button>
+          className="flex-1 bg-gray-800/50 border border-white/10 rounded px-2 py-1 text-2xs text-gray-200 placeholder-gray-600" />
+        <button onClick={search} className="px-2 py-1 rounded text-2xs bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition-colors shrink-0">Go</button>
       </div>
       {results.length > 0 && (
         <div className="mt-2 space-y-[2px] max-h-[180px] overflow-y-auto">
           {results.map((r: any, i) => (
-            <div key={i} className="text-[10px] text-gray-300 px-1.5 py-1 rounded border border-white/5 hover:bg-white/[0.02]">
+            <div key={i} className="text-2xs text-gray-300 px-1.5 py-1 rounded border border-white/5 hover:bg-white/[0.02]">
               {r.content || r.narrative_text || r.title || r.description}
             </div>
           ))}
@@ -237,9 +239,9 @@ function TellingFilters({ onFilter, active }: { onFilter: (f: Record<string, str
   return (
     <div className="glass rounded-lg p-2 border border-white/5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[8px] text-gray-500 uppercase tracking-wider font-mono mr-1">Filters</span>
+        <span className="text-2xs text-gray-500 uppercase tracking-wider font-mono mr-1">Filters</span>
         {active && <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
-        <select value={type} onChange={(e) => setType(e.target.value)} className="bg-gray-800/50 border border-white/10 rounded px-1.5 py-1 text-[10px] text-gray-300">
+        <select value={type} onChange={(e) => setType(e.target.value)} className="bg-gray-800/50 border border-white/10 rounded px-1.5 py-1 text-2xs text-gray-300">
           <option value="">All Types</option>
           <option value="learning">Learning</option>
           <option value="discovery">Discovery</option>
@@ -248,15 +250,15 @@ function TellingFilters({ onFilter, active }: { onFilter: (f: Record<string, str
           <option value="goal_completed">Goal</option>
           <option value="security">Security</option>
         </select>
-        <select value={priority} onChange={(e) => setPriority(e.target.value)} className="bg-gray-800/50 border border-white/10 rounded px-1.5 py-1 text-[10px] text-gray-300">
+        <select value={priority} onChange={(e) => setPriority(e.target.value)} className="bg-gray-800/50 border border-white/10 rounded px-1.5 py-1 text-2xs text-gray-300">
           <option value="">All Priority</option>
           <option value="low">Low</option>
           <option value="medium">Medium</option>
           <option value="high">High</option>
           <option value="critical">Critical</option>
         </select>
-        <button onClick={apply} className="px-2 py-1 rounded text-[10px] bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition-colors">Apply</button>
-        {active && <button onClick={() => { setType(""); setPriority(""); onFilter({}); }} className="text-[9px] text-gray-600 hover:text-gray-400 ml-1">clear</button>}
+        <button onClick={apply} className="px-2 py-1 rounded text-2xs bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition-colors">Apply</button>
+        {active && <button onClick={() => { setType(""); setPriority(""); onFilter({}); }} className="text-2xs text-gray-600 hover:text-gray-400 ml-1">clear</button>}
       </div>
     </div>
   );
@@ -279,7 +281,7 @@ export default function TellingDashboard() {
     fetchDiscoveries();
     fetchEvolution();
     fetchStory();
-    const interval = setInterval(() => {
+    const interval = visibleInterval(() => {
       fetchTellingFeed();
       fetchEvolution();
     }, 10000);
@@ -300,7 +302,7 @@ export default function TellingDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500 to-pink-600 flex items-center justify-center text-sm font-bold">T</div>
@@ -308,7 +310,7 @@ export default function TellingDashboard() {
             <h1 className="text-xl font-bold">Telling</h1>
             <p className="text-xs text-gray-400">Consciousness &mdash; Narrative &amp; Telling</p>
           </div>
-          <span className="ml-auto text-[10px] font-semibold text-fuchsia-400 font-mono uppercase tracking-[0.2em]">{tellingEvents.length} events</span>
+          <span className="ml-auto text-2xs font-semibold text-fuchsia-400 font-mono uppercase tracking-[0.2em]">{tellingEvents.length} events</span>
         </div>
       </div>
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import math
-from typing import List, Optional, Sequence, Union
+from typing import List, Sequence, Union
 
 LEGACY_DIM = 256
 

@@ -4,7 +4,9 @@ import logging
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
+
+from core.error_handling import log_silent_error
 
 log = logging.getLogger("aeon.ethics")
 
@@ -76,8 +78,8 @@ class EthicalRouter:
                 conflicts = eval_result.get("conflicts", [])
                 for conflict in conflicts:
                     nudges.append(f"value_conflict:{conflict}")
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("ethical_router", "internal", exc=exc)
 
         if self._ethical_core:
             try:
@@ -88,8 +90,8 @@ class EthicalRouter:
                     violations.append("ethical_core:blocked")
                 for w in core_result.get("warnings", []):
                     warnings.append(f"core:{w}")
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("ethical_router", "internal", exc=exc)
 
         if violations:
             verdict = EthicalVerdict.BLOCKED

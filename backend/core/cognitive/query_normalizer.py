@@ -12,7 +12,6 @@ from __future__ import annotations
 import re
 from typing import List, Optional, Tuple
 
-
 STOPWORDS_IT = {
     "cosa", "come", "quando", "dove", "perche", "chi", "quali", "qual",
     "qualche", "quale", "quanto", "quanta", "quanti", "quante",

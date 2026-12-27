@@ -1,0 +1,126 @@
+{
+  "metadata": {
+    "dataset": "AEON Learning Evolution Test v0.5",
+    "description": "Test di apprendimento reale: concetti, relazioni, conflitti, generalizzazione",
+    "version": "0.5",
+    "created": "2026-07-14"
+  },
+  "tests": [
+    {
+      "id": "TEST_001",
+      "type": "concept_creation",
+      "description": "Da conoscenza iniziale deve creare concetto e relazioni",
+      "initial_knowledge": [
+        "Il Sistema Solare contiene otto pianeti."
+      ],
+      "expected": {
+        "concept_created": "Sistema Solare",
+        "relation_types": ["contains"],
+        "min_confidence": 0.4
+      }
+    },
+    {
+      "id": "TEST_002",
+      "type": "relation_discovery",
+      "description": "Nuova esperienza deve estendere il grafo con nuove relazioni",
+      "initial_knowledge": [
+        "Il Sistema Solare contiene otto pianeti.",
+        "Marte è un pianeta del Sistema Solare."
+      ],
+      "new_experience": "Marte possiede due satelliti naturali: Phobos e Deimos.",
+      "expected": {
+        "relations_before": 1,
+        "relations_after": 3,
+        "new_nodes": ["Phobos", "Deimos"]
+      }
+    },
+    {
+      "id": "TEST_003",
+      "type": "conflict_detection",
+      "description": "Conflitto tra fonti deve essere rilevato e gestito",
+      "initial_knowledge": [
+        "La Terra è il terzo pianeta dal Sole.",
+        "La Terra è il quarto pianeta dal Sole."
+      ],
+      "expected": {
+        "conflict_detected": "true",
+        "validated_knowledge": "La Terra è il terzo pianeta dal Sole.",
+        "hypothesis_knowledge": "La Terra è il quarto pianeta dal Sole.",
+        "resolution": "keep_validated"
+      }
+    },
+    {
+      "id": "TEST_004",
+      "type": "generalization",
+      "description": "Da esempi specifici deve generare ipotesi generale (non validata)",
+      "initial_knowledge": [
+        "Il Ferro si espande con il calore.",
+        "Il Rame si espande con il calore.",
+        "L'Alluminio si espande con il calore."
+      ],
+      "expected": {
+        "hypothesis_generated": "I metalli tendono ad espandersi con il calore",
+        "hypothesis_state": "hypothesis",
+        "is_validated": false
+      }
+    },
+    {
+      "id": "TEST_005",
+      "type": "sufficiency_check",
+      "description": "Verifica che conoscenza sia sufficiente per rispondere",
+      "knowledge": [
+        "La Luna è il satellite naturale della Terra.",
+        "La Luna orbita attorno alla Terra.",
+        "La Luna ha un diametro di 3474 km."
+      ],
+      "query": "Qual è il satellite della Terra?",
+      "expected": {
+        "knowledge_available": true,
+        "min_confidence": 0.3,
+        "recommended_action": "answer"
+      }
+    },
+    {
+      "id": "TEST_006",
+      "type": "insufficiency_check",
+      "description": "Verifica che conoscenza insufficiente sia rilevata",
+      "knowledge": [],
+      "query": "Qual è la composizione dell'atmosfera di Titano?",
+      "expected": {
+        "knowledge_available": false,
+        "recommended_action_in": ["request_learning", "search_memory", "ask_clarification"]
+      }
+    },
+    {
+      "id": "TEST_007",
+      "type": "state_evolution",
+      "description": "S(t) deve essere diverso da S(t+1) dopo apprendimento",
+      "steps": [
+        {"action": "snapshot", "label": "before"},
+        {"action": "learn", "content": "L'ossigeno è un elemento chimico con numero atomico 8."},
+        {"action": "learn", "content": "L'idrogeno è l'elemento più leggero con numero atomico 1."},
+        {"action": "learn", "content": "L'acqua è composta da idrogeno e ossigeno."},
+        {"action": "snapshot", "label": "after"}
+      ],
+      "expected": {
+        "cognitive_change_detected": true,
+        "knowledge_growth": 3
+      }
+    },
+    {
+      "id": "TEST_008",
+      "type": "experience_replay_effect",
+      "description": "Il replay deve modificare confidence e stato",
+      "steps": [
+        {"action": "learn", "content": "La velocità della luce è 299792458 m/s.", "source_quality": 0.8},
+        {"action": "record_experience", "learning_value": 0.9},
+        {"action": "replay"},
+        {"action": "check_confidence", "min_confidence": 0.5}
+      ],
+      "expected": {
+        "confidence_increased": true,
+        "replay_count_incremented": true
+      }
+    }
+  ]
+}

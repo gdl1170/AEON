@@ -3,13 +3,17 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
+from api.routes import _shared
 from api.routes._shared import _sm
 from core.dcf.accf.models import (
-    EventPriority, EventStatus, TellingEventType, ThinkingEventType,
+    EventPriority,
+    TellingEventType,
+    ThinkingEventType,
 )
+from core.live_metrics import live_metrics
 
 log = logging.getLogger("api.accf")
 router = APIRouter(prefix="/accf", tags=["accf"])
@@ -46,8 +50,21 @@ async def get_thinking_live(
 ):
     bus = _get_bus()
     events = bus.get_thinking_history(event_type=event_type, limit=limit, offset=offset)
+    # The cognitive tick thinks every two seconds on its own store; the event
+    # bus alone left this feed at 0 while thousands of thoughts were produced.
+    runtime = getattr(_shared._sm, "runtime", None)
+    tick = [] if offset or event_type not in (None, "self_evaluation") else [
+        {
+            "id": t["thought_id"], "type": "self_evaluation", "title": "Attività spontanea",
+            "description": t["content"], "confidence": t["confidence"], "priority": "low",
+            "status": "completed", "timestamp": t["timestamp"], "source": t["source"],
+            "workspace_id": "", "metadata": {},
+        }
+        for t in (x.to_dict() for x in reversed(list(getattr(runtime, "awake_thoughts", []) or [])))
+    ]
+    ticks = int(getattr(getattr(runtime, "state", None), "total_internal_thoughts", 0) or 0)
     return {
-        "events": [
+        "events": (tick + [
             {
                 "id": e.id, "type": e.event_type.value, "title": e.title,
                 "description": e.description, "confidence": e.confidence,
@@ -56,8 +73,8 @@ async def get_thinking_live(
                 "workspace_id": e.workspace_id, "metadata": e.metadata,
             }
             for e in events
-        ],
-        "total": len(bus._thinking_history),
+        ])[:limit],
+        "total": len(bus._thinking_history) + ticks,
     }
 
 
@@ -182,7 +199,11 @@ async def get_telling_discoveries():
 @router.get("/telling/evolution")
 async def get_telling_evolution():
     engine = _get_telling()
-    return engine.get_state()["state"]
+    # The engine never counts the graph: its two fields stayed at 0.
+    m = live_metrics(_sm)
+    return {**engine.get_state()["state"],
+            "knowledge_base_size": m["kg_nodes"], "relations_count": m["kg_edges"],
+            "avg_confidence": m["average_confidence"] if m["answers"] else None}
 
 
 @router.get("/telling/security")

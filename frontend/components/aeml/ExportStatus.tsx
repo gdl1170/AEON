@@ -36,7 +36,8 @@ export default function ExportStatus({ aeonId, aeonName, evolutionScore, onExpor
         refresh();
       }
     } catch (e: any) {
-      setMsg(e.message || "Export failed");
+      const status = e?.message?.match(/\d{3}/)?.[0];
+      setMsg(status === "403" ? "Poweruser role required" : e.message || "Export failed");
     }
     setLoading(false);
   };
@@ -70,7 +71,7 @@ export default function ExportStatus({ aeonId, aeonName, evolutionScore, onExpor
     <div className="glass border border-white/10 rounded-xl p-4">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-sm font-semibold text-white">Export Status</h2>
-        <button onClick={refresh} className="text-[10px] text-gray-500 hover:text-gray-300 transition-colors">
+        <button onClick={refresh} className="text-2xs text-gray-500 hover:text-gray-300 transition-colors">
           refresh
         </button>
       </div>
@@ -86,17 +87,17 @@ export default function ExportStatus({ aeonId, aeonName, evolutionScore, onExpor
       </div>
 
       {msg && (
-        <div className="mb-2 p-1.5 bg-gray-800 border border-white/10 rounded-lg text-[10px] text-gray-300 font-mono">
+        <div className="mb-2 p-1.5 bg-gray-800 border border-white/10 rounded-lg text-2xs text-gray-300 font-mono">
           {msg}
         </div>
       )}
 
       {history.length > 0 && (
         <div className="mb-3">
-          <h3 className="text-[10px] text-gray-500 font-semibold mb-1">Version History</h3>
+          <h3 className="text-2xs text-gray-500 font-semibold mb-1">Version History</h3>
           <div className="space-y-1">
             {history.map((h) => (
-              <div key={h.version} className="flex items-center justify-between text-[10px] font-mono text-gray-500 bg-gray-800/50 rounded px-2 py-1">
+              <div key={h.version} className="flex items-center justify-between text-2xs font-mono text-gray-500 bg-gray-800/50 rounded px-2 py-1">
                 <span>v{h.version}</span>
                 <span>{h.evolution_score.toFixed(1)}%</span>
                 <span className={h.score_change >= 0 ? "text-green-500" : "text-red-500"}>
@@ -111,10 +112,10 @@ export default function ExportStatus({ aeonId, aeonName, evolutionScore, onExpor
 
       {exports.length > 0 && (
         <div>
-          <h3 className="text-[10px] text-gray-500 font-semibold mb-1">Exports</h3>
+          <h3 className="text-2xs text-gray-500 font-semibold mb-1">Exports</h3>
           <div className="space-y-1 max-h-48 overflow-y-auto">
             {exports.map((exp) => (
-              <div key={exp.export_id} className="flex items-center gap-1 text-[10px] font-mono bg-gray-800/30 rounded px-2 py-1.5 border border-white/5">
+              <div key={exp.export_id} className="flex items-center gap-1 text-2xs font-mono bg-gray-800/30 rounded px-2 py-1.5 border border-white/5">
                 <span className="text-gray-300 flex-1 truncate">{exp.filename}</span>
                 <span className="text-gray-500">{exp.evolution_score.toFixed(1)}%</span>
                 <span className="text-gray-600">{(exp.size_bytes / 1024).toFixed(1)}KB</span>

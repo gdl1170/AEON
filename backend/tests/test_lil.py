@@ -29,9 +29,10 @@ class _Node:
 
 
 class _Relation:
+    # Mirrors ``core.semantic_graph.Relation`` (``source_id``/``target_id``).
     def __init__(self, source, target, relation_type="related"):
-        self.source = source
-        self.target = target
+        self.source_id = source
+        self.target_id = target
         self.relation_type = relation_type
 
 

@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
+import numpy as np
+
 
 class MaturityLevel(str, Enum):
     SEED = "seed"
@@ -241,6 +243,7 @@ class BootstrapValidationResult:
     minimum_coverage: bool = False
     understanding_correctness: bool = False
     source_quality: bool = False
+    acquisition: Optional[Dict[str, Any]] = None
     errors: List[str] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
     timestamp: float = field(default_factory=time.time)
@@ -255,10 +258,9 @@ class BootstrapValidationResult:
             "minimum_coverage": self.minimum_coverage,
             "understanding_correctness": self.understanding_correctness,
             "source_quality": self.source_quality,
+            "acquisition": self.acquisition,
             "errors": self.errors,
             "warnings": self.warnings,
             "timestamp": self.timestamp,
         }
 
-
-import numpy as np

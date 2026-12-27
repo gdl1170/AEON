@@ -116,7 +116,16 @@ def _kp(r: dict) -> dict:
 
 
 def _file_items(items) -> list:
-    return [i for i in items if getattr(i, "source", "").startswith("file:")]
+    # FASE 5.11 governs the CHUNK channel only: direct writes performed by the
+    # FileKnowledgeRouter. Projected read-model items mirrored by the KAE
+    # knowledge hook (KnowledgeMemoryProjection) are a separate, validated
+    # memory channel (source "file:", knowledge_state="validated") and must
+    # NOT be counted as chunk-channel file items.
+    return [
+        i for i in items
+        if getattr(i, "source", "").startswith("file:")
+        and getattr(i, "knowledge_state", "") != "validated"
+    ]
 
 
 def _kg():
@@ -247,7 +256,10 @@ def test_knowledge_items_are_unverified():
 def test_knowledge_never_creates_file_item_in_consolidated():
     _feed(DOC, "k.txt", mode="on")
     sm = get_state()
-    assert all(not i.source.startswith("file:") for i in sm.memory.consolidated.items.values())
+    # No CHUNK-channel file item may reach consolidated in knowledge mode.
+    # Validated projection read-model items (knowledge_state="validated") are
+    # a separate memory channel and are legitimately present.
+    assert _file_items(sm.memory.consolidated.items.values()) == []
 
 
 def test_knowledge_memory_items_count_equal_to_legacy():

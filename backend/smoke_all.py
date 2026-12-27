@@ -1,6 +1,5 @@
 """End-to-end component smoke test: exercises every AEON component
 through the API and reports pass/fail per component."""
-import json
 import time
 
 from fastapi.testclient import TestClient

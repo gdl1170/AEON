@@ -4,11 +4,12 @@ import asyncio
 import random
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Set, Tuple
+from dataclasses import dataclass
+from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from core.error_handling import log_silent_error
 from core.local_memory import LocalMemory
 from core.neural_message_bus import NeuralMessageBus
 from models.neuron import Neuron
@@ -79,8 +80,8 @@ class WorkerPool:
         for f in futures:
             try:
                 total += f.result(timeout=5)
-            except Exception:
-                pass
+            except Exception as exc:
+                log_silent_error("neural_scheduler", "internal", exc=exc)
         return total
 
     def _process_chunk(self, neurons: Dict[str, Neuron],
@@ -92,8 +93,8 @@ class WorkerPool:
                 try:
                     update_fn(neuron)
                     count += 1
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log_silent_error("neural_scheduler", "internal", exc=exc)
         return count
 
     def shutdown(self) -> None:
@@ -159,7 +160,7 @@ class NeuralScheduler:
             n.update_cycle()
             n.adjust_connections_autonomously()
 
-        updated = self._worker_pool.parallel_update(neurons, chunks, _update_neuron)
+        _updated = self._worker_pool.parallel_update(neurons, chunks, _update_neuron)
 
         broadcasts_sent = 0
         for nid in selected[:8]:
@@ -204,6 +205,69 @@ class NeuralScheduler:
             broadcasts_sent=broadcasts_sent,
             global_error=1.0 - consensus.confidence,
             workers_used=workers_used,
+        )
+        self.cycle_history.append(cycle)
+        if len(self.cycle_history) > 100:
+            self.cycle_history = self.cycle_history[-50:]
+        return cycle
+
+    def pulse(self, neurons: Dict[str, Neuron], input_signal: np.ndarray,
+              top_k: int = 8) -> ActivationCycle:
+        """One cognitive tick: selection, messages on the bus, inbox delivery.
+
+        Reads neurons and never writes to them. Unlike ``schedule_cycle`` it does
+        not touch activation, energy, specialisation or connections, because
+        those are what a concurrent answer reads.
+        """
+        self.cycle_count += 1
+        start = time.time()
+        items = list(neurons.items())
+        norm = float(np.linalg.norm(input_signal))
+        scored: List[Tuple[float, int, str]] = []
+        for ordinal, (nid, neuron) in enumerate(items):
+            self.register_neuron(nid)
+            if self._message_bus:
+                self._message_bus.register_neuron(nid)
+            state = neuron.internal_state
+            sim = float(np.dot(input_signal, state) / (norm * np.linalg.norm(state) + 1e-8))
+            score = abs(sim) * neuron.confidence * (0.5 + 0.5 * neuron.activity_level)
+            scored.append((round(score, 6), ordinal, nid))
+        scored.sort(key=lambda entry: (-entry[0], entry[1]))
+        selected = [nid for _, _, nid in scored[:top_k]]
+        self.activation_queue = selected
+
+        snapshot = dict(items)
+        sent = 0
+        for nid in selected:
+            neuron = snapshot[nid]
+            concept = f"tick_{self.cycle_count}_{neuron.specialization}"
+            if self._message_bus:
+                sent += self._message_bus.broadcast_to_connections(
+                    nid,
+                    [(c.target_id, c.weight) for c in list(neuron.connections)],
+                    "activation", neuron.confidence, concept=concept,
+                )
+            self.broadcast_history.append(BroadcastMessage(
+                sender_id=nid, content=concept,
+                confidence=neuron.confidence, timestamp=time.time(), ttl=3,
+            ))
+        if len(self.broadcast_history) > 200:
+            self.broadcast_history = self.broadcast_history[-100:]
+
+        if self._message_bus:
+            for nid, _neuron in items:
+                self._message_bus.process_pending(nid)
+
+        consensus = self._run_consensus(selected, snapshot, input_signal)
+        cycle = ActivationCycle(
+            cycle_id=self.cycle_count,
+            start_time=start,
+            duration_ms=(time.time() - start) * 1000,
+            activated_ids=selected,
+            consensus_reached=consensus.accepted,
+            broadcasts_sent=sent,
+            global_error=1.0 - consensus.confidence,
+            workers_used=0,
         )
         self.cycle_history.append(cycle)
         if len(self.cycle_history) > 100:

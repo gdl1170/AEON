@@ -10,7 +10,6 @@ import pytest
 
 from core.acos import ACOS
 from core.acos.attention import GlobalCognitiveAttention
-from core.acos.cortex import EvolutionaryCortex
 from core.acos.genome import CognitiveGenome
 from core.acos.immune import CognitiveImmuneSystem
 from core.acos.kernel import AcosKernel

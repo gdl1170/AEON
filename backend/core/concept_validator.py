@@ -4,8 +4,6 @@ import logging
 import time
 from typing import Any, Dict, List, Optional
 
-import numpy as np
-
 from core.concept_formation_engine import FormedConcept
 
 log = logging.getLogger("aeon.concept_validator")

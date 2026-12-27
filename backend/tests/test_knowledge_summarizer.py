@@ -11,7 +11,6 @@ import re
 import time
 
 import numpy as np
-import pytest
 
 from core.cognitive.knowledge_summarizer import (
     KnowledgeSummarizer,
@@ -341,8 +340,8 @@ class TestSummarizerRegeneration:
 
 def test_self_knowledge_layer_uses_summarizer_for_memory_queries():
     from core.cognitive.self_knowledge import (
-        SelfKnowledgeLayer,
         SELF_LEARNING,
+        SelfKnowledgeLayer,
     )
 
     summarizer = KnowledgeSummarizer(**_clean_mock_state())

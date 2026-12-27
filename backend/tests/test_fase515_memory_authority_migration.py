@@ -1038,7 +1038,8 @@ def test_router_classify_attempt_wrapper():
     assert classify_attempt(enabled=False, allowed=True) == f.CLASS_LEGACY_ALLOWED
 
 
-def test_unsafe_promotion_open_true_when_path_unguarded(monkeypatch):
+def test_missing_router_marker_is_not_reported_as_unsafe_promotion(monkeypatch):
+    """A configured marker absent from runtime source is unknown, not unsafe."""
     monkeypatch.setattr(f, "_PROMOTION_PATHS", [{
         "source_component": "evolutionary_memory",
         "method": "store_experience_raw",
@@ -1054,7 +1055,9 @@ def test_unsafe_promotion_open_true_when_path_unguarded(monkeypatch):
         "has_KG_verified": True,
         "has_KnowledgeState_confirmation": True,
     }])
-    assert f.unsafe_promotion_open() is True
+    report = f.build_memory_promotion_authority_report()
+    assert report[0].classification == f.CLASS_UNKNOWN
+    assert f.unsafe_promotion_open(report) is False
 
 
 # ═════════════════════════════════════════════════════════════════════════════

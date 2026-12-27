@@ -1,374 +1,549 @@
 import asyncio
 import logging
 import os
+import sys
 import time
-from collections import OrderedDict, defaultdict
+from collections import defaultdict
 from contextlib import asynccontextmanager
+from typing import Optional
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from api.routes import router
-from core.auth import AUTH_COOKIE_NAME, decode_token
-from core.dcf.aeml.certificate import crypto_health_check
-from core.error_handling import make_error, metrics_collector
-from core.perception import PerceptionManager
-from core.rate_limit_store import RateLimitStore
+from core.auth import decode_token, token_from_request
+from core.health import collect
+from core.launch_policy import (
+    POLICY_ENV,
+    acquire_canonical_writer_lock,
+    durability_report,
+    is_canonical_writer,
+    launch_report,
+    release_canonical_writer_lock,
+)
+from core.maintenance import (
+    canonical_write_audit_count,
+    last_canonical_write_decision,
+)
+from core.persistence import SAVE_PATH
+from core.quality.gate import enabled as knowledge_quality_enabled
 from core.security import (
-    AEON_ENV,
     ALLOWED_ORIGINS,
-    IS_PRODUCTION,
-    RESET_RATE_LIMIT,
-    RESET_RATE_WINDOW,
+    api_key_identity,
     is_auth_required,
+    is_power_only,
     verify_api_key,
 )
-from core.state_manager import get_state, setup_logging
+from core.state_manager import (
+    _SAVE_INTERVAL,
+    get_state,
+    maintenance_active_for,
+    maintenance_mode,
+    setup_logging,
+)
 
 setup_logging()
 log = logging.getLogger("aeon")
 
 gs = get_state()
 
-# Perception lifecycle owner (inert until start(); boot is independent from
-# external acquisition unless AEON_PERCEPTION_AUTOSTART=true).
-perception = PerceptionManager(
-    scanner_provider=lambda: gs.scanner,
-    event_bus=gs.event_bus,
-    observatory=gs.observatory,
-)
-# Expose the manager to the API routes so /web/schedule can start the scan
-# loop on demand (the manager is boot-idle by design).
-from api.routes import _shared as _routes_shared
+# While a document is being read, a question waits this long every time it needs
+# the interpreter back; with the default 5 ms it waited about 14 s in total.
+sys.setswitchinterval(0.0002)
 
-_routes_shared.perception = perception
-
-RATE_LIMIT = 60
-RATE_WINDOW = 60.0
-_rate_hits: dict = defaultdict(list)
-# Reset hits survive restarts and are shared across workers (SQLite-backed).
-reset_store = RateLimitStore()
-
-# ── Response cache for GET requests ──
-_response_cache: OrderedDict = OrderedDict()
-_RESPONSE_CACHE_TTL = 2.0
-_RESPONSE_CACHE_MAX = 100
+# Startup autonomous acquisition (AEON_BOOTSTRAP_ACQUIRE=1): at boot, the
+# existing KAE-sanctioned acquisition hook (CognitiveBootstrapEngine.
+# acquire_foundation_knowledge via SourceContinuum) re-pushes the curated
+# foundation corpus into the KG. Idempotent (same origin+content = no-op) so
+# first boot ingests, later boots stay byte-neutral. Default OFF (safe:
+# nothing changes on the canonical unless explicitly opted in); skipped while
+# maintenance mode freezes persistence. Same opt-in principle as
+# AEON_MAINTENANCE_MODE / KG_AUTHORITY_ENABLED.
+_TRUTHY = {"1", "true", "yes", "on"}
 
 
-def _cache_key(request: Request) -> str:
-    """Cache key = path + canonical query string.
-
-    GET endpoints are cached per-path by default; including the normalized
-    query string prevents different parameter sets from receiving stale
-    responses for a different URL (e.g. ``/peers?status=online``)."""
-    path = request.url.path
-    q = request.url.query
-    if not q:
-        return path
-    parts = sorted(q.split("&"))
-    return path + "?" + "&".join(parts)
-
-
-async def response_cache_middleware(request: Request, call_next):
-    if request.method == "GET":
-        key = _cache_key(request)
-        cached = _response_cache.get(key)
-        if cached and (time.time() - cached["time"]) < _RESPONSE_CACHE_TTL:
-            metrics_collector.record_cache(True)
-            return JSONResponse(content=cached["data"])
-    response = await call_next(request)
-    if request.method == "GET" and response.status_code == 200 and not isinstance(
-        response, StreamingResponse
-    ):
-        try:
-            body = await response.json()
-            _response_cache[_cache_key(request)] = {"data": body, "time": time.time()}
-            if len(_response_cache) > _RESPONSE_CACHE_MAX:
-                _response_cache.popitem(last=False)
-        except Exception:
-            pass
-    return response
-
-
-async def timing_middleware(request: Request, call_next):
-    t0 = time.time()
-    response = await call_next(request)
-    metrics_collector.record_request(
-        path=request.url.path,
-        method=request.method,
-        status=response.status_code,
-        duration_ms=(time.time() - t0) * 1000,
+def _bootstrap_acquire_enabled() -> bool:
+    return (
+        os.getenv("AEON_BOOTSTRAP_ACQUIRE", "").strip().lower() in _TRUTHY
+    ) or (
+        os.getenv("BOOTSTRAP_ACQUIRE", "").strip().lower() in _TRUTHY
     )
-    origin = request.headers.get("origin", "")
-    if origin and origin in ALLOWED_ORIGINS:
-        response.headers["Access-Control-Allow-Origin"] = origin
-    elif not origin:
-        response.headers["Access-Control-Allow-Origin"] = "*"
-    response.headers["Access-Control-Allow-Credentials"] = "true"
-    return response
+
+
+_BOOTSTRAP_ACQUIRE = _bootstrap_acquire_enabled()
+
+
+_DEFAULT_RATE_LIMIT = 60
+RATE_LIMIT = int(os.getenv("AEON_RATE_LIMIT", str(_DEFAULT_RATE_LIMIT)))
+RATE_WINDOW = 60.0
+# Anonymous (IP-keyed) traffic gets its own, separate budget so principal
+# traffic (user:/apikey:) is never starved by one slammed IP, and vice-versa.
+ANON_IP_RATE_LIMIT = int(os.getenv("AEON_ANON_IP_RATE_LIMIT", "60"))
+# The buckets are in-memory per process (AD-7). On a multi-worker deployment
+# each worker would otherwise enforce the FULL budget -> aggregate Nx. Setting
+# AEON_WORKERS=N makes every worker enforce budget/N so the aggregate matches
+# the configured value.
+_RATE_WORKERS = max(1, int(os.getenv("AEON_WORKERS", "1")))
+# X-Forwarded-For is NOT trusted by default: headers are client-controlled and
+# spoofable. Only when AEON_TRUST_PROXY=1 is the LAST hop (the address chosen
+# by the trusted upstream proxy, not the client) used as the client identity.
+_TRUST_PROXY = os.getenv("AEON_TRUST_PROXY", "") == "1"
+_rate_hits: dict = defaultdict(list)
+# Hardening Fix B: every 256th request we stop and sweep stale IP/user keys so
+# the per-process bucket store never grows without bound under churn of
+# distinct anonymous identities (resource-exhaustion area). A key whose newest
+# hit still sits inside the window is NEVER dropped, so budgeting semantics are
+# unchanged.
+_RATE_PRUNE_EVERY = 256
+_rate_requests_seen = 0
+
+# Oversized-payload guard (hardening area "oversized payloads"). Coarse HTTP
+# Content-Length ceiling, env-tunable; the fine-grained per-file cap stays in
+# core.security (MAX_UPLOAD_SIZE). Requests without a Content-Length
+# (chunked/streamed) are never gated here — API-level limits still apply.
+DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024 * 1024  # 1 GiB
+MAX_REQUEST_BYTES = int(os.getenv("AEON_MAX_REQUEST_BYTES", str(DEFAULT_MAX_REQUEST_BYTES)))
+
+# Hardening: default-denying browser security headers on every response
+# (audit FASE 1b residual: no CSP/Referrer-Policy/Permissions-Policy before).
+# CSP allows the jsdelivr CDN + inline so the Swagger UI at /docs keeps working
+# (fastapi 0.139 default; test_m7_cold_start asserts /docs 200). HSTS is
+# production-only so dev/localhost stays on plain HTTP.
+_SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; "
+        "img-src 'self' data: https://cdn.jsdelivr.net; "
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        "connect-src 'self' https://cdn.jsdelivr.net"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+}
+
+
+def _apply_security_headers(response) -> None:
+    for name, value in _SECURITY_HEADERS.items():
+        if not response.headers.get(name):
+            response.headers[name] = value
+    if os.getenv("AEON_ENV", "development").lower() in ("production", "prod"):
+        if not response.headers.get("Strict-Transport-Security"):
+            response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
+
+
+def _prune_rate_hits(force: bool = False) -> None:
+    """Drop rate-limit keys whose newest hit has left the window.
+
+    Called opportunistically every `_RATE_PRUNE_EVERY` requests on the hot
+    path; `force=True` (used by tests and by the reset path) additionally
+    compacts partway-stale buckets. A key whose newest hit still lies inside
+    the window is never dropped, so budgeting semantics are unchanged.
+    """
+    now = time.time()
+    cutoff = now - RATE_WINDOW
+    for key in list(_rate_hits):
+        hits = _rate_hits[key]
+        if not hits or hits[-1] < cutoff:
+            del _rate_hits[key]
+        elif force and hits[0] < cutoff:
+            _rate_hits[key] = [t for t in hits if t >= cutoff]
+
+
+def _process_budget(anon: bool) -> int:
+    # Anonymous traffic uses its own per-IP budget ONLY when a distinct anon
+    # limit is actually configured (either explicitly, or RATE_LIMIT itself
+    # differs from the default). Otherwise anonymous requests share the same
+    # numeric budget as principal traffic — the S3 value is the STRATIFIED KEY
+    # (user:/apikey:/ip:), not a different number by default. Monotonic under
+    # monkeypatched attrs in both the legacy (m7) and stratified (m6) suites.
+    use_anon = (
+        anon
+        and (ANON_IP_RATE_LIMIT != _DEFAULT_RATE_LIMIT
+             or RATE_LIMIT == _DEFAULT_RATE_LIMIT)
+        and ANON_IP_RATE_LIMIT != RATE_LIMIT
+    )
+    base = ANON_IP_RATE_LIMIT if use_anon else RATE_LIMIT
+    return max(1, base // _RATE_WORKERS)
+
+
+def _rate_key(request: Request) -> str:
+    """Identity for rate limiting, stratified by principal type:
+
+      - valid JWT session          -> user:<sub>
+      - valid API key (production) -> apikey:<sha256-prefix>  (stable, non-secret)
+      - anonymous                  -> ip:<socket host>
+
+    API-key requests used to fall back to IP — behind a proxy or on a shared
+    network that collapses every caller onto one address (audit F6-02).
+    """
+    token = token_from_request(request)
+    if token:
+        payload = decode_token(token)
+        username = (payload or {}).get("sub")
+        if username:
+            return f"user:{username}"
+    api_identity = api_key_identity(request)
+    if api_identity:
+        return api_identity
+    host = request.client.host if request.client else "unknown"
+    if _TRUST_PROXY:
+        xff = request.headers.get("x-forwarded-for", "")
+        hops = [h.strip() for h in xff.split(",") if h.strip()]
+        if hops:
+            host = hops[-1]
+    return f"ip:{host}"
 
 
 async def rate_limit_middleware(request: Request, call_next):
+    global _rate_requests_seen
     if request.method in ("POST", "PUT", "DELETE", "PATCH") and request.url.path.startswith("/api/"):
         now = time.time()
-        ip = request.client.host if request.client else "unknown"
-
-        if request.url.path.endswith("/reset"):
-            if not reset_store.check_and_record(ip, RESET_RATE_WINDOW, RESET_RATE_LIMIT):
-                log.warning("Reset rate limit hit for %s", ip)
-                metrics_collector.record_reset()
-                return JSONResponse(status_code=429, content=make_error(
-                    "rate_limit", "Reset limited to 3 per 5 minutes", component="main"
-                ).to_dict())
-
-        hits = _rate_hits[ip]
+        key = _rate_key(request)
+        budget = _process_budget(key.startswith("ip:"))
+        hits = _rate_hits[key]
         cutoff = now - RATE_WINDOW
         while hits and hits[0] < cutoff:
             hits.pop(0)
-        if len(hits) >= RATE_LIMIT:
-            return JSONResponse(status_code=429, content=make_error(
-                "rate_limit", "Too many requests", component="main"
-            ).to_dict())
+        if len(hits) >= budget:
+            log.warning("Rate limit hit for %s", key)
+            return JSONResponse(status_code=429, content={"detail": "Too many requests"})
         hits.append(now)
+    _rate_requests_seen += 1
+    if _rate_requests_seen >= _RATE_PRUNE_EVERY:
+        _rate_requests_seen = 0
+        _prune_rate_hits()
     return await call_next(request)
 
 
-NO_AUTH_PATHS = {
-    "/health",
-    "/metrics",
-    "/api/v1/auth/login",
-    "/api/v1/auth/register",
-    "/api/v1/stream/cognitive",
-    "/api/v1/stream/state",
-    "/api/v1/stream/statistics",
-    "/api/v1/accf/statistics",
-}
+async def body_limit_middleware(request: Request, call_next) -> object:
+    """Reject oversized payloads early via Content-Length (413).
 
-POWERUSER_ONLY_PATHS = {
-    "/api/v1/reset",
-    "/api/v1/web/scan",
-    "/api/v1/web/schedule",
-    "/api/v1/web/stop",
-    "/api/v1/web/perception/start",
-    "/api/v1/web/perception/stop",
-    "/api/v1/web/sources",
-    "/api/v1/stream/inject",
-    "/api/v1/dcf/start",
-    "/api/v1/dcf/stop",
-    "/api/v1/dcf/connect",
-    "/api/v1/dcf/disconnect",
-    "/api/v1/dcf/sync",
-    "/api/v1/dcf/discovery",
-}
-
-POWERUSER_PREFIXES = (
-    "/api/v1/snapshots/delete/",
-    "/api/v1/dcf/ccsf/",
-    "/api/v1/dcf/aeml/",
-    "/api/v1/accf/thinking/create-note",
-    "/api/v1/accf/telling/publish",
-)
+    Returns the 413 response when the declared body exceeds the ceiling, and
+    None otherwise (the caller keeps auth/rate for response. Chunked/streamed
+    requests (no Content-Length) fall through to the API layer, which still
+    enforces its own per-file / per-body caps."""
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith("/api/"):
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                if int(content_length) > MAX_REQUEST_BYTES:
+                    return JSONResponse(status_code=413, content={"detail": "Payload too large"})
+            except ValueError:
+                pass
+    return None
 
 
 async def auth_middleware(request: Request, call_next):
-    if request.method == "OPTIONS":
-        origin = request.headers.get("origin", "")
-        if origin and origin in ALLOWED_ORIGINS:
-            allow_origin = origin
-        elif not origin:
-            allow_origin = "*"
-        else:
-            allow_origin = ALLOWED_ORIGINS[0] if ALLOWED_ORIGINS else "*"
-        return Response(status_code=204, content=b"", headers={
-            "Access-Control-Allow-Origin": allow_origin,
-            "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
-            "Access-Control-Allow-Headers": "*",
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Max-Age": "600",
-        })
-    path = request.url.path
-    if path in NO_AUTH_PATHS:
-        return await call_next(request)
+    """Enforce authentication + role gate on mutating API paths.
 
-    auth_header = request.headers.get("Authorization", "")
-    user_info = None
+    Authorization boundary (PHASE 3, I-02 / P0-6.3): the middleware accepts
+    either a valid API key (core.security.verify_api_key, AEON_API_KEY) or a
+    valid JWT session (core.auth, Authorization header or httpOnly cookie).
+    Read paths and the explicitly exempt NO_AUTH_PATHS pass through.
 
-    if auth_header.startswith("Bearer "):
-        token = auth_header[7:]
-        payload = decode_token(token)
-        if payload:
-            user_info = {"username": payload["sub"], "role": payload["role"]}
+    ── Role gate (FIX 2, centralised) ──
+    ``POWER_ONLY_PREFIXES`` (core.security.is_power_only) covers the mutating
+    controllers the audit confirmed as role-boundary: reset/state mutators,
+    language/lil/language, memory, ethics assess, ontology/KG, evolution,
+    knowledge-graph, source continuum/evolution, snapshots/bootstrap non-boot,
+    web files, DCF, accf, fabric, adaptive, ethics/nudge, education, ethics.
+    These endpoints only answer to a JWT whose payload declares ``poweruser``
+    (the same surface ``Depends(require_poweruser)`` enforces per-route on the
+    handful of already-gated controllers — centralising it here removes the
+    per-file 769-signature divergence the audit flagged).
 
-    if not user_info:
-        cookie_token = request.cookies.get(AUTH_COOKIE_NAME, "")
-        if cookie_token:
-            payload = decode_token(cookie_token)
-            if payload:
-                user_info = {"username": payload["sub"], "role": payload["role"]}
+    Deliberate exemptions (kept public by audit confirmation, declared in
+    ``core.security.NO_AUTH_PATHS`` / ``is_auth_required``): health/ready/
+    metrics/version, SSE stream routes, /api/v1/auth/* register/login/logout,
+    ethics assess + nudge/acknowledge,
+    and user-real feedback/nudge endpoints. These are NOT role-gated.
 
-    if not user_info:
-        if is_auth_required(path) and not verify_api_key(request):
-            return JSONResponse(status_code=401, content=make_error(
-                "auth", "Missing or invalid token. Provide Authorization: Bearer <token> or X-API-Key header.",
-                component="main"
-            ).to_dict())
-        user_info = {"username": "apiuser", "role": "user"}
+    Development parity (main.py:162-165): with AEON_API_KEY unset,
+    ``verify_api_key`` returns True for every path, so both the API-key branch
+    (auth) and the JWT role-gate below are bypassed locally — identical to the
+    pre-FIX-2 middleware, keeping the dev/runtime suite behaviour unchanged.
+    """
+    if not is_auth_required(request.url.path):
+        return None
+    if verify_api_key(request):
+        # API-key authentication implies the poweruser identity (the key is the
+        # super-admin principal; P0-6.3). Consistent with require_poweruser
+        # semantics: an API key is a higher-trust credential than a bare JWT.
+        return None
+    token = token_from_request(request)
+    if token and decode_token(token):
+        _payload = decode_token(token)
+        if is_power_only(request.url.path, request.method) and _payload.get("role") != "poweruser":
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Poweruser role required"},
+            )
+        return None
+    return JSONResponse(
+        status_code=401,
+        content={"detail": "Authentication required"},
+    )
 
-    if user_info["role"] != "poweruser":
-        if path in POWERUSER_ONLY_PATHS or any(path.startswith(p) for p in POWERUSER_PREFIXES):
-            return JSONResponse(status_code=403, content=make_error(
-                "auth", "Poweruser role required for this operation.",
-                component="main"
-            ).to_dict())
 
-    request.state.user = user_info
-    return await call_next(request)
+def _perception_manager():
+    """The perception manager health and lifespan share (one per process)."""
+    from core.perception import PerceptionManager
+    if getattr(gs, "perception", None) is None:
+        gs.perception = PerceptionManager(
+            scanner_provider=lambda: getattr(gs, "scanner", None),
+            observatory=getattr(gs, "observatory", None),
+            loop_interval=120.0,
+        )
+    return gs.perception
+
+
+async def scheduled_scan_loop():
+    """The background scan loop (INV-15 entry point): the perception manager's loop.
+
+    It scans only while the restored scanner schedule is active, as before.
+    """
+    await _perception_manager()._scan_loop()
 
 
 async def periodic_save_loop():
     while True:
-        await asyncio.sleep(5)
+        await asyncio.sleep(3)
+        if maintenance_mode():
+            continue
         try:
             gs.persist()
         except Exception:
-            log.exception("periodic_save_loop: persist failed")
+            log.exception("Periodic save failed")
 
 
-def _run_memory_consolidation() -> None:
-    if hasattr(gs, 'cmc') and gs.cmc:
-        gs.cmc.consolidate(min_importance=0.3)
-        gs.cmc.forget(threshold=0.15)
-        gs.cmc.decay_step()
-    if hasattr(gs, 'memory') and hasattr(gs.memory, 'ephemeral'):
-        to_consolidate = []
-        for item in gs.memory.ephemeral.items:
-            if item.confidence > 0.6 and item.access_count > 3:
-                to_consolidate.append(item)
-        for item in to_consolidate:
-            gs.memory.promote_to_consolidated(item.id)
-    if hasattr(gs, 'memory') and hasattr(gs.memory, 'semantic_consolidation'):
-        gs.memory.semantic_consolidation()
-    if hasattr(gs, 'conversation_learning') and gs.conversation_learning:
-        gs.conversation_learning.consolidate_knowledge()
+_READ_PAUSE_SECONDS = 3.0
+_READ_UNITS = 5
 
 
-async def memory_consolidation_loop():
-    loop = asyncio.get_running_loop()
+async def background_reading_loop():
+    """Read the parts of the uploaded documents that were never read.
+
+    An upload reads only a first tenth of a document; this finishes it, a few
+    units at a time, through the same validated path. It runs only while the
+    result can be saved. ``AEON_BACKGROUND_READING=0`` turns it off.
+    """
     while True:
-        await asyncio.sleep(300)
+        await asyncio.sleep(_READ_PAUSE_SECONDS)
+        if maintenance_mode() or not is_canonical_writer():
+            continue
         try:
-            # Consolidation is CPU-bound: run it off the event loop so it
-            # never stalls request handling.
-            await loop.run_in_executor(None, _run_memory_consolidation)
+            out = await asyncio.to_thread(gs.source_continuum.read_next_unseen, _READ_UNITS)
+            if out["units_processed"]:
+                gs.mark_dirty()
         except Exception:
-            log.exception("Memory consolidation cycle failed")
+            log.exception("Background reading failed")
+
+
+_QUALITY_FIRST_SECONDS = 20.0
+_QUALITY_EVERY_SECONDS = 600.0
+
+
+async def quality_loop():
+    """Check the knowledge in the background and write down what changed.
+
+    The first check also reads the documents again (about 5 s), so no question
+    has to wait for it. It runs only with ``AEON_KNOWLEDGE_QUALITY`` on.
+    """
+    pause = _QUALITY_FIRST_SECONDS
+    while True:
+        await asyncio.sleep(pause)
+        pause = _QUALITY_EVERY_SECONDS
+        try:
+            saved = is_canonical_writer() and not maintenance_mode()
+            await asyncio.to_thread(gs.quality.record if saved else gs.quality.census)
+        except Exception:
+            log.exception("Knowledge quality check failed")
+
+
+def _shutdown_state_ok() -> bool:
+    """Durability check used after the shutdown flush: the canonical state file
+    must exist, parse, and validate. Nothing less counts as persisted."""
+    try:
+        from core.persistence import SAVE_PATH
+        from core.persistence_safety import validate_state_dict
+
+        if not os.path.exists(SAVE_PATH):
+            return False
+        with open(SAVE_PATH, "r", encoding="utf-8") as fh:
+            import json
+
+            data = json.load(fh)
+        ok, _issues = validate_state_dict(data)
+        return bool(ok)
+    except Exception:
+        return False
+
+
+# W1 — CognitiveBootstrap gap (OPZIONE A): autonomous acquisition at startup.
+# The identity claims AEON "apprende autonomamente fonti web e documenti
+# all'avvio"; the boot cycle previously never invoked the acquisition path, so
+# nothing ABNORMALLY entered the KG on boot. This wires the EXISTING
+# KAE-sanctioned hook (foundation corpus → SourceContinuum reingest → candidates
+# → validation → KG, INV-11), gated by:
+#   * explicit opt-in (AEON_BOOTSTRAP_ACQUIRE=1) — safe default OFF;
+#   * maintenance mode OFF — a frozen canonical must stay byte-stable.
+# Only the acquisition hook is used (NOT full bootstrap(): that would downgrade
+# current_maturity and grow validation_results on every start).
+def _maybe_acquire_foundation_at_startup() -> dict | None:
+    if not (_BOOTSTRAP_ACQUIRE and not maintenance_mode()):
+        return None
+    try:
+        continuum = getattr(gs, "source_continuum", None)
+        if continuum is None:
+            return None
+        acq = gs.bootstrap.acquire_foundation_knowledge(continuum)
+        log.info("Startup foundation acquisition: decision=%s validated=%s nodes_delta=%s",
+                 acq.get("decision"), acq.get("validated"), acq.get("nodes_delta"))
+        return acq
+    except Exception:
+        log.exception("Startup foundation acquisition failed")
+        return None
+
+
+# W2 — WebScanner store callback at boot. The route layer lazily wires the real
+# KAE callback only when /api/v1/web/scan is first hit; until then the scanner
+# keeps the no-op placeholder and any schedule resumed from the restored state
+# silently drops scanned knowledge. Wiring it here means a persisted/resumed
+# schedule feeds the KG via the same sanctioned callback as an explicit web scan
+# (no threshold change, allowlist only).
+def _maybe_wire_scanner_at_boot() -> bool:
+    if maintenance_mode():
+        return False
+    try:
+        from api.routes.web_files import _wire_scanner
+        _wire_scanner()
+        return True
+    except Exception:
+        log.exception("Startup scanner wiring failed")
+        return False
+
+
+def _declare_launch_policy() -> dict:
+    """Announce the launch contract at boot and claim the writer role if allowed.
+
+    Fail-closed, never fatal: an undeclared runtime serves and reasons, it just
+    does not write the canonical. The declaration is unconditional and loud so
+    the operator does not have to remember which env var exists.
+    """
+    report = launch_report()
+    _policy = report["policy"]
+    if report["canonical_write_capability"]:
+        ok, reason = acquire_canonical_writer_lock(SAVE_PATH, owner="aeon.runtime")
+        report["writer_lock"] = launch_report()["writer_lock"]
+        if ok:
+            log.warning(
+                "LAUNCH POLICY: %s=authorised — this runtime WILL write the "
+                "canonical (%s) every %ss of activity, and on exit. Any "
+                "certification of that blob is invalidated by this process.",
+                POLICY_ENV, SAVE_PATH, int(_SAVE_INTERVAL),
+            )
+        else:
+            log.error(
+                "LAUNCH POLICY: authorised but the canonical writer lock was "
+                "refused (%s). This runtime is READ-ONLY for the canonical; "
+                "another live runtime owns it. Serving continues.",
+                reason,
+            )
+    elif not report["policy_recognised"]:
+        log.error(
+            "LAUNCH POLICY: %s=%r is not a recognised policy. Fail-closed: this "
+            "runtime is READ-ONLY for the canonical. Accepted values: "
+            "read_only | authorised.", POLICY_ENV, report["policy_env"],
+        )
+    else:
+        log.warning(
+            "LAUNCH POLICY: %s is unset -> READ-ONLY. This runtime never writes "
+            "the canonical (autosave and the shutdown flush are refused). Set "
+            "%s=authorised to allow persistence writes, which invalidates any "
+            "certification of %s while it runs.",
+            POLICY_ENV, POLICY_ENV, SAVE_PATH,
+        )
+    return report
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from core.auth import ensure_admin_user
-    ensure_admin_user()
-
-    crypto_check = crypto_health_check()
-    if crypto_check["status"] != "ok":
-        if IS_PRODUCTION:
-            raise RuntimeError(
-                f"Crypto subsystem unavailable at startup: {crypto_check['error']}"
-            )
-        log.warning(
-            "Crypto subsystem degraded (AEON_ENV=%s): %s",
-            AEON_ENV, crypto_check["error"],
-        )
-
-    observatory = getattr(gs, "observatory", None)
-    if observatory is not None:
-        try:
-            observatory.record_system_security_check(
-                status="ok" if is_auth_required("/api/v1/ask") else "degraded",
-                environment=AEON_ENV,
-                production=bool(IS_PRODUCTION),
-                rate_limit_per_minute=RATE_LIMIT,
-                auth_required=is_auth_required("/api/v1/ask"),
-                allowed_origins=len(ALLOWED_ORIGINS),
-            )
-            observatory.record_crypto_health_check(
-                status="ok" if crypto_check.get("status") == "ok" else "failed",
-                algorithm=crypto_check.get("algorithm", "unknown"),
-                pynacl_available=crypto_check.get("pynacl_available", False),
-                sign_roundtrip=bool(crypto_check.get("sign_roundtrip")),
-                error=crypto_check.get("error", ""),
-            )
-        except Exception:
-            log.debug("Observatory startup events failed", exc_info=True)
-
     try:
-        gs.restore()
-    except Exception:
-        log.exception("State restore at startup failed")
-    runtime_task = asyncio.create_task(gs.runtime.start(), name="aeon:runtime")
+        from core.auth import ensure_admin_user
 
-    if perception.autostart:
-        await perception.start()
-        log.info("PerceptionManager started (AEON_PERCEPTION_AUTOSTART=true)")
+        ensure_admin_user()
+    except RuntimeError as exc:
+        log.error("Startup refused: %s", exc)
+        raise
+    _declare_launch_policy()
+    restored = gs.restore()
+    if restored:
+        log.info("State restored from state.json")
     else:
-        log.info(
-            "PerceptionManager idle — external acquisition disabled "
-            "(AEON_PERCEPTION_AUTOSTART=false); start it manually when needed"
-        )
+        log.info("Fresh start — no prior state found")
+    _dimensions = gs.engine.dimension_status()
+    if not _dimensions["coherent"]:
+        log.error("Encoder cannot read the restored neurons, /ask is degraded: %s", _dimensions)
+    gs.ensure_neural_population()
 
-    asyncio.create_task(periodic_save_loop(), name="aeon:save")
-    asyncio.create_task(memory_consolidation_loop(), name="aeon:consolidation")
+    _maybe_acquire_foundation_at_startup()
+    _maybe_wire_scanner_at_boot()
 
-    try:
-        import api.routes.aeml as aeml_routes
-        from core.dcf.aeml.config import AEMLConfig
-        from core.dcf.aeml.engine import AEMLEngine
-        aeml_routes._engine = AEMLEngine(AEMLConfig.from_env())
-        log.info("AEML engine initialized")
-    except Exception:
-        log.warning("AEML engine not available — skipping")
-
-    try:
-        from api.routes.dcf import init_dcf_engine
-        from core.dcf.config import DCFConfig
-        dcf_cfg = DCFConfig.from_env()
-        if dcf_cfg.enabled:
-            engine = init_dcf_engine(
-                aeon_id=dcf_cfg.aeon_id or f"aeon_{os.uname().nodename}",
-                config=dcf_cfg,
-                event_bus=gs.event_bus,
-                knowledge_graph=gs.knowledge_graph,
-                memory=gs.memory,
-                self_model=gs.self_model,
-                truth_engine=gs.truth_engine,
-            )
-            engine.load_state()
-            await engine.start()
-            log.info("DCF engine started (aeon_id=%s)", dcf_cfg.aeon_id or f"aeon_{os.uname().nodename}")
-    except Exception:
-        log.warning("DCF engine not available or disabled — skipping")
-
-    try:
-        if getattr(gs, "accf_thinking", None) and gs.accf_config.enabled:
-            asyncio.create_task(gs.accf_thinking.start(), name="aeon:accf_thinking")
-            asyncio.create_task(gs.accf_telling.start(), name="aeon:accf_telling")
-            log.info("ACCF Engines started (Thinking + Telling)")
-    except Exception:
-        log.warning("ACCF not available — skipping")
-
+    _runtime_task = asyncio.create_task(gs.runtime.start())
+    perception = _perception_manager()
+    await perception.start()
+    save_task = asyncio.create_task(periodic_save_loop())
+    reading_task = (asyncio.create_task(background_reading_loop())
+                    if os.environ.get("AEON_BACKGROUND_READING", "1") != "0" else None)
+    quality_task = asyncio.create_task(quality_loop()) if knowledge_quality_enabled() else None
     log.info("CognitiveRuntime started — continuous life cycle active")
     yield
-
-    from core.shutdown import ordered_shutdown
+    await gs.runtime.stop()
+    await perception.cancel_loop()
+    if reading_task is not None:
+        reading_task.cancel()
+    if quality_task is not None:
+        quality_task.cancel()
+    save_task.cancel()
     try:
-        report = await ordered_shutdown(perception=perception)
-        log.info("Ordered shutdown complete: %s", report)
-    except Exception:
-        log.exception("Ordered shutdown failed")
-    gs.persist()
-    # Wait for the background save daemon to finish (else it dies mid-write
-    # when the process exits, leaving a truncated/corrupt state.json).
-    gs.flush(timeout=10.0)
+        await save_task
+    except asyncio.CancelledError:
+        pass
+    # M4.4: shutdown must flush pending dirty state durably BEFORE exit.
+    # STOP accepting mutations -> force full save -> block until the write
+    # completes -> then terminate. Never rely on the daemon save thread racing
+    # process exit. Hardening Fix B: bounded retries so a transient write
+    # failure on the save thread does not end the process with durable state
+    # guaranteed lost.
+    persist_attempt = 0
+    while persist_attempt < 3:
+        persist_attempt += 1
+        # Canonical write governance: this is AUTOMATIC shutdown persistence, not
+        # an authorised maintenance write. It therefore passes NO capability, so
+        # when maintenance mode is ON every attempt below is refused by
+        # core.maintenance.authorize_canonical_write and the certified blob stays
+        # byte-stable across exit (the retry loop cannot escalate past the gate:
+        # each attempt re-enters persist() with force=True and no capability).
+        # An operator who really must write under the freeze has to hold a
+        # MaintenanceCapability from core.maintenance.maintenance_write.
+        gs.persist(force=True)
+        if gs.flush(timeout=30) and _shutdown_state_ok():
+            break
+        log.warning("Shutdown flush attempt %d did not confirm persistence", persist_attempt)
+    if not _shutdown_state_ok():
+        log.error("Shutdown could not durably persist state")
+    # In-memory only: _prune_rate_hits touches the _rate_hits dict and never the
+    # disk. Its `force` compacts partway-stale buckets and is unrelated to
+    # persistence, so it needs no capability.
+    _prune_rate_hits(force=True)
+    # Give up the canonical writer role only AFTER the shutdown flush, so the
+    # flush was a legitimate writer. flock is released by the kernel at exit
+    # regardless; doing it here makes the hand-off observable in the log and
+    # lets a successor runtime take over immediately instead of waiting.
+    release_canonical_writer_lock()
 
 
 app = FastAPI(
@@ -379,108 +554,170 @@ app = FastAPI(
 )
 
 
+EMBEDDING_DEGRADED_ANSWER = (
+    "Non posso rispondere adesso: il modello che interpreta le domande non è "
+    "disponibile. La conoscenza salvata è intatta. Controlla la cache del modello "
+    "e riavvia AEON."
+)
+
+
+def _embedding_degraded_response(request: Request) -> Optional[JSONResponse]:
+    """Honest abstention for /ask when the encoder cannot read the neurons."""
+    if request.method != "POST" or request.url.path != "/api/v1/ask":
+        return None
+    status = gs.engine.dimension_status()
+    if status["coherent"]:
+        return None
+    return JSONResponse(content={
+        "answer": EMBEDDING_DEGRADED_ANSWER,
+        "confidence": 0.0,
+        "doubt": 1.0,
+        "learning_event": False,
+        "verdict": "degraded",
+        "response_mode": "degraded",
+        "knowledge_status": "unavailable",
+        "embedding_status": status,
+    })
+
+
 @app.middleware("http")
 async def catch_all_errors(request: Request, call_next):
+    started = time.perf_counter()
+    response = await _handle_request(request, call_next)
     try:
-        async def _chain(req):
-            resp = await auth_middleware(req, lambda r: rate_limit_middleware(r, lambda r2: response_cache_middleware(r2, call_next)))
-            return resp
-        return await timing_middleware(request, _chain)
-    except Exception as exc:
-        log.exception("Unhandled error in %s %s", request.method, request.url.path)
-        return JSONResponse(
-            status_code=500,
-            content=make_error(
-                "internal", "Internal server error",
-                component=request.url.path,
-                exc_info=exc,
-            ).to_dict(),
+        from core.error_handling import metrics_collector
+        metrics_collector.record_request(
+            request.url.path, request.method, int(response.status_code),
+            (time.perf_counter() - started) * 1000.0,
         )
+    except Exception as exc:  # telemetry never breaks a response
+        log.debug("request metrics not recorded: %s", exc)
+    return response
 
 
+async def _handle_request(request: Request, call_next):
+    try:
+        short = await body_limit_middleware(request, call_next)
+        if short is not None:
+            _apply_security_headers(short)
+            return short
+        auth_resp = await auth_middleware(request, call_next)
+        if auth_resp is not None:
+            _apply_security_headers(auth_resp)
+            return auth_resp
+        degraded = _embedding_degraded_response(request)
+        if degraded is not None:
+            _apply_security_headers(degraded)
+            return degraded
+        response = await rate_limit_middleware(request, call_next)
+        _apply_security_headers(response)
+        return response
+    except Exception as _e:
+        log.exception("Unhandled error in %s %s", request.method, request.url.path)
+        resp = JSONResponse(status_code=500, content={"detail": "Internal server error"})
+        _apply_security_headers(resp)
+        return resp
+
+
+# The frontend reaches the API through same-origin rewrites, so no other site
+# needs access unless the deployer lists it (core.security.ALLOWED_ORIGINS, the
+# same list that refuses dev parity to cross-site browser requests).
+ALLOW_CREDENTIALS = "*" not in ALLOWED_ORIGINS
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=ALLOW_CREDENTIALS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(router, prefix="/api/v1")
+
+
+def launch_health() -> dict:
+    """The launch contract, flattened for ``/health`` (live, never a snapshot)."""
+    report = launch_report()
+    return {
+        "persistence_policy": report["policy"],
+        "durable": durability_report()["durable"],
+        "persistence_policy_env": report["policy_env"],
+        "persistence_policy_recognised": report["policy_recognised"],
+        "canonical_write_capability": report["canonical_write_capability"],
+        "canonical_writer_lock": report["writer_lock"]["held"],
+        "canonical_writer_incumbent_pid": report["writer_lock"]["incumbent_pid"],
+        "canonical_write_refusals": report["refusals"],
+        "last_lock_refusal": report["last_lock_refusal"],
+    }
 
 
 @app.get("/health")
 async def health():
-    from core.health import collect as collect_health
-    crypto_check = crypto_health_check()
-    observatory = getattr(gs, "observatory", None)
-    if observatory is not None and hasattr(observatory, "record_crypto_health_check"):
-        try:
-            observatory.record_crypto_health_check(
-                status="ok" if crypto_check.get("status") == "ok" else "failed",
-                algorithm=crypto_check.get("algorithm", "unknown"),
-                pynacl_available=bool(crypto_check.get("pynacl_available")),
-                sign_roundtrip=bool(crypto_check.get("sign_roundtrip")),
-                error=crypto_check.get("error", ""),
-            )
-        except Exception:
-            log.debug("Observatory crypto event failed", exc_info=True)
+    components = collect(gs, getattr(gs, "perception", None))
+    crypto = components.get("crypto_signing", {})
+    perception = components.get("perception", {})
+    gs.observatory.record_crypto_health_check(
+        status="ok" if crypto.get("status") == "healthy" else crypto.get("status", "failed"),
+        algorithm=crypto.get("algorithm", "unknown"),
+        pynacl_available=crypto.get("pynacl_available", False),
+        sign_roundtrip=crypto.get("sign_roundtrip", False),
+    )
     return {
         "status": "alive",
         "system": "AEON",
-        "crypto": crypto_check,
-        "perception": perception.status(),
-        "components": collect_health(gs, perception),
+        "crypto": crypto,
+        "perception": perception,
+        "components": components,
+        "maintenance_mode": maintenance_mode(),
+        "maintenance_active_for": round(maintenance_active_for(), 1),
+        # Auditability of the frozen canonical's gate (finding F4): the *use*
+        # side, not only issuance. `count` is the ring-buffer size; the last
+        # decision exposes reason + capability fields so "was a capability used,
+        # and was it accepted?" is answerable from a health check.
+        "canonical_write_audit_count": canonical_write_audit_count(),
+        "last_canonical_write_decision": last_canonical_write_decision(),
+        # Launch contract (core.launch_policy), read LIVE rather than from a
+        # boot snapshot: refusals accumulate over the process lifetime, and a
+        # snapshot would both go stale and NameError if the app is served without
+        # the lifespan having run. Present so that "is this stack a canonical
+        # writer?" is answerable from a health check, not from operator memory.
+        **launch_health(),
     }
 
 
 @app.get("/metrics")
 async def metrics():
-    stats = metrics_collector.get_stats()
-    stats["crypto"] = crypto_health_check()
-    return stats
+    from core.error_handling import metrics_collector
+    return metrics_collector.get_stats()
 
 
 @app.get("/api/v1/system/process-info")
-async def system_process_info():
-    import asyncio
-    import os
-    import time
+async def process_info():
     try:
-        import psutil
-        proc = psutil.Process(os.getpid())
-        mem = proc.memory_info()
+        import psutil  # type: ignore
+    except Exception:
+        psutil = None  # type: ignore
+
+    if psutil is not None:
         vm = psutil.virtual_memory()
         disk = psutil.disk_usage("/")
-        loop = asyncio.get_running_loop()
-        proc.cpu_percent(None)
-        cpu_pct = await loop.run_in_executor(None, proc.cpu_percent)
+        proc = psutil.Process()
         return {
-            "pid": os.getpid(),
-            "cpu_percent": cpu_pct,
-            "rss_bytes": mem.rss,
-            "vms_bytes": mem.vms,
-            "rss_mb": round(mem.rss / 1024 / 1024, 1),
-            "system_total_ram_mb": round(vm.total / 1024 / 1024, 0),
+            "cpu_percent": psutil.cpu_percent(interval=None),
             "system_used_ram_pct": vm.percent,
-            "system_used_ram_mb": round(vm.used / 1024 / 1024, 0),
-            "disk_total_gb": round(disk.total / 1024 / 1024 / 1024, 1),
-            "disk_used_gb": round(disk.used / 1024 / 1024 / 1024, 1),
+            "system_total_ram_mb": round(vm.total / (1024 * 1024), 1),
+            "rss_mb": round(proc.memory_info().rss / (1024 * 1024), 1),
             "disk_percent": disk.percent,
-            "num_threads": proc.num_threads(),
-            "uptime_seconds": time.time() - psutil.boot_time(),
-            "python_version": f"{os.sys.version_info.major}.{os.sys.version_info.minor}.{os.sys.version_info.micro}",
-            "platform": os.name,
+            "pid": proc.pid,
         }
-    except ImportError:
-        import sys
-        return {
-            "pid": os.getpid(),
-            "python_version": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
-            "platform": os.name,
-            "note": "Install psutil for detailed metrics: pip install psutil",
-        }
-
-
-app.include_router(router, prefix="/api/v1")
-
-# Wire-level DCF listener: peers POST to the bare ``/dcf/message`` path
-# (see DCF NetworkManager._peer_url), so expose it without the /api/v1
-# prefix as well.
-from api.routes.dcf import message_router as dcf_message_wire_router
-
-app.include_router(dcf_message_wire_router)
+    return {
+        "cpu_percent": None,
+        "system_used_ram_pct": None,
+        "system_total_ram_mb": None,
+        "rss_mb": None,
+        "disk_percent": None,
+        "pid": None,
+    }
 
 
 if __name__ == "__main__":

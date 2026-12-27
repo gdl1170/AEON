@@ -60,7 +60,7 @@ class KnowledgeIntegrationOperator:
 
     def _evaluate_coherence(self, knowledge: Dict) -> float:
         total = knowledge.get("total_items", 0)
-        concepts = knowledge.get("total_concepts", 0)
+        _concepts = knowledge.get("total_concepts", 0)
         relations = knowledge.get("total_relations", 0)
         if total == 0:
             return 1.0

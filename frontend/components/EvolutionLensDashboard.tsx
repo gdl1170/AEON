@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { useLiveRefresh } from "../lib/polling";
 
 interface TimelineEntry {
   timestamp: number;
@@ -83,7 +84,7 @@ function Badge({ children, color = "purple" }: { children: React.ReactNode; colo
     gray: "bg-gray-500/20 text-gray-300 border-gray-500/30",
   };
   return (
-    <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${colors[color] || colors.gray}`}>
+    <span className={`px-2 py-0.5 rounded text-2xs font-medium border ${colors[color] || colors.gray}`}>
       {children}
     </span>
   );
@@ -132,9 +133,7 @@ export default function EvolutionLensDashboard() {
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useLiveRefresh(load, 10000);
 
   const runExplain = async (name: string) => {
     if (!name) return;
@@ -156,7 +155,7 @@ export default function EvolutionLensDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6 space-y-4">
+    <div className="p-4 sm:p-6 space-y-4">
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-sm font-bold">L</div>
@@ -179,10 +178,8 @@ export default function EvolutionLensDashboard() {
           <button
             key={n.key}
             onClick={() => setTab(n.key)}
-            className={`px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
-              tab === n.key
-                ? "bg-violet-600 text-white"
-                : "bg-gray-800/60 text-gray-400 hover:bg-gray-700/60"
+            className={`tab-pill ${
+              tab === n.key ? "is-active" : ""
             }`}
           >
             {n.label}
@@ -198,11 +195,11 @@ export default function EvolutionLensDashboard() {
             <div className="text-3xl font-bold text-primary">
               {Math.round((summary.knowledge_growth || 0) * 100)}%
             </div>
-            <div className="mt-2 text-[11px] text-gray-400">
+            <div className="mt-2 text-2xs text-gray-400">
               <div>Nuove relazioni: <b className="text-white">{summary.new_relations}</b></div>
             </div>
             {summary.explanation && (
-              <p className="mt-2 text-[10px] text-gray-500 leading-relaxed">{summary.explanation}</p>
+              <p className="mt-2 text-2xs text-gray-500 leading-relaxed">{summary.explanation}</p>
             )}
           </SectionCard>
 
@@ -238,7 +235,7 @@ export default function EvolutionLensDashboard() {
 
           <SectionCard title={`Incertezze (${summary.uncertainties.length})`}>
             {summary.uncertainties.length ? (
-              <ul className="space-y-1 text-[11px] text-yellow-200/80">
+              <ul className="space-y-1 text-2xs text-yellow-200/80">
                 {summary.uncertainties.slice(0, 5).map((u, i) => <li key={i}>• {u}</li>)}
               </ul>
             ) : (
@@ -248,7 +245,7 @@ export default function EvolutionLensDashboard() {
 
           <SectionCard title={`Domande aperte (${summary.open_questions.length})`}>
             {summary.open_questions.length ? (
-              <ul className="space-y-1 text-[11px] text-gray-300">
+              <ul className="space-y-1 text-2xs text-gray-300">
                 {summary.open_questions.slice(0, 5).map((q, i) => <li key={i}>• {q}</li>)}
               </ul>
             ) : (
@@ -258,7 +255,7 @@ export default function EvolutionLensDashboard() {
 
           {snapshot && (
             <SectionCard title="Snapshot sistemi" className="md:col-span-2 xl:col-span-3">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-[11px] text-gray-400">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-2xs text-gray-400">
                 <div>Concetti: <b className="text-white">{snapshot.concepts?.total ?? 0}</b>
                   <span className="text-gray-500"> ({snapshot.concepts?.named ?? 0} nominati, {snapshot.concepts?.emergent ?? 0} emergenti)</span>
                 </div>
@@ -280,14 +277,14 @@ export default function EvolutionLensDashboard() {
           <div className="space-y-1.5 max-h-[70vh] overflow-y-auto pr-1">
             {timeline.map((t, i) => (
               <div key={i} className="flex items-start gap-2 border-b border-white/5 pb-1.5">
-                <div className="w-28 shrink-0 text-[10px] text-gray-500 font-mono">{fmtTs(t.timestamp)}</div>
+                <div className="w-28 shrink-0 text-2xs text-gray-500 font-mono">{fmtTs(t.timestamp)}</div>
                 <Badge color={eventColor(t.event_type)}>{t.event_type}</Badge>
-                <div className="text-[11px] text-gray-400 w-28 shrink-0">{t.source}</div>
+                <div className="text-2xs text-gray-400 w-28 shrink-0">{t.source}</div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[11px] text-white truncate">{t.concept}</div>
-                  {t.explanation && <div className="text-[10px] text-gray-500 truncate">{t.explanation}</div>}
+                  <div className="text-2xs text-white truncate">{t.concept}</div>
+                  {t.explanation && <div className="text-2xs text-gray-500 truncate">{t.explanation}</div>}
                 </div>
-                <div className="text-[10px] text-gray-500 shrink-0">{fmtAge(t.age)} fa · conf {t.confidence.toFixed(2)}</div>
+                <div className="text-2xs text-gray-500 shrink-0">{fmtAge(t.age)} fa · conf {t.confidence.toFixed(2)}</div>
               </div>
             ))}
             {!timeline.length && <div className="text-xs text-gray-500">Nessun evento registrato ancora</div>}
@@ -299,17 +296,17 @@ export default function EvolutionLensDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {concepts.map((c) => (
             <SectionCard key={c.name} title={c.name}>
-              <div className="flex flex-wrap gap-1.5 text-[10px]">
+              <div className="flex flex-wrap gap-1.5 text-2xs">
                 <Badge color={c.is_emergent ? "yellow" : "purple"}>
                   {c.is_emergent ? "emergente" : "CONCEPT"}
                 </Badge>
                 <Badge>conf {c.confidence.toFixed(2)}</Badge>
                 <Badge>stab {c.stability.toFixed(2)}</Badge>
               </div>
-              <div className="mt-2 text-[10px] text-gray-500">formato: {fmtTs(c.formed_at)}</div>
+              <div className="mt-2 text-2xs text-gray-500">formato: {fmtTs(c.formed_at)}</div>
               <button
                 onClick={() => runExplain(c.name)}
-                className="mt-2 text-[10px] text-primary hover:text-primary/80 underline"
+                className="mt-2 text-2xs text-primary hover:text-primary/80 underline"
               >
                 perché lo conosco? →
               </button>
@@ -349,9 +346,9 @@ export default function EvolutionLensDashboard() {
               <p className="text-xs text-gray-300 leading-relaxed">{explain.explanation}</p>
               {explain.provenance.length > 0 && (
                 <div className="mt-3 space-y-1">
-                  <div className="text-[10px] text-gray-500 uppercase tracking-wider">Provenienza</div>
+                  <div className="text-2xs text-gray-500 uppercase tracking-wider">Provenienza</div>
                   {explain.provenance.map((p, i) => (
-                    <div key={i} className="flex items-start gap-2 text-[11px] text-gray-400 border-b border-white/5 pb-1">
+                    <div key={i} className="flex items-start gap-2 text-2xs text-gray-400 border-b border-white/5 pb-1">
                       <span className="w-24 shrink-0 text-gray-500 font-mono">{fmtTs(p.timestamp)}</span>
                       <span className="w-32 shrink-0">{p.event_type}</span>
                       <span className="w-32 shrink-0">{p.source}</span>

@@ -7,11 +7,11 @@ function TrustBar({ value, label }: { value: number; label: string }) {
   const color = pct > 70 ? "bg-green-500" : pct > 40 ? "bg-yellow-500" : "bg-red-500";
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[10px] font-mono text-gray-500 w-24 shrink-0">{label}</span>
+      <span className="text-2xs font-mono text-gray-500 w-24 shrink-0">{label}</span>
       <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
         <div className={`h-full rounded-full transition-all duration-500 ${color}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-[10px] font-mono text-gray-400 w-10 text-right">{pct.toFixed(0)}%</span>
+      <span className="text-2xs font-mono text-gray-400 w-10 text-right">{pct.toFixed(0)}%</span>
     </div>
   );
 }
@@ -25,29 +25,30 @@ export default function TrustDashboardPage() {
     fetchPeers();
   }, []);
 
-  const sorted = [...trust].sort((a, b) => {
+  const trustList = trust ?? [];
+  const sorted = [...trustList].sort((a, b) => {
     if (sortBy === "trust") return b.trust - a.trust;
     return 0;
   });
 
-  const avgTrust = trust.length ? trust.reduce((s, t) => s + t.trust, 0) / trust.length : 0;
-  const highTrust = trust.filter(t => t.trust > 0.7).length;
-  const lowTrust = trust.filter(t => t.trust < 0.3).length;
+  const avgTrust = trustList.length ? trustList.reduce((s, t) => s + t.trust, 0) / trustList.length : 0;
+  const highTrust = trustList.filter(t => t.trust > 0.7).length;
+  const lowTrust = trustList.filter(t => t.trust < 0.3).length;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="glass rounded-lg p-3 text-center">
           <div className="text-2xl font-bold text-white">{(avgTrust * 100).toFixed(0)}%</div>
-          <div className="text-[10px] text-gray-500">Average Trust</div>
+          <div className="text-2xs text-gray-500">Average Trust</div>
         </div>
         <div className="glass rounded-lg p-3 text-center">
           <div className="text-2xl font-bold text-green-400">{highTrust}</div>
-          <div className="text-[10px] text-gray-500">High Trust (70%+)</div>
+          <div className="text-2xs text-gray-500">High Trust (70%+)</div>
         </div>
         <div className="glass rounded-lg p-3 text-center">
           <div className="text-2xl font-bold text-red-400">{lowTrust}</div>
-          <div className="text-[10px] text-gray-500">Low Trust (30%-)</div>
+          <div className="text-2xs text-gray-500">Low Trust (30%-)</div>
         </div>
       </div>
 
@@ -59,7 +60,7 @@ export default function TrustDashboardPage() {
         >
           <option value="trust">Highest Trust</option>
         </select>
-        <span className="text-[10px] text-gray-500">{trust.length} peers tracked</span>
+        <span className="text-2xs text-gray-500">{trust.length} peers tracked</span>
       </div>
 
       <div className="space-y-2">
@@ -74,7 +75,7 @@ export default function TrustDashboardPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   {peer && (
-                    <span className="text-[10px] text-gray-500">
+                    <span className="text-2xs text-gray-500">
                       {peer.latency ? `${(peer.latency * 1000).toFixed(0)}ms` : "—"}
                     </span>
                   )}

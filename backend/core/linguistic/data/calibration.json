@@ -1,0 +1,146 @@
+{
+ "measured_on": "90 frasi annotate a mano (blind)",
+ "set": "blind",
+ "sentences": 90,
+ "date": "2026-12-25",
+ "version": "alie/1+lexicon/1+predicates/1+text/1+languages/1+morphology/1+tagging/1+grammar/1+context/1+parsing/1+references/1+linking/1+errors/1+control/1",
+ "components": {
+  "disambiguation": {
+   "all": [
+    21,
+    21
+   ],
+   "ways": {
+    "frase": [
+     14,
+     14
+    ],
+    "unico": [
+     7,
+     7
+    ]
+   }
+  },
+  "grammar": {
+   "all": [
+    662,
+    678
+   ],
+   "ways": {
+    "ignota, lettura netta": [
+     0,
+     1
+    ],
+    "ignota, letture vicine": [
+     1,
+     2
+    ],
+    "ignota, una lettura": [
+     1,
+     1
+    ],
+    "nome riconosciuto dalla maiuscola": [
+     19,
+     21
+    ],
+    "nota, lettura netta": [
+     133,
+     136
+    ],
+    "nota, letture vicine": [
+     42,
+     50
+    ],
+    "nota, una lettura": [
+     466,
+     467
+    ]
+   }
+  },
+  "language": {
+   "all": [
+    90,
+    92
+   ],
+   "ways": {
+    "chiara": [
+     59,
+     59
+    ],
+    "incerta": [
+     2,
+     4
+    ],
+    "netta": [
+     29,
+     29
+    ]
+   }
+  },
+  "lemma": {
+   "all": [
+    670,
+    678
+   ],
+   "ways": {
+    "ipotesi": [
+     22,
+     25
+    ],
+    "lessico": [
+     333,
+     338
+    ],
+    "paradigma": [
+     44,
+     44
+    ],
+    "parola grammaticale": [
+     271,
+     271
+    ]
+   }
+  },
+  "predicate": {
+   "all": [
+    42,
+    51
+   ],
+   "ways": {
+    "espressione": [
+     23,
+     29
+    ],
+    "essere": [
+     19,
+     22
+    ]
+   }
+  },
+  "reference": {
+   "all": [
+    4,
+    4
+   ],
+   "ways": {
+    "nominal": [
+     1,
+     1
+    ],
+    "relative": [
+     3,
+     3
+    ]
+   }
+  }
+ },
+ "also": {
+  "predicate": {
+   "nome": {
+    "right": 76,
+    "cases": 94,
+    "measured_on": "tutte le relazioni dette con un nome («è un componente di», «è un esempio di», «sono due linguaggi») lette nei 32 documenti, giudicate una a una il 26 dicembre 2026: 76 giuste, 13 incomplete, 5 sbagliate"
+   }
+  }
+ }
+}

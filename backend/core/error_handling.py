@@ -7,8 +7,9 @@ import threading
 import time
 import traceback
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from core.state_artifacts import state_artifact_path, write_state_artifact
 
 log = logging.getLogger("aeon")
 
@@ -75,6 +76,24 @@ def make_error(
     return err
 
 
+def log_silent_error(
+    component: str = "unknown",
+    category: str = "internal",
+    *,
+    exc: Optional[BaseException] = None,
+    note: str = "",
+) -> None:
+    """Account for an error that is intentionally swallowed (fallback path).
+
+    Logs at WARNING with full traceback and registers a counter metric so
+    silently-recovered failures remain observable instead of producing
+    responses based on partial data without any trace.
+    """
+    message = note or (str(exc) if exc else "")
+    log.warning("Silent error [%s] %s: %s", category, component, message, exc_info=exc)
+    metrics_collector.record_error(component=component, category=category)
+
+
 # ── Performance metrics ──
 
 @dataclass
@@ -91,7 +110,10 @@ class MetricsCollector:
 
     _STATS_CACHE_TTL = 5.0   # seconds
     _PERSIST_INTERVAL = 60.0 # seconds
-    _PERSIST_PATH = Path(__file__).resolve().parent.parent / "data" / "telemetry_cache.json"
+    # Risolto dal gate, non più hardcoded su backend/data: così AEON_DATA_DIR e
+    # TELEMETRY_CACHE_PATH valgono anche per la cache. Resta un attributo
+    # patchabile (seam di test conftest M8-N3: err.MetricsCollector._PERSIST_PATH).
+    _PERSIST_PATH = state_artifact_path("telemetry_cache.json")
 
     def __init__(self, max_size: int = 1000):
         self.max_size = max_size
@@ -107,6 +129,7 @@ class MetricsCollector:
         self._cache_ts: float = 0.0
         self._last_persist_ts: float = 0.0
 
+        self._errors_by_component: Dict[str, int] = {}
         self._load_persisted()
 
     # ── Recording (thread-safe) ──
@@ -144,6 +167,13 @@ class MetricsCollector:
             self.reset_hits += 1
             self._cached_stats = None
 
+    def record_error(self, component: str = "unknown", category: str = "internal"):
+        """Track a swallowed/silent error so it is observable (counter metric)."""
+        with self._lock:
+            key = f"{category}:{component}"
+            self._errors_by_component[key] = self._errors_by_component.get(key, 0) + 1
+            self._cached_stats = None
+
     # ── Stats (cached, computed every 5s max) ──
 
     def get_stats(self) -> Dict[str, Any]:
@@ -159,8 +189,23 @@ class MetricsCollector:
 
     def _compute_stats(self) -> Dict[str, Any]:
         n = len(self.requests)
+        error_stats = {
+            "errors": {
+                "total": sum(self._errors_by_component.values()),
+                "by_component": dict(self._errors_by_component),
+            }
+        }
         if n == 0:
-            return {"total_requests": 0, "telemetry_level": _TELEMETRY_LEVEL}
+            return {
+                "total_requests": 0,
+                "telemetry_level": _TELEMETRY_LEVEL,
+                "cache": {
+                    "hits": self.cache_hits,
+                    "misses": self.cache_misses,
+                    "hit_rate": round(self.cache_hits / max(self.cache_hits + self.cache_misses, 1), 3),
+                },
+                **error_stats,
+            }
         durations = [r.duration_ms for r in self.requests]
         sorted_dur = sorted(durations)
         by_path: Dict[str, List[float]] = {}
@@ -193,6 +238,10 @@ class MetricsCollector:
                 "total_ms": round(self.embedding_total_ms, 2),
             },
             "reset_count": self.reset_hits,
+            "errors": {
+                "total": sum(self._errors_by_component.values()),
+                "by_component": dict(self._errors_by_component),
+            },
             "telemetry_level": _TELEMETRY_LEVEL,
         }
 
@@ -210,11 +259,16 @@ class MetricsCollector:
                 "reset_hits": self.reset_hits,
                 "embedding_count": self.embedding_count,
                 "embedding_total_ms": self.embedding_total_ms,
+                "errors_by_component": self._errors_by_component,
                 "persisted_at": now,
             }
-            self._PERSIST_PATH.write_text(json.dumps(snapshot, indent=0))
+            # Rebuildable cache: routed through the sidecar gate so the write
+            # is visible, but explicitly NOT maintenance-gated (a stale metric
+            # cache must not freeze the observable refusal counters).
+            write_state_artifact(self._PERSIST_PATH, snapshot, indent=0, artifact="telemetry_cache.json",
+                                 operation="persist")
         except Exception:
-            pass
+            log.debug("Telemetry persist failed", exc_info=True)
 
     def _load_persisted(self):
         try:
@@ -225,8 +279,9 @@ class MetricsCollector:
                 self.reset_hits = data.get("reset_hits", 0)
                 self.embedding_count = data.get("embedding_count", 0)
                 self.embedding_total_ms = data.get("embedding_total_ms", 0.0)
+                self._errors_by_component = data.get("errors_by_component", {}) or {}
         except Exception:
-            pass
+            log.debug("Telemetry load failed", exc_info=True)
 
 
 metrics_collector = MetricsCollector()

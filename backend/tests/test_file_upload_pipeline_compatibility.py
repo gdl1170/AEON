@@ -13,10 +13,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from core.file_knowledge_pipeline import process_file_into_knowledge
-from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.evolutionary_memory import EvolutionaryMemory, KnowledgeItem
+from core.file_knowledge_pipeline import process_file_into_knowledge
+from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
 
 DOC = """# Trading Strategy
 

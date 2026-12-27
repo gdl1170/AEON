@@ -113,16 +113,57 @@ def test_extraction_only_produces_candidates_not_kg_writes():
             self.candidates.items.append(c)
             return c
 
+    # RC-7/RC-8 realignment (2026-10-19): only a relation carrying EXTRACTED
+    # evidence is handed to validation. A mention-only sentence is rejected
+    # explicitly, so the probe carries a real relation and the refusal path is
+    # asserted on its own instead of being silently skipped.
     a = _A()
     r = extract_knowledge(
-        "Il Comune di Modena pubblica il bilancio annuale.",
+        "Il Comune di Modena è un ente locale.",
         source="web",
     )
     summary = submit_extracted_knowledge(a, r, source="web")
     assert summary["candidates_submitted"] >= 1
-    # every item landed in the candidate store as 'pending' (acquisito),
-    # nothing was written directly to a Knowledge Graph.
+    # every item landed in the candidate store (acquisito), nothing was written
+    # directly to a Knowledge Graph.
     assert a.candidates.items
+    assert any(c.predicate == "is_a" for c in a.candidates.items)
+
+    # Structural guard, not a promise: the producer has no KG entry point at
+    # all, so no path through it can write the graph directly.
+    import inspect
+
+    from core import knowledge_extraction as _ke
+    _src = inspect.getsource(_ke)
+    assert ".ingest_node(" not in _src
+    assert ".ingest_edge(" not in _src
+
+    # Mention-only content: explicit refusal, still no graph write.
+    b = _A()
+    # A TRUE bare mention. "Il Comune di Modena pubblica il bilancio annuale."
+    # stopped being one on 2026-10-20: the action frames (RC-10 batch 3) read
+    # "pubblica" as the predicate ``writes`` (asserted below).
+    r2 = extract_knowledge(
+        "Si parla del Comune di Modena.",
+        source="web",
+    )
+    assert r2.relations == []
+    s2 = submit_extracted_knowledge(b, r2, source="web")
+    assert s2["candidates_submitted"] == 0
+    assert s2["candidates_without_extracted_evidence"] >= 1
+
+    # Counterpart: the asserted relation is submitted as a candidate, with the
+    # sentence as evidence — still a candidate, never a direct graph write.
+    c = _A()
+    r3 = extract_knowledge(
+        "Il Comune di Modena pubblica il bilancio annuale.",
+        source="web",
+    )
+    assert [(x.subject, x.predicate, x.object) for x in r3.relations] == [
+        ("Comune di Modena", "writes", "bilancio annuale")]
+    s3 = submit_extracted_knowledge(c, r3, source="web")
+    assert s3["candidates_submitted"] == 1
+    assert any(k.predicate == "writes" for k in c.candidates.items)
 
 
 # ── normalization groundwork for dedup (FASE C will strengthen) ─────────────

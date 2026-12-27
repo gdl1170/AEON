@@ -12,7 +12,6 @@ Verifies:
 import numpy as np
 import pytest
 
-from core.evolutionary_memory import KnowledgeItem
 from core.causal_reasoning.causal_engine import CausalEngine
 from core.causal_reasoning.causal_graph import CausalGraphBuilder
 from core.causal_reasoning.causal_inference import CausalInferenceEngine
@@ -20,9 +19,9 @@ from core.causal_reasoning.causal_validator import CausalValidator
 from core.causal_reasoning.domain_alignment import DomainAlignmentEngine
 from core.causal_reasoning.models import (
     CausalDomain,
-    CausalRelation,
     CausalVerification,
 )
+from core.evolutionary_memory import KnowledgeItem
 
 
 def make_item(content: str, confidence: float = 0.7, source: str = "experience",

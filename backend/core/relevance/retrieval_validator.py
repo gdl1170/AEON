@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List
 
 from core.relevance.models import (
     KnowledgeGap,
@@ -14,6 +14,55 @@ log = logging.getLogger("aeon")
 _DEFAULT_THRESHOLD = 0.35
 _MAX_RETRIES = 2
 
+
+
+# Same opening as every other honest abstention (core.knowledge_explanation
+# .ABSTENTION_LEAD); kept literal here so this module stays import-light.
+GAP_LEAD = (
+    "Non lo so. Non ho evidenze sufficienti nel mio grafo per rispondere, "
+    "e non invento."
+)
+
+# The domain classifier speaks internal English codes; an answer must not.
+_DOMAIN_LABELS_IT = {
+    "astronomy": "astronomia", "biology": "biologia", "chemistry": "chimica",
+    "computer_science": "informatica", "economics": "economia",
+    "geography": "geografia", "history": "storia", "literature": "letteratura",
+    "mathematics": "matematica", "medicine": "medicina", "philosophy": "filosofia",
+    "physics": "fisica", "technology": "tecnologia", "art": "arte",
+    "music": "musica", "sport": "sport", "politics": "politica",
+    "unknown": "dominio non classificato", "general": "conoscenza generale",
+}
+
+
+def _is_unclassified(code: str) -> bool:
+    return str(code or "unknown").strip().lower() in ("", "unknown", "general")
+
+
+def gap_reason_text(query_domain: str, n_docs: int, domains: List[str],
+                    threshold: float) -> str:
+    """The honest abstention for a retrieval with no pertinent document."""
+    labels = ", ".join(domain_label(d) for d in domains)
+    subject = ("Per questa domanda" if _is_unclassified(query_domain)
+               else f"La domanda riguarda {domain_label(query_domain)}, ma")
+    if n_docs == 1:
+        docs = f"l'unico documento recuperato ({labels}) non supera"
+    else:
+        docs = f"nessuno dei {n_docs} documenti recuperati ({labels}) supera"
+    return f"{GAP_LEAD} {subject} {docs} la soglia di pertinenza ({threshold})."
+
+
+def consolidation_hint(query_domain: str) -> str:
+    if _is_unclassified(query_domain):
+        return "Per consolidare: fornire fonti pertinenti alla domanda."
+    return (f"Per consolidare: fornire fonti di {domain_label(query_domain)} "
+            f"pertinenti alla domanda.")
+
+
+def domain_label(code: str) -> str:
+    """Italian name of a domain code; unmapped codes keep underscores out."""
+    key = str(code or "unknown").strip().lower()
+    return _DOMAIN_LABELS_IT.get(key, key.replace("_", " "))
 
 class RetrievalValidator:
     def __init__(self, threshold: float = _DEFAULT_THRESHOLD):
@@ -78,17 +127,20 @@ class RetrievalValidator:
         retrieved_domains: List[str],
         report: RetrievalValidationReport,
     ) -> KnowledgeGap:
+        # Deduplicate while preserving first-occurrence order.  A ``set`` here
+        # made the rendered reason depend on ``PYTHONHASHSEED``: the same
+        # knowledge produced "astronomy, technology, unknown" in one process
+        # and "technology, astronomy, unknown" in another (measured on the
+        # RC-10 FASE 0 benchmark, q010).  Order is not a property of the data,
+        # so it must never leak into the answer text.
+        domains = list(dict.fromkeys(retrieved_domains))
         return KnowledgeGap(
-            reason=(
-                f"La domanda riguarda {query_domain}. "
-                f"Sono stati recuperati {len(retrieved_domains)} documenti "
-                f"dei domini {', '.join(set(retrieved_domains))}. "
-                f"Nessun documento supera la soglia di rilevanza ({self._threshold})."
-            ),
+            reason=gap_reason_text(
+                query_domain, len(retrieved_domains), domains, self._threshold),
             expected_domain=query_domain,
-            retrieved_domains=list(set(retrieved_domains)),
+            retrieved_domains=domains,
             suggested_actions=[
-                f"Rieseguire il retrieval vincolando il dominio a {query_domain}",
+                f"Rieseguire il retrieval vincolando il dominio a {domain_label(query_domain)}",
                 "Utilizzare i concetti risolti per espandere la query",
                 "Consultare l'ontologia per relazioni di dominio",
             ],

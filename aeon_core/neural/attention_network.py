@@ -18,6 +18,8 @@ class AttentionNetwork(BaseNetwork):
 
         query_vec = self._build_query_vector(workspace, objects)
 
+        max_updated = max(o.updated for o in all_objects)
+
         scores = []
         for obj in all_objects:
             if obj.vector is not None and len(obj.vector) == len(query_vec):
@@ -28,7 +30,11 @@ class AttentionNetwork(BaseNetwork):
             else:
                 vec_sim = 0.0
 
-            recency = 1.0 / (1.0 + (obj.updated - obj.created) if obj.updated > obj.created else 1.0)
+            # Recency normalised against the most recently updated object in
+            # the set: that object gets 1.0, older ones decay gently. A long
+            # age since *creation* must not penalise a just-touched object.
+            age = max_updated - obj.updated
+            recency = 1.0 / (1.0 + age) if age > 0 else 1.0
             importance = obj.importance
             confidence = obj.confidence
 

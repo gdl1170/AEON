@@ -28,7 +28,7 @@ import logging
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, List, Optional, Sequence
 
 log = logging.getLogger("aeon.quality_contract")
 
@@ -372,7 +372,7 @@ class QualityContractLayer:
             try:
                 ok, reason, canonical = rv.validate_triple(subj, pred, tgt, candidate.context)
             except Exception:
-                ok, reason, canonical = False, "errore validazione relazioni", None
+                ok, reason, _canonical = False, "errore validazione relazioni", None
             if not ok:
                 return self.record_decision(self._reject(
                     ReasonCode.INVALID_RELATION, obj, candidate.confidence, src,

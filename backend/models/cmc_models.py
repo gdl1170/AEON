@@ -3,7 +3,10 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
+
+if TYPE_CHECKING:  # annotation-only names; no runtime import
+    from models.epistemic_models import EpistemicKind
 
 
 class MemoryType(str, Enum):
@@ -171,6 +174,9 @@ class MemoryEntry:
     # ── Knowledge → origin question traceability (section 16) ──
     origin_question: str = ""
     contexts: List[str] = field(default_factory=list)
+    # ── F5: non-destructive archival (never deleted, provenance preserved) ──
+    archived: bool = False
+    archived_at: Optional[float] = None
 
     def to_dict(self) -> Dict:
         return {
@@ -194,6 +200,8 @@ class MemoryEntry:
             "decayed_to_latent": self.decayed_to_latent,
             "origin_question": self.origin_question[:200],
             "contexts": self.contexts[:10],
+            "archived": self.archived,
+            "archived_at": self.archived_at,
         }
 
 

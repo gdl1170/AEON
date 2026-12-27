@@ -8,7 +8,6 @@ import numpy as np
 
 from core.evolutionary_memory import EvolutionaryMemory
 
-
 # Operative/function words that must never become curiosity topics.
 # A query surface word like "parlami", "dimmi" or "cos'è" is not a
 # concept; curiosity must be grounded on the active concept only.

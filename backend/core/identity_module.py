@@ -15,6 +15,8 @@ class IdentityModule:
         self.stability = 1.0
         self.mutation_rate = 0.01
         self.critical_mutation_rate = 0.1
+        self.max_mutation_rate = 0.15
+        self.plasticity_coefficient = 0.5
         self.history: List[Dict] = []
         self.creation_time = time.time()
         self.preferences: Dict[str, float] = {
@@ -45,20 +47,31 @@ class IdentityModule:
             "limitations": ["incomplete_knowledge", "possible_bias", "model_vs_reality"],
         }
 
-    def update(self, new_experience: np.ndarray, error: float, change_rate: float) -> None:
+    def update(self, new_experience: np.ndarray, error: float, change_rate: float,
+               sigma: Optional[float] = None) -> float:
         effective_mu = self.mutation_rate
-        if error > 0.6:
+        if sigma is not None:
+            # k * sigma modulation of the baseline mutation rate, bounded
+            # to [mu0, max_mutation_rate]
+            max_mu = min(self.max_mutation_rate, self.critical_mutation_rate)
+            effective_mu = float(np.clip(
+                self.mutation_rate + self.plasticity_coefficient * max(0.0, sigma),
+                self.mutation_rate, max_mu,
+            ))
+        elif error > 0.6:
             effective_mu = self.critical_mutation_rate
         elif change_rate > 0.5:
             effective_mu = self.mutation_rate * 2.0
 
         if new_experience.shape[0] != self.identity_vector.shape[0]:
             new_experience = new_experience[:self.identity_vector.shape[0]]
+        prev_vector = self.identity_vector.copy()
         self.identity_vector = (1.0 - effective_mu) * self.identity_vector + effective_mu * new_experience
         norm = np.linalg.norm(self.identity_vector)
         if norm > 0:
             self.identity_vector = self.identity_vector / norm
 
+        identity_delta = float(np.linalg.norm(self.identity_vector - prev_vector))
         self.stability = 1.0 - effective_mu
         self._adapt_preferences(error, change_rate)
         self.history.append({
@@ -66,10 +79,13 @@ class IdentityModule:
             "mutation_rate": effective_mu,
             "error": error,
             "change_rate": change_rate,
+            "sigma": sigma,
+            "identity_delta": identity_delta,
             "stability": self.stability,
         })
         if len(self.history) > 1000:
             self.history = self.history[-500:]
+        return identity_delta
 
     def _adapt_preferences(self, error: float, change_rate: float) -> None:
         if error > 0.5:

@@ -13,7 +13,10 @@ from xml.etree.ElementTree import Element
 
 
 try:
-    import fitz
+    try:
+        import pymupdf as pdf_engine
+    except ImportError:
+        import fitz as pdf_engine
     HAS_PYMUPDF = True
 except ImportError:
     HAS_PYMUPDF = False
@@ -51,18 +54,20 @@ class PDFParser:
             result.error = "PyMuPDF (fitz) non disponibile"
             return result
         try:
-            doc = fitz.open(path)
+            doc = pdf_engine.open(path)
             result.metadata["title"] = doc.metadata.get("title", "")
             result.metadata["author"] = doc.metadata.get("author", "")
             result.metadata["pages"] = len(doc)
             texts = []
-            for i, page in enumerate(doc):
-                page_text = page.get_text()
-                texts.append(page_text)
-                result.fragments.append({"page": i + 1, "text": page_text[:500]})
-            result.text = "\n\n".join(texts)
-            result.success = True
-            doc.close()
+            try:
+                for i, page in enumerate(doc):
+                    page_text = page.get_text()
+                    texts.append(page_text)
+                    result.fragments.append({"page": i + 1, "text": page_text[:500]})
+                result.text = "\n\n".join(texts)
+                result.success = True
+            finally:
+                doc.close()
         except Exception as e:
             result.success = False
             result.error = str(e)

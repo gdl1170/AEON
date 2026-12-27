@@ -545,7 +545,7 @@ def test_engine_monitor_traffic():
 def test_engine_audit():
     engine = CognitiveSecurityEngine(_config())
     engine.start()
-    threat = engine.analyze_security("p1", "test", {"hello": "world"})
+    _threat = engine.analyze_security("p1", "test", {"hello": "world"})
     recent = engine.audit.get_recent(5)
     assert len(recent) >= 1
     engine.stop()

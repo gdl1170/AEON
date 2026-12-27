@@ -1,20 +1,15 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Dict, Optional
 
 from fastapi import APIRouter, HTTPException
 
 from api.routes._shared import _sm, bootstrap
-from models.cognitive_bootstrap import CognitiveFitness, MaturityLevel
+from models.cognitive_bootstrap import MaturityLevel
 from models.cognitive_lineage import (
-    BirthConfig,
-    BirthReason,
-    CognitiveMergeResult,
     DOMAIN_EXPERT_PROFILES,
-    DomainExpertProfile,
-    EnhancedCognitiveSnapshot,
-    SnapshotDiff,
+    BirthConfig,
     SnapshotType,
 )
 
@@ -170,8 +165,8 @@ async def create_snapshot(data: Dict) -> Dict:
     return {"snapshot_id": snap.snapshot_id, "snapshot": snap.to_dict()}
 
 
-@router.post("/snapshots/load")
-async def load_snapshot(data: Dict) -> Dict:
+@router.post("/snapshots/activate")
+async def activate_snapshot(data: Dict) -> Dict:
     lineage = _sm.lineage
     if not lineage:
         raise HTTPException(status_code=500, detail="Lineage engine not available")
@@ -180,12 +175,12 @@ async def load_snapshot(data: Dict) -> Dict:
     if not snapshot_id:
         raise HTTPException(status_code=400, detail="snapshot_id required")
 
-    success, snap = lineage.load_snapshot(snapshot_id)
+    success, snap = lineage.activate_snapshot(snapshot_id)
     if not success or not snap:
-        raise HTTPException(status_code=404, detail=f"Snapshot {snapshot_id} not found or load failed")
+        raise HTTPException(status_code=404, detail=f"Snapshot {snapshot_id} not found or activation failed")
 
     return {
-        "message": f"Snapshot {snap.name} loaded",
+        "message": f"Snapshot {snap.name} activated",
         "snapshot_id": snapshot_id,
         "snapshot": snap.to_dict(),
     }

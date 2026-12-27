@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
+from core.error_handling import log_silent_error
 from core.experience_object import ExperienceObject
 
 
@@ -78,11 +79,12 @@ class CognitiveTransparency:
             if engine and hasattr(engine, 'vocab'):
                 self._prev_vocab_size = len(engine.vocab)
             if memory:
-                self._prev_memory_items = len(getattr(memory, 'consolidated', {}).get('items', []))
+                cons = getattr(memory, 'consolidated', None)
+                self._prev_memory_items = len(cons.items) if cons is not None and hasattr(cons, 'items') else 0
             if ontology and hasattr(ontology, 'entities'):
                 self._prev_concept_count = len(ontology.entities)
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("cognitive_transparency", "internal", exc=exc)
 
     def generate(self, exp: ExperienceObject, engine=None, memory=None, ontology=None,
                  reasoning_output=None, curiosity_questions=None, confidence_delta=0.0,
@@ -115,8 +117,8 @@ class CognitiveTransparency:
                     what_was_learned.append(f"{vocab_delta} nuovi termini nel vocabolario")
                     what_changed.append(f"Vocabolario espanso: {self._prev_vocab_size}→{curr_vocab}")
                 self._prev_vocab_size = curr_vocab
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("cognitive_transparency", "internal", exc=exc)
 
         try:
             if memory:
@@ -126,8 +128,8 @@ class CognitiveTransparency:
                     report.memory_consolidated = mem_delta
                     what_was_learned.append(f"{mem_delta} nuovi item memorizzati")
                 self._prev_memory_items = curr_items
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("cognitive_transparency", "internal", exc=exc)
 
         try:
             if ontology and hasattr(ontology, 'entities'):
@@ -137,8 +139,8 @@ class CognitiveTransparency:
                     report.new_concepts_emerged = list(ontology.entities.keys())[-concept_delta:]
                     what_was_learned.append(f"{concept_delta} nuovi concetti: {', '.join(report.new_concepts_emerged[:3])}")
                 self._prev_concept_count = curr_concepts
-        except Exception:
-            pass
+        except Exception as exc:
+            log_silent_error("cognitive_transparency", "internal", exc=exc)
 
         if knowledge_gaps:
             report.knowledge_gaps_identified = knowledge_gaps[:3]

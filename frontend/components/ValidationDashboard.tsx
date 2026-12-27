@@ -4,6 +4,7 @@ import {
   ResponsiveContainer, Legend, BarChart, Bar,
 } from "recharts";
 import { api } from "../lib/api";
+import { useLiveRefresh } from "../lib/polling";
 
 interface ValidationState {
   active: boolean;
@@ -61,7 +62,7 @@ interface Report {
 const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<Record<string, unknown>>; label?: number }) => {
   if (!active || !payload || !payload.length) return null;
   return (
-    <div className="bg-gray-800/40 rounded-lg p-3 border border-gray-700/50 text-xs space-y-1">
+    <div className="glass rounded-lg p-3 text-xs space-y-1">
       <div className="text-gray-400">{label}</div>
       {payload.map((entry: Record<string, unknown>, i: number) => (
         <div key={i} style={{ color: entry.color as string }}>
@@ -74,8 +75,8 @@ const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?:
 
 function SectionCard({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-gray-800/40 rounded-lg p-4 border border-gray-700/50 ${className}`}>
-      <h3 className="text-sm font-semibold text-gray-300 mb-3">{title}</h3>
+    <div className={`glass rounded-xl p-4 border border-white/5 ${className}`}>
+      <h3 className="text-xs font-semibold text-white mb-3 uppercase tracking-wider">{title}</h3>
       {children}
     </div>
   );
@@ -101,7 +102,7 @@ function DeltaCard({ title, data }: { title: string; data: Record<string, DeltaE
   const allImproved = entries.every(([, v]) => v.improved);
 
   return (
-    <div className={`rounded-lg p-3 border ${hasRegression ? "border-red-500/30 bg-red-500/5" : allImproved ? "border-green-500/30 bg-green-500/5" : "border-gray-700/50 bg-gray-800/40"}`}>
+    <div className={`rounded-lg p-3 border ${hasRegression ? "border-red-500/30 bg-red-500/5" : allImproved ? "border-green-500/30 bg-green-500/5" : "border-white/5 bg-white/[0.02]"}`}>
       <div className="flex justify-between items-center mb-2">
         <span className="text-xs font-semibold text-gray-300">{title}</span>
         <span className={`text-xs font-mono ${avgDelta >= 0 ? "text-green-400" : "text-red-400"}`}>
@@ -150,7 +151,10 @@ export default function ValidationDashboard() {
     } catch {}
   }, []);
 
-  useEffect(() => { fetchState(); fetchReport(); fetchHistory(); }, []);
+  // State and report follow the running session; history only grows when
+  // a session ends, so it is refreshed less often.
+  useLiveRefresh(() => Promise.all([fetchState(), fetchReport()]), 5000);
+  useLiveRefresh(fetchHistory, 30000);
 
   const startSession = async () => {
     setLoading(true);
@@ -190,16 +194,18 @@ export default function ValidationDashboard() {
   }));
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-6">
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-sm font-bold">V</div>
-          <div>
-            <h1 className="text-xl font-bold">Validation</h1>
-            <p className="text-xs text-gray-400">Validation Pipeline — Candidates — Approvals</p>
-          </div>
+    <div className="p-4 sm:p-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-white">Cognitive Validation Framework</h2>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {state?.active
+              ? "Session active — snapshot T0 captured"
+              : "Idle — start a validation session"}
+            {state && ` · ${state.reports_count} report(s) completed`}
+          </p>
         </div>
-        <div className="flex flex-wrap gap-2 items-center mt-3">
+        <div className="flex gap-2">
           {!state?.active ? (
             <div className="flex gap-2 items-center">
               <input
@@ -207,12 +213,12 @@ export default function ValidationDashboard() {
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="Session label..."
-                className="bg-gray-800 border border-gray-700/50 rounded px-2 py-1.5 text-xs text-white w-40 outline-none focus:border-amber-500/50"
+                className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-xs text-white w-40 outline-none focus:border-primary/50"
               />
               <button
                 onClick={startSession}
                 disabled={loading}
-                className="px-3 py-1.5 rounded text-xs font-semibold bg-green-600 hover:bg-green-500 disabled:opacity-40 text-white transition-all"
+                className="px-3 py-1.5 rounded text-xs font-semibold bg-green-700 hover:bg-green-600 disabled:opacity-40 text-white transition-all"
               >
                 {loading ? "Starting..." : "Start Session"}
               </button>
@@ -229,41 +235,29 @@ export default function ValidationDashboard() {
         </div>
       </div>
 
-      <div className="mb-4 flex items-center gap-2 text-xs">
-        <div className={`w-2 h-2 rounded-full ${state ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-        <span className="text-gray-400">
-          {state?.active
-            ? "Session active — snapshot T0 captured"
-            : "Idle — start a validation session"}
-          {state && ` · ${state.reports_count} report(s) completed`}
-        </span>
-        {loading && <span className="text-gray-500 ml-2">loading...</span>}
-        <button onClick={() => { fetchState(); fetchReport(); fetchHistory(); }} className="ml-auto px-3 py-1 rounded text-xs bg-gray-800 hover:bg-gray-700 text-gray-400">Refresh</button>
-      </div>
-
-      <div className="flex gap-1 mb-6 overflow-x-auto pb-2">
+      <nav className="flex gap-2 border-b border-white/5 pb-2">
         {(["overview", "report", "history"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
-              tab === t ? "bg-amber-600 text-white" : "bg-gray-800/60 text-gray-400 hover:bg-gray-700/60"
+            className={`tab-pill ${
+              tab === t ? "is-active" : ""
             }`}
           >
             {t === "overview" ? "Overview" : t === "report" ? "Latest Report" : "History"}
           </button>
         ))}
-      </div>
+      </nav>
 
       {tab === "overview" && (
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <SectionCard title="Cognitive Health">
             {report ? (
               <div className="text-center">
                 <div className={`text-3xl font-bold font-mono ${report.cognitive_health_score >= 0.5 ? "text-green-400" : "text-yellow-400"}`}>
                   {(report.cognitive_health_score * 100).toFixed(1)}%
                 </div>
-                <div className="text-[10px] text-gray-500 mt-1">Composite cognitive health score</div>
+                <div className="text-2xs text-gray-500 mt-1">Composite cognitive health score</div>
               </div>
             ) : (
               <div className="text-xs text-gray-500">No data yet. Run a validation session.</div>
@@ -276,7 +270,7 @@ export default function ValidationDashboard() {
                 <div className={`text-3xl font-bold font-mono ${report.evolution_index >= 0 ? "text-green-400" : "text-red-400"}`}>
                   {(report.evolution_index * 100).toFixed(1)}%
                 </div>
-                <div className="text-[10px] text-gray-500 mt-1">Positive = evolving, Negative = regressing</div>
+                <div className="text-2xs text-gray-500 mt-1">Positive = evolving, Negative = regressing</div>
               </div>
             ) : (
               <div className="text-xs text-gray-500">No data yet. Run a validation session.</div>
@@ -290,7 +284,7 @@ export default function ValidationDashboard() {
                   <span className="text-lg font-bold">{report.regressions.has_regression ? "DETECTED" : "NONE"}</span>
                 </div>
                 {report.regressions.has_regression && (
-                  <div className="text-[10px] text-gray-400 space-y-0.5">
+                  <div className="text-2xs text-gray-400 space-y-0.5">
                     {report.regressions.lost_concepts.map((c, i) => <div key={i}>• {c}</div>)}
                     {report.regressions.lost_memory_items.map((m, i) => <div key={i}>• {m}</div>)}
                     {report.regressions.reasoning_decline && <div>• Reasoning: -{report.regressions.reasoning_decline.toFixed(1)} ops</div>}
@@ -309,23 +303,23 @@ export default function ValidationDashboard() {
               <SectionCard title="Strengths" className="col-span-1">
                 <ul className="space-y-1">
                   {report.strengths.slice(0, 6).map((s, i) => (
-                    <li key={i} className="text-[10px] text-green-400">+ {s}</li>
+                    <li key={i} className="text-2xs text-green-400">+ {s}</li>
                   ))}
-                  {report.strengths.length === 0 && <li className="text-[10px] text-gray-500">No significant improvements</li>}
+                  {report.strengths.length === 0 && <li className="text-2xs text-gray-500">No significant improvements</li>}
                 </ul>
               </SectionCard>
 
               <SectionCard title="Suggestions" className="col-span-1">
                 <ul className="space-y-1">
                   {report.suggestions.slice(0, 6).map((s, i) => (
-                    <li key={i} className="text-[10px] text-yellow-400">→ {s}</li>
+                    <li key={i} className="text-2xs text-yellow-400">→ {s}</li>
                   ))}
-                  {report.suggestions.length === 0 && <li className="text-[10px] text-gray-500">System appears stable</li>}
+                  {report.suggestions.length === 0 && <li className="text-2xs text-gray-500">System appears stable</li>}
                 </ul>
               </SectionCard>
 
               <SectionCard title="Module Activity" className="col-span-1">
-                <div className="text-[10px] space-y-1">
+                <div className="text-2xs space-y-1">
                   <div className="text-gray-400 mb-1">Most active:</div>
                   {report.most_active_modules.map((m, i) => (
                     <div key={i} className="text-green-400">{i + 1}. {m}</div>
@@ -375,7 +369,7 @@ export default function ValidationDashboard() {
             <SectionCard title="Observed Interactions" className="col-span-3">
               <div className="flex flex-wrap gap-2">
                 {report.observed_interactions.map((interaction, i) => (
-                  <span key={i} className="text-[10px] bg-gray-800/60 text-gray-300 px-2 py-1 rounded-full border border-gray-700/50">
+                  <span key={i} className="text-2xs bg-white/5 text-gray-300 px-2 py-1 rounded-full border border-white/10">
                     {interaction}
                   </span>
                 ))}
@@ -437,7 +431,7 @@ export default function ValidationDashboard() {
           {report.regressions.has_regression && (
             <SectionCard title="⚠ Regressions Detected" className="border-red-500/30">
               <p className="text-xs text-red-400 mb-2">{report.regressions.details}</p>
-              <div className="grid grid-cols-2 gap-2 text-[10px]">
+              <div className="grid grid-cols-2 gap-2 text-2xs">
                 {report.regressions.lost_concepts.length > 0 && (
                   <div>
                     <span className="text-gray-500">Lost concepts:</span>
@@ -480,7 +474,7 @@ export default function ValidationDashboard() {
             ) : (
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
                 {allReports.slice().reverse().map((r, i) => (
-                  <div key={i} className="flex items-center justify-between bg-gray-800/40 border border-gray-700/50 rounded-lg p-3 text-xs">
+                  <div key={i} className="flex items-center justify-between bg-white/[0.02] border border-white/5 rounded-lg p-3 text-xs">
                     <div className="flex gap-4">
                       <span className="text-gray-400 font-mono">#{allReports.length - i}</span>
                       <span className="text-gray-300">{new Date(r.timestamp * 1000).toLocaleString()}</span>
@@ -491,7 +485,7 @@ export default function ValidationDashboard() {
                         Evolution: {(r.evolution_index * 100).toFixed(1)}%
                       </span>
                     </div>
-                    {r.regressions.has_regression && <span className="text-red-400 font-bold text-[10px]">REGRESSION</span>}
+                    {r.regressions.has_regression && <span className="text-red-400 font-bold text-2xs">REGRESSION</span>}
                   </div>
                 ))}
               </div>

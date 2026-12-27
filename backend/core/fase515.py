@@ -98,7 +98,7 @@ def _read_source(rel: str) -> str:
     try:
         return (_repo_root() / rel).read_text(encoding="utf-8")
     except Exception as exc:  # pragma: no cover - defensive
-        log.debug("fase515: cannot read %s: %s", rel, exc)
+        log.debug("fase515: cannot read %s: %s", rel, exc, exc_info=True)
         return ""
 
 

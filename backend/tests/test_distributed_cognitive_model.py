@@ -75,7 +75,7 @@ def test_knowledge_graph_write_guard_denies_direct_mutation():
     assert len(violations) == 1
     assert violations[0]["op"] == "add_node"
 
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         node_id = kg.add_node("conforme", "concept")
     assert node_id is not None
     assert len(kg.write_guard_violations()) == 1  # no new violations

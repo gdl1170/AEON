@@ -46,7 +46,7 @@ const CognitiveFitnessPanel: React.FC<CognitiveFitnessPanelProps> = ({ fitness, 
   return (
     <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-white">{t.algebra?.fitnessDashboard ?? 'Cognitive Fitness Dashboard'}</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-white">{t.algebra?.fitnessDashboard ?? 'Cognitive Fitness Dashboard'}</h2>
         <button onClick={onRecalculate}
           className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 rounded-lg text-xs text-white transition-colors">
           {t.algebra?.fitness ?? 'Recalculate'}
@@ -58,7 +58,7 @@ const CognitiveFitnessPanel: React.FC<CognitiveFitnessPanelProps> = ({ fitness, 
       </div>
 
       <div className="glass rounded-xl p-6 border border-white/5 text-center">
-        <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">{t.algebra?.totalFitness ?? 'Total Fitness'}</div>
+        <div className="text-2xs text-gray-500 uppercase tracking-wider mb-1">{t.algebra?.totalFitness ?? 'Total Fitness'}</div>
         <div className="text-4xl font-bold text-white">{((fitness.overall ?? 0) * 100).toFixed(1)}%</div>
         <div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden">
           <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-cyan-400 transition-all duration-700"

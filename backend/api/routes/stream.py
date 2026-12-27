@@ -5,13 +5,13 @@ import json
 import logging
 import time
 import uuid
-from typing import Any, AsyncIterator, Dict, Optional, Set
+from typing import AsyncIterator, Dict, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
 from api.routes._shared import _sm
-from core.state_manager import get_state as _get_state
+from core.auth import require_poweruser
 from core.event_bus import EventBus
 from core.threadsafe_sse import bind_loop, fanout
 
@@ -74,7 +74,7 @@ class SSEManager:
                     msg = await asyncio.wait_for(queue.get(), timeout=15.0)
                     yield f"data: {msg}\n\n"
                 except asyncio.TimeoutError:
-                    yield f": keepalive\n\n"
+                    yield ": keepalive\n\n"
         except asyncio.CancelledError:
             pass
         finally:
@@ -135,7 +135,7 @@ async def stream_statistics():
 
 
 @router.post("/stream/inject")
-async def inject_test_event():
+async def inject_test_event(_user: dict = Depends(require_poweruser)):
     manager = _get_sse_manager()
     event_bus = manager._event_bus
     event = event_bus.publish(
@@ -151,20 +151,27 @@ async def inject_test_event():
 
 
 def _collect_full_state() -> dict:
+    from core.live_metrics import live_metrics
+
     gs = _sm
     s = gs.state
+    # Counts from the single producer the other sections read (2026-12-20): the
+    # top bar showed "Concepts 0" from total_concepts_formed, a field nothing writes.
+    m = live_metrics(gs)
+    growth = m["knowledge_growth"]
     return {
-        "concepts": s.total_concepts_formed,
-        "neurons": s.neuron_count or len(getattr(gs.engine, 'neurons', {})),
-        "connections": s.connection_count,
-        "interactions": s.total_questions,
+        "concepts": m["kg_nodes"],
+        "neurons": m["neurons"],
+        "connections": m["connections"],
+        "interactions": m["questions"],
         "confidence": s.average_confidence,
         "doubt": s.average_doubt,
         "change_rate": s.change_rate,
         "identity_stability": s.identity_stability,
         "autonomy_level": s.autonomy_level,
         "curiosity": getattr(gs.curiosity_engine, 'curiosity_score', s.curiosity_state.curiosity_score if hasattr(s.curiosity_state, 'curiosity_score') else 0.0),
-        "knowledge_growth": float(getattr(gs.progression, 'composite', 0.0)()) if hasattr(gs.progression, 'composite') else 0.0,
+        # verified / concepts in the graph, as /aeon/cognitive_state reports it
+        "knowledge_growth": round(growth, 4) if growth is not None else 0.0,
         "memory_size": len(getattr(gs.memory.consolidated, 'items', {})),
         "goals": len(getattr(gs.goal_manager, 'goals', [])),
         "completed_goals": len(getattr(gs.goal_manager, 'completed_goals', [])),

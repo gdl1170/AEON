@@ -1,12 +1,19 @@
 from __future__ import annotations
 
 import time
+
 import numpy as np
+
 from core.cognitive_memory_controller import CognitiveMemoryController
 from models.cmc_models import (
-    CMCMetrics, ConflictRecord, ConflictResolutionType, KnowledgeGapResult,
-    KnowledgeOperation, KnowledgeStatus, MemoryEntry, MemoryType,
-    SourceProvenance, ValidationResult, WorkingMemorySlot,
+    CMCMetrics,
+    ConflictRecord,
+    ConflictResolutionType,
+    KnowledgeGapResult,
+    KnowledgeOperation,
+    KnowledgeStatus,
+    MemoryType,
+    SourceProvenance,
 )
 
 
@@ -32,7 +39,8 @@ def _make_cmc():
         "register_knowledge": lambda *a, **kw: None,
         "get_state": lambda: {},
     })()
-    embed_fn = lambda x: np.zeros(384)
+    def embed_fn(x):
+        return np.zeros(384)
     return CognitiveMemoryController(memory, ontology, procedural, experience, validation, embed_fn)
 
 

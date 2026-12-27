@@ -39,14 +39,14 @@ def test_standalone_graph_accepts_write_under_authorized_write():
     """Test 2 — contesto autorizzato: `authorized_write()` deve continuare a
     funzionare anche su un'istanza standalone (default guard = KAE authorizer)."""
     g = EnhancedKnowledgeGraph()
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         nid = g.add_node("Python", node_type="concept")
     assert nid is not None
 
 
 def test_standalone_graph_record_usage_denied_after_context_exit():
     g = EnhancedKnowledgeGraph()
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         nid = g.add_node("Python", node_type="concept")
     with pytest.raises(PermissionError):
         g.record_usage(nid)
@@ -60,14 +60,14 @@ def test_kg_rejects_mutation_outside_kae_authorization():
 
 def test_kg_accepts_mutation_under_authorized_write():
     g = _guarded_graph()
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         nid = g.add_node("Python", node_type="concept")
     assert nid is not None
 
 
 def test_authorization_context_is_scoped():
     g = _guarded_graph()
-    with authorized_write():
+    with authorized_write("knowledge_acquisition_engine"):
         pass  # context exits
     with pytest.raises(PermissionError):
         g.add_node("Python2", node_type="concept")

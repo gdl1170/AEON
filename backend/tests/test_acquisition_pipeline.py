@@ -9,11 +9,9 @@ Constraints honoured: the test exercises only the public KAE API and the file
 pipeline; it does not modify Router, KnowledgeState, CompetenceEngine,
 SelfKnowledge or the KAE write-guard.
 """
-import uuid
 
-import pytest
 
-from core.candidate_knowledge import STATE_VALIDATED, CandidateKnowledge
+from core.candidate_knowledge import CandidateKnowledge
 from core.enhanced_knowledge_graph import EnhancedKnowledgeGraph
 from core.file_knowledge_pipeline import process_file_into_knowledge
 from core.knowledge_acquisition_engine import KnowledgeAcquisitionEngine
@@ -74,7 +72,7 @@ def test_pipeline_creates_nodes_relations_and_consolidates():
 
 def test_same_document_does_not_create_new_candidates_on_second_upload():
     kae = _engine()
-    first = process_file_into_knowledge(
+    _first = process_file_into_knowledge(
         content=DOC, filename="strategy_doc.py",
         provenance_registry=None, acquisition=kae,
     )

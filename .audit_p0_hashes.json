@@ -1,0 +1,365 @@
+{
+  ".env": "cb92482d4b07a9720290089d15e5097188d7e11c566639e0fe0077bc49c3f549",
+  "_incident_2026-09-07": "P0 canonical state.json accidentally mutated (12.9->14.8MB) by running legacy root test suite from backend/ cwd (pytest ../tests/), which imports main and persists canonical state. Original e0882c9d blob not byte-restorable (file untracked, no backup); FASE41 canonical markers verified intact (preferred_order, behavior.changed, strategy_comparisons 79 entries, KG node counts); backend/data/* restored from pre-test isolated copy. Server PID 83459 memory unaffected (in-memory state remains authoritative); its next dirty-driven autosave will rewrite state.json from server memory. Forensic copy of mutated file: $TMP/audit_damage_backup/state.json.mutated. ROOT-CAUSE HAZARD: do NOT run pytest -$/tests from backend/ cwd; only backend/tests is CI-safe.",
+  "_p0_state": "e46a674cbafa41fc1e8c6953d0f844f5a8166beea9876122e7419470847150a5",
+  "_p0_state_superseded_2026-10-28_o3_o6": "7bb55c357d8ae10784432c21d6980f220a2ec65a0569d57ff4e39733384e6655",
+  "_p0_state_superseded_2026-09-21_r12": "a87e9168d0a0b1738bc3dd9ebdcae9f9b0ef3591a6151a1325807d347c04fb1d",
+  "_p0_state_superseded_2026-09-25_g39": "336d702fe9d0c7a83c378900dcedde70c032e40f6b8e3586ce11e5a82f175bbe",
+  "_p0_state_superseded_2026-09-25_r1r10": "88a0bf8a6ff52f9ee635a6b553f4a6f251fd4dfe8526d2709ab7b80f1ec3a0ef",
+  "_p0_state_superseded_2026-09-25_r1r10_predrain": "e1b3e9f6cff3f26be776336148350e1b2569e53fede501e3f6f264ef37997a63",
+  "_recert_2026-09-10": "RI-CERT performed per closure policy: live uvicorn PID 57956 stopped (SIGTERM graceful drain kept rewriting state.json + sidecars for ~4min; forced SIGKILL at 06:10). Frozen blob hash c5b75760e66727746e0ffe21bc4678f0a6a6042f3104d280198da6da32d12f92 (mtime 06:10:33, 14.5MB). Restore-verified in isolated copy: health 200, /ask 'cos'è il python?' -> domain_knowledge conf 0.411, KG 97 nodes/72 edges intact (node 'Python' present by name, relation with Ultimate Raspberry), reasoning_policy 382 events restored, _meta clean (schema_state_version/written_at, no garbage). _meta.capability_history ABSENT by design: last writer was pre-refactor persistence.py (uncommitted r5 refactor). state.json supersedes b1231d7c02ebe22d5c0b0280611e8afdaf3026d3cedfd836d7417fa8527aff9c.",
+  "_recert_2026-09-11": "FINAL CANONICAL CERTIFICATION. Live uvicorn PID 107 (started \"python -m uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1\" from backend/, 22:24) stopped: SIGTERM 01:26:38 -> graceful drain kept autosaving state.json+sidecars every ~30s for 6.5min (listener closed but process alive) -> forced SIGKILL 01:33:02; pgrep verified REAL death. Port 8000 free. No other AEON/Python writer of canonical artifacts (remaining: node next-server frontend PID 151/152, unrelated ailab PID 10144). Frozen blob state.json=000eceb723e53a84... (mtime 01:32:35, 17935522 B) stable over 90s (state/self_correction/strategy/reasoning_policy) and over 60s for all 12 canonical artifacts; state.json.manifest.json journal content_hash covers the frozen state. Restore-verified in isolated copy: health alive, knowledge_graph healthy (329 nodes/233 edges), POST /ask \"cos'è il python?\" -> domain_knowledge conf 0.411 (Conoscenza su python / in relazione con Ultimate Raspberry). m8 baseline re-certified (CERTIFIED_STATE=000eceb7...); subprocess/aeon_core = environmental PYTHONPATH (repo root needed for aeon_core), passes with PYTHONPATH=/Users/g_dl/AEON:/Users/g_dl/AEON/backend. Sidecar drift during the drain (acos_state/telemetry/knowledge_reuse/... mtimes 01:32/01:20) is ambient autosave, frozen after kill.",
+  "_recert_2026-09-11_governed": "RI-CERT per governed closure. Live uvicorn PID 39975 stopped (SIGTERM -> ~240s drain; SIGKILL forced; pgrep-verified real death before freezing). Note: server restarted earlier this day as PID 38308 was later replaced by PID 39975 (verified via pgrep -f 'uvicorn main:app'; the hardening classifier had independently observed 39975). Frozen blob state.json=903781e5ea6adaff... (mtime 22:52, 18.5MB) stable over 90s; no other uvicorn/python writer. Post-hotfix content preserved: validated=201, pending=6, rejected=31, KG 309 nodes/215 edges. Sidecars re-frozen at the drain values (reasoning_policy f4a8a133..., self_correction d7c71336..., etc.); strategy_comparisons e8d99e2e... byte-identical pre/post. m8 baseline re-certified in test_m8_artifact_isolation.py (CERTIFIED_STATE=903781e5..., CERTIFIED_MANIFEST=01ff64fd...). .audit_p0_hashes.json now committed; state.json supersedes 08be36355c88c843... (hotfix frozen blob).",
+  "_recert_2026-09-11_hotfix": "COSA-HO-APPRESO candidate-store migration (user-approved). Pre-migration frozen blob = 267345b8338bf69d... (mtime 20:57, server PID 12961 stopped: SIGTERM -> ~240s drain -> SIGKILL, pgrep-verified death). Backed up to state.json.hotfix_20260911.bak + $TMP/opencode/pre_mig_20260911/data. Migration: re-validated all 221 'validated' candidates against the fixed is_noise_label + ValidationPipeline — 14 code-fragment noise ('if a is None or b','None','if node',...) -> REJECTED (reason RIVALIDATION_2026-09-11), 6 below-threshold -> PENDING, 201 KEPT validated (earlier 194 figure was audit-truncation at 200/207; full sweep=201). Persist performed as a single forced save (persist() no-op'd during boot to prevent in-process autosave overwrite; one boot-autosave intermediate hash 412ca00e was reverted from backup). Frozen post-migration blob = 08be36355c88c843.... Verified on FRESH COLD BOOT from this blob: validated=201, pending=6, rejected=31, total=249, validated-noise=0, aggregate {validated 201, signal 282, acquired 27, consolidated 0}, KG 309 nodes/215 edges, POST /ask 'cos'è il python?' -> 200 domain_knowledge conf 0.411. state.json supersedes 000eceb723e53a84...; journal (state.json.manifest.json) re-consistent after final forced save.",
+  "_recert_2026-09-12": {
+    "at": "2026-09-12T10:14:19",
+    "canonical_prefix16": "83f9f6ef1d815e96",
+    "canonical_size": 18205900,
+    "sidecars": 15
+  },
+  "_recert_2026-09-15_b": "8th RI-CERT (STEP 3 / PARTE 4). Canonical changed by user-approved removal of 25 file_import_pipeline nodes + 10 FIP edges (Alfabit batch 1789036632 + Flask/applicazioni web smoke 09-15); Python node preserved, b2729196 kept; file_import_integration now routes via KAE candidate store (no direct safe_add). Server kept STOPPED during the whole cleanup/certification. Frozen post-cleanup blob fe2a0c43... (24,899,116 B, 257 nodes/194 edges, mtime 1789483998) stable over 2 checks; manifest UNCHANGED 11de6092... Restore-verified in isolated copy: restore True, 257/194, ZERO file_import_pipeline nodes, Python legit sources. m8 baseline re-certified (CERTIFIED_STATE=fe2a0c43...). Pre-removal blobs preserved: state.json.parte4_pre_1789483997.json, state.json.parte4_old_1789483998.json (3fca7586), file_import_pipeline_backup_1789483487.json (26 nodes). state.json supersedes 3fca758620ace775e2030766b03ad71fecbbc4c0933cd311f16132961dbb5e3e (7th re-cert).",
+  "_recert_2026-09-15_c": {
+    "at": "2026-09-15T23:50:04",
+    "canonical_prefix16": "bc054232414ac634",
+    "canonical_size": 25264794,
+    "note": "9th RI-CERT. Canonical drifted from fe2a0c43 (8th re-cert) by the always-on dev uvicorn (PID 59129, started 09-14 by run.sh) : periodic_save_loop (main.py:246) ticks 3s -> persist() full-save every ~30s restamps _meta.written_at. Server STOPPED via SIGTERM+drain, death verified via pgrep (not lsof). Frozen blob bc054232 (25,264,794 B) stable across 6 samples / 4.5 min; manifest UNCHANGED 11de6092. Restore-verified isolated copy: health 200, cos-e-il-python -> domain_knowledge conf 0.411 processing_path knowledge_graph external_sources 1. m8 CERTIFIED_STATE=bc054232. FASE B fix (AEON_MAINTENANCE_MODE gate in AEONState.persist + periodic_save_loop) applied; server restarted WITH AEON_MAINTENANCE_MODE=1: canonical byte-stable over 4.5 min of live health+ask traffic. state.json supersedes fe2a0c4351599d377073113cb9d14c1f65f25451d138be7f1b419fb09a1eb4df.",
+    "sidecars": 15
+  },
+  "_recert_2026-09-16_a": {
+    "at": "2026-09-16T00:25:18",
+    "canonical_prefix16": "891353a5c6fca3e9",
+    "canonical_size": 25318394,
+    "sidecars": 15
+  },
+  "_recert_2026-09-16_b": "FASE 1 canonical re-cert after probe-induced benign drift: role-gate FIX 2 diagnostic probe (backend/_probe_rolegate.py) + isolated-live audit store constructions re-serialised backend/state.json (03:49:57, state_version 14221, +3 capability_history, _meta.written_at bump only) and 7 sidecar mirrors (reasoning_policy, behavioral_adaptation, knowledge_reuse, self_correction, cognitive_adaptation, evolutionary_continuity, cognitive_continuity) - the same load-rewrite cycle (g39): all parse clean, content intact (counts/ledgers preserved), strategy_comparisons byte-identical, canonical restore-verified isolated (health 200, ask 'cos'\\u00e8 il python?' -> domain_knowledge 0.411, knowledge_graph, ext_sources 1). Semantic delta is re-serialization only. Supersedes 891353a5. Lesson (AGENTS.md): any probe booting main on real paths MUST use AEON_MAINTENANCE_MODE=1 + AEON_DATA_DIR/conftest isolation; never a silent drift.",
+  "_recert_2026-09-16_c": "FASE 0 mass-batch sidecar re-cert (12th, c; supersedes 11th-b sidecar hashes 2026-09-16): maintenance ON; all 8 frozen files stable across 3 samples (06:29/06:31/06:31 window); restore-verified isolated (AEONState.restore=True, KG 257 nodes); every sidecar parsed clean (key counts intact). strategy_comparisons unchanged. acos_state/telemetry_cache are g39 live-ambient (server rewrites ~60s, not gateable) - captured as point-in-time ONLY, excluded from certification. Canonical hash unchanged f7041498.",
+  "_recert_2026-09-18": "12th/13th RI-CERT (2026-09-18, no FASE). Canonical drifted from f7041498 (11th, 2026-09-16) by the always-on dev uvicorn (run.sh PID 3606 -> uvicorn 3672, started 2026-09-16) : periodic_save_loop full-save every ~30s restamps _meta.written_at. Stack stopped via SIGTERM to run.sh (cleanup trap): listener :8000/:3000 closed, REAL death verified via ps/pgrep (no uvicorn/next process, ports free) - not just lsof. Frozen blob state.json=868d7f57... (35,229,768 B, mtime 1789704931) stable across 6 samples / ~2.5 min. Restore-verified isolated copy: health 200, /ask 'cos'è il python?' -> domain_knowledge conf 0.411, processing_path knowledge_graph, external_sources 1, maintenance_mode exposed on /health. m8 CERTIFIED_STATE=868d7f57. Sidecars point-in-time: strategy_comparisons e8d99e2e UNCHANGED (byte-identical), reasoning_policy d00e1e21, knowledge_gaps 82b34ae4; acos_state/telemetry_cache remain g39 live-ambient (excluded from certification). state.json supersedes f7041498a2c44477cfc26fc50e7b317d4cdad3bff0063b3cd6f57dde46837efe. Stack restarted with AEON_MAINTENANCE_MODE=1 (canonical byte-stable under traffic). REMAINING GOVERNANCE: fase518 PROTECTED_FILES_BASELINE still flags web_files.py + semantic_learning_layer.py (pre-existing from FASE 0, uncommitted session fixes).",
+  "_recert_2026-09-19": "14th RI-CERT (2026-09-19, bugfix cleanup). Pre-existing drift from 13th cert 868d7f57 (pre-cleanup on-disk blob = 8550342fb6671094, 34.9MB, preserved as state.json.prebugfix_1789762345_8550342fb6671094.bak). BUGFIX: shared-context-window description bug in knowledge_summarizer._enrich_concepts (fixed _local_sentence); cleanup removed 10 polluted episodic events (ids d3a51ade0636/ff9e0472266c/66fcddd8e57f/0f33e83ecdb6/fe924e2b9a0a/de92d603a834/3499e2bed0d8/68e012a3867b/52f3d35fd27f/1393bb85349d) + 2 fabricated QA consolidated items (exp_1789302284, exp_1789302285). KG 257 nodes kept; legit PDF passage item file_1789036602411_7441 kept. Frozen blob 634dc7d4... (34,898,778 B) restore-verified in isolated cold-boot probe: health 200, /ask 'cos'è il python?' -> domain_knowledge conf 0.411, external_sources 1, maintenance_mode True, no 'belief systems' garbage in response; polluted ids absent from episodic events/consolidated. state.json supersedes 868d7f575cf940b69e6110ddd2e0470c836a1092938d31f998659dc6a7660aed.",
+  "_recert_2026-09-19_b": "15th RI-CERT (2026-09-19_b, CogBootstrap gap closure W1+W2). SIGTERM pulito a run.sh (PID 25805) + verifica morte via pgrep (no uvicorn/next/run.sh, porta 8000 libera); drain flush concluso (blob stabile a 5a123328 su 3 campioni). Restore-probe isolato (conftest _TMP): health 200, /ask 'cos'è il python?' -> domain_knowledge conf 0.411, external_sources 1, processing_path knowledge_graph, confidence_breakdown {source 0.0, evidence 0.411, coherence 0.2055, reasoning 0.0}. Manifest invariato 11de6092. Stack riavviato con AEON_MAINTENANCE_MODE=1 (run.sh PID 50833 > uvicorn 50841); /health espone maintenance_mode true, active_for crescente. Stabilità verificata: 8/8 campioni byte-stabili sotto traffico reale (ask 200) + pre/post batch pytest (+15 su bootstrap/maintenance/startup wiring). Supersede 634dc7d4.",
+  "_recert_2026-09-21": {
+    "at": 1789992997.277962,
+    "canonical_mtime": 1789992175.427031,
+    "canonical_prefix16": "a87e9168d0a0b173",
+    "canonical_size": 41256461,
+    "manifest": "11de6092fdaa89e71a6b367ca8a8fac144ad35999c2255340ea08e346625e206",
+    "note": "16th RI-CERT (2026-09-21). Drift from 15th cert 5a123328 caused by always-on uvicorn started manually from Terminal 2026-09-21 05:45 WITHOUT AEON_MAINTENANCE_MODE (periodic_save_loop restamps _meta; blob grew 33.7MB->41.2MB during the day). Stack SIGTERM-verified dead via pgrep. Frozen blob a87e9168 stable on 3 samples. Restore-verified isolated: health 200, /ask 'cos'è il python?' -> domain_knowledge conf 0.421, external_sources 1, processing_path knowledge_graph, confidence_breakdown {source 0.0, evidence 0.421, coherence 0.2105, reasoning 0.0}; KG 257 nodes, python node present. Manifest unchanged 11de6092. Worktree: routes.py split refactor uncommitted (PARTE-3 KAE candidate routing).",
+    "state_version_on_disk": 22524
+  },
+  "_recert_2026-09-21_r12": {
+    "baseline_updated": "PROTECTED_FILES_BASELINE in core/fase518.py += 29 R12 files (13 core/answer/*.py, api/routes/ask.py, 15 tests/answer/*.py); tests/answer/perf_probe.py EXCLUDED (standalone wall-clock probe, not collected by pytest)",
+    "canonical_hash": "88a0bf8a6ff52f9ee635a6b553f4a6f251fd4dfe8526d2709ab7b80f1ec3a0ef",
+    "canonical_size": 40390529,
+    "canonical_supersedes": "a87e9168d0a0b1738bc3dd9ebdcae9f9b0ef3591a6151a1325807d347c04fb1d",
+    "date": "2026-09-22",
+    "environmental_drift": "backend/core/candidate_knowledge.py and backend/core/persistence.py differ from PROTECTED_FILES_BASELINE — PRE-EXISTING R1-R10 drift, NOT R12, deliberately NOT silently re-registered (visible in the gate). test_e_subprocess_isolation_gate fails ENVIRONMENTAL: aeon_core lives at repo root, not on subprocess PYTHONPATH; passes with PYTHONPATH=/Users/g_dl/AEON:/Users/g_dl/AEON/backend",
+    "freeze": "byte-stable 3 samples t=30/60/90s; state.json NOT modified",
+    "gate_D_determinism": "VERIFIED — sha256(to_dict() full payload, claim_id included) = 3192f5ef0dce9d920b4d187da1c8fe6cbac46f52f921a4149689b7d59071be98, identical across 6 subprocess with 5 distinct PYTHONHASHSEED (0/1/42/0/7/123)",
+    "gate_D_root_cause": "retrieval.py claim_id derived from runtime uuid (node.id) -> content-addressed _sha8(canonical_id/label) with canonical fact ordering; edge branch already content-addressed; zero uuid in emitted claim path",
+    "m8": "CERTIFIED_STATE 88a0bf8a… in tests/test_m8_artifact_isolation.py; a87e9168 (16ª) conserved as historical baseline; test_f_baseline_immutable green",
+    "ordinal": "17ª RI-CERT",
+    "r12_post_restore_probe": "'cos'è il Python?' -> VERIFIED direct conf 0.7098 HIGH_CONFIDENCE 1 claim claim:fe887f41 (KG provenance); 'Python supporta la programmazione orientata agli oggetti?' -> VERIFIED conf 0.7678 3 content-addressed claims claim:node:4e6e4c53:0/0c57fc11:0/de20a56a:0; /ask 200 answer_intelligence block present",
+    "r12_suite": "144 passed (golden/abstention/confidence/grounding/provenance/perf/determinism subset: 50 passed)",
+    "regression_R1_R10": "196 passed, 5 skipped, 0 failed — zero new regressions",
+    "restore_verified": "isolated copy (_TMP, SAVE_PATH re-pointed): RESTORE_OK True, KG 257 nodes/194 edges, Python node present, /health 200, maintenance_mode True, canonical SHA-identical before/after",
+    "scope": "R12 Answer Intelligence Engine — governance closure",
+    "source_module_disk": "3/3 MATCH on all 12 core.answer.* modules (disk==loader==code, __pycache__ cleared, PYTHONDONTWRITEBYTECODE)",
+    "stack_state": "REAL-DEAD: pgrep uvicorn/run.sh/run_all empty; ports 8000/3000 free",
+    "supersedes": "_recert_2026-09-21 (16ª, a87e9168)"
+  },
+  "_recert_2026-09-25_g39": "18ª-bis. Causa: riavvio stack per caricare il fix g39; SIGTERM -> drain -> force=True flush (path di shutdown governato, non scrittura arbitraria). Audit: KG 257 nodi/194 edge identici al certificato, 76 chiavi, _meta solo written_at; restore verificato (POST /ask 'cos'e' il Python?' -> domain_knowledge conf 0.411, external_sources 1); frozen sotto traffico reale con AEON_MAINTENANCE_MODE=1. Freeze 18ª 336d702fe9d0c7a8 conservato come superseded.",
+  "_recert_2026-09-25_r1r10": {
+    "cause": "stack always-on run.sh (PID 24202 -> uvicorn 24209) senza AEON_MAINTENANCE_MODE: periodic_save_loop ha continued a sostituire _meta.written_at",
+    "certified_state_file": "backend/tests/test_m8_artifact_isolation.py::CERTIFIED_STATE",
+    "classification": "environmental drift (autosave periodico), drift benigno: nessuna perdita semantica",
+    "correction_freeze_post_drain": {
+      "classification": "completamento della procedura (freeze pre-drain errato -> freeze con stack realmente morto), NON deriva silenziosa",
+      "delta_bytes": "+628622 B di ledger runtime continuity/evolution gia' in memoria, mai persistiti in maintenance mode",
+      "final_post_drain_state": "336d702fe9d0c7a83c378900dcedde70c032e40f6b8e3586ce11e5a82f175bbe",
+      "pre_drain_freeze": "e1b3e9f6cff3f26be776336148350e1b2569e53fede501e3f6f264ef37997a63",
+      "problem": "e1b3e9f6 era congelato mentre uvicorn era ANCORA VIVO ma gia' draining: SIGTERM aveva chiuso il listener, il drain persist(force=True) scriveva ancora il blob in memoria",
+      "restore_isolated_post_drain": {
+        "RESTORE_OK": true,
+        "ask_cos_e_python": {
+          "confidence": 0.441,
+          "external_sources": 1,
+          "processing_path": "knowledge_graph",
+          "response_mode": "domain_knowledge",
+          "status": 200
+        },
+        "auth_401_note": "primo probe senza AEON_ALLOW_DEV_BYPASS -> 401: gate FASE-1 auth dev-parity corretto, nessun cambio di sicurezza",
+        "canonical_intact": true,
+        "health": 200,
+        "kg_edges": 194,
+        "kg_nodes": 257,
+        "maintenance_mode": true
+      },
+      "semantic_loss": "nessuna: KG 257/194 invariati, 76 chiavi top-level invariate",
+      "stack_death": "pgrep vuoto (no uvicorn/run.sh/next), porte 8000/3000 libere, freeze stabile su 3 campioni post-drain",
+      "supersedes": "e1b3e9f6cff3f26be776336148350e1b2569e53fede501e3f6f264ef37997a63"
+    },
+    "drift_path": [
+      "88a0bf8a6ff52f9ee635a6b553f4a6f251fd4dfe8526d2709ab7b80f1ec3a0ef",
+      "e6b011bd5fa79ba2e87f775e",
+      "ed8848d79f44599fb54e5b89",
+      "e1b3e9f6cff3f26be776336148350e1b2569e53fede501e3f6f264ef37997a63"
+    ],
+    "freeze_stability": "3 campioni t=30/60/90 s, hash e mtime identici",
+    "manifest": "11de6092 invariato (journal tracciato non toccato)",
+    "previous_size_bytes": 40390529,
+    "restore_isolated": {
+      "RESTORE_OK": true,
+      "ask_cos_e_python": {
+        "answer_intelligence_confidence": 0.7098,
+        "confidence": 0.421,
+        "external_sources": 1,
+        "processing_path": "knowledge_graph",
+        "response_mode": "domain_knowledge",
+        "status": 200
+      },
+      "canonical_intact": true,
+      "health": 200,
+      "kg_edges": 194,
+      "kg_nodes": 257,
+      "maintenance_mode": true
+    },
+    "size_bytes": 40728995,
+    "stack_death": "SIGTERM a run.sh, morte reale verificata via pgrep (no uvicorn/run.sh/next), porta 8000 libera",
+    "supersedes": "88a0bf8a6ff52f9ee635a6b553f4a6f251fd4dfe8526d2709ab7b80f1ec3a0ef"
+  },
+  "backend/Dockerfile": "6d21db1f3249db95b7eddbfc8935cc5b1d1c76225f197550dd6fbc31974ab9d4",
+  "backend/api/routes/ask.py": "02edc1b88f212a85cf1ff1ce3794c4e3d1617adcc4cd984f12eb2b8f1b8c1193",
+  "backend/api/routes/ask.py.note": "Updated 2026-09-07 (Final Closure Gate): supersedes baseline d9d50fb7... reflecting session F35/F42/F09 fixes + E-CONTRACT-002 lenient-field revert (removed accidental min_length=1).",
+  "backend/core/auth.py": "f6a35ed34e1ed1986c38bb798da97991233863531a45e0c9fbdbfade006156ad",
+  "backend/core/cognitive_router.py": "007bde6d29a0bad1f72c7ac43ac97e28279ec4223ae41352cefb8fb43732bdbf",
+  "backend/core/cognitive_router.py.note": "Updated 2026-09-07 (Final Closure Gate): on-disk hash supersedes baseline 59611c31... which was a stale pre-P1/FASE41 snapshot. 007bde6d is the operational on-disk state (P1 provenance contract + FASE41 strategy/reorder rework present; _count_kg_sources documents loop verified at line ~3148; ast-parse + CognitiveRouter import OK). Uncommitted vs git HEAD 310b089a (945+/93- layered session rework) by design of this operational session.",
+  "backend/core/enhanced_knowledge_graph.py": "c82f72409cf036f77cf6d3bfd386f1e140b85b9e1790f752a062973950920bd4",
+  "backend/core/knowledge_acquisition_engine.py": "bc6619b0351db326bac4d588206d01a3700fafea89768300044cf8313054e41e",
+  "backend/core/persistence.py": "ec1166ce996a28964d747090aec130057bb44c2936ddab1914e5be3611219a73",
+  "backend/core/security.py": "640e38333367913ad36c1f64d9223f96271ffc7a67dd613821e3b1aec97dd575",
+  "backend/core/semantic_memory.py": "d3bee6a1be51c2c7a7626a2957eaa67fec301925884b64d880b4b70520382e30",
+  "backend/core/state_manager.py": "425e7bd4df679eea9d3d28938e8f6c8a0eb91b82e42c5b0a91f1234f722ae892",
+  "backend/core/synthesis_orchestrator.py": "505f67d2cf99a70a5a9e9ea740daad17ce4879d811b860e6ebf9ab95f45452d0",
+  "backend/data/acos_state.json": {
+    "ambient": true,
+    "note": "18a ricert 2026-09-26: resta ambientale. Con maintenance ON il freeze canonico regge, ma ACOS e un maintenance_writer quindi riscrive su richiesta. Point-in-time, NON certificabile.",
+    "sha256": "point-in-time, non certificato",
+    "size": 2743
+  },
+  "backend/data/aeon_learning_evolution_test_v05.json": {
+    "mtime": 1784023910.0,
+    "sha256": "e0a2dcf183e51e80c707a1ea2501d6087e4dd9f25c6bc186aa65b6160e43ebe7",
+    "size": 4316
+  },
+  "backend/data/aeon_learning_validation_v04.json": {
+    "mtime": 1784022522.0,
+    "sha256": "84957411d41dd0d3fefdd1ccf839457be3aec0e775644ed7dbd56a2eb38e2cd1",
+    "size": 3877
+  },
+  "backend/data/behavioral_adaptation.json": {
+    "mtime": 1789524250.0,
+    "sha256": "b84e202db93ab193635ca89886e9839559401d35017aba851a5d824131824a71",
+    "size": 198543
+  },
+  "backend/data/cognitive_adaptation.json": {
+    "mtime": 1789524250.0,
+    "sha256": "bec1d548603a214949b05ed494bd3b7c46f751e75196aac56b5a32fe1f5d10d3",
+    "size": 300693
+  },
+  "backend/data/cognitive_continuity.json": {
+    "mtime": 1789704931.0,
+    "sha256": "c8605c664747104a3cad08f07d6e1e308cf8d0b5829438ad44030274a8d169ad",
+    "size": 536087
+  },
+  "backend/data/evolutionary_continuity.json": {
+    "mtime": 1789524250.0,
+    "sha256": "ed0408b6e4c3c0acb604b34f4560dc9976ca294dceaf2f0d5e20ed316d892c2f",
+    "size": 340122
+  },
+  "backend/data/knowledge_gaps.json": {
+    "mtime": 1789681553.0,
+    "sha256": "82b34ae4f1c22068bfbe9418941a6d17551ca47d7be71bcb6e8c4be04f71ae25",
+    "size": 215071
+  },
+  "backend/data/knowledge_reuse.json": {
+    "mtime": 1789524250.0,
+    "sha256": "d403c9b4e2f841e39559d8fd1b380000bda92fc81c10aec81abddb1417e6fbf3",
+    "size": 121275
+  },
+  "backend/data/reasoning_policy.json": {
+    "mtime": 1789681552.0,
+    "sha256": "d00e1e210ec53659f6c44caed3fed6916c2e68017cb5b499de7ceb785e5ab963",
+    "size": 279775
+  },
+  "backend/data/self_correction.json": {
+    "mtime": 1789704931.0,
+    "sha256": "eda611a57bcd23e6cd669759e354de6c97f035acde56c8d0e2c49678c2a15dc3",
+    "size": 1753661
+  },
+  "backend/data/strategy_comparisons.json": {
+    "mtime": 1789574380.0,
+    "sha256": "e8d99e2e77b4a77ea58321f42bb4684ac01327e905d4d612b09a77a16e886532",
+    "size": 69105
+  },
+  "backend/data/telemetry_cache.json": {
+    "ambient": true,
+    "mtime": 1789533072.6854975,
+    "note": "g39 live-ambient: server rewrites ~60s, bypasses maintenance gate; point-in-time sample, NOT freezable/certifiable",
+    "sha256": "64a693984399ef8c000f9304575091694f4f654fda48ae9980f3576052e3cdc1",
+    "size": 516
+  },
+  "backend/data/terra_knowledge_test.json": {
+    "mtime": 1784035245.0,
+    "sha256": "5edca4349a7e1755748301196fff41843d094318be02805e5a0546c8a6a89015",
+    "size": 1013
+  },
+  "backend/data/users.json": {
+    "mtime": 1791314300.0,
+    "sha256": "2235e1e970f11f3a94f07944fc4ed6a1a3d4f2f016624df9d116649ddf9a7260",
+    "size": 410
+  },
+  "backend/main.py": "58c6378732d531f9f52017b21194b55b9becf135061f6b2547746a6ef919bcde",
+  "backend/pyproject.toml": "ea701207db7e5af0cf350521b397120832addac934ca908bd22d94637c2450c8",
+  "backend/requirements.txt": "d438003927d40d3b58281dc955e0e08bf5ac6fb81d97fa7a054b9148fa6feadc",
+  "backend/state.json": "e46a674cbafa41fc1e8c6953d0f844f5a8166beea9876122e7419470847150a5",
+  "docker-compose.prod.yml": "dc176ee8863524f571ae26b4fd3183d1287c6a502e7789c646d96236b750eb09",
+  "docker-compose.yml": "78efc0d7817ac33bfe44470273e09267d0167b885e47220573e36b46827f4d18",
+  "frontend/Dockerfile": "1f1541e5fc43f8ac3de5305cf0b209d6fc9cd415f31dc965fc60e7d3ab1866a3",
+  "_p0_state_superseded_2026-09-26_sidecar_epic": "700c21cc18b05d11b3d899be4ed03cec12b84d4d402a6c3da108ca95eb4923df",
+  "_recert_2026-09-26": {
+    "supersedes": "700c21cc18b05d11b3d899be4ed03cec12b84d4d402a6c3da108ca95eb4923df",
+    "void_intermediate": "2762ca4ba68831454c63c4344693135d010eebcde324db9f17d3b9b922cfecc7",
+    "void_reason": " certificato ma perso: il backend fu riavviato senza AEON_MAINTENANCE_MODE durante la procedura e lo riscrisse; nessuna copia pristina (quella in /tmp rifatta dal flush). Non ri-certificato: M8/audit riportati a 700c21cc finche' non esiste un blob stabile.",
+    "new": "ffbce5f9ab36068f774bf18f275b6b4e6e3263536bedc3adea9e69d798e27200",
+    "cause": "Causa radice NON singola, tre fatti distinti: (1) il dev uvicorn always-on veniva avviato da Terminal senza AEON_MAINTENANCE_MODE, e periodic_save_loop riscriveva il canonical ogni ~30s; (2) durante la 18a ri-cert uno stack e' stato riavviato in corsa, invalidando il blob appena congelato; (3) trovati DUE stack AEON concorrenti (run.sh 88926 teneva la :3000, run.sh 89040 -> uvicorn 89101 la :8000), di cui solo uno maintenance-gated. Il backend che serviva traffico era quello non-gated.",
+    "resolution": "Tutti gli stack fermati (SIGTERM, morte reale verificata: pgrep 0, porte 8000/3000 libere, nessun SIGKILL). Blob congelato a stack fermo, stabile 4/4 campioni. Certificato a stack fermo; il riavvio successivo DEVE usare AEON_MAINTENANCE_MODE=1.",
+    "blob": {
+      "size": 41916569,
+      "stable_samples": "4/4 (90s a stack fermo)"
+    },
+    "audit": {
+      "restore_ok": true,
+      "health": 200,
+      "maintenance_mode": true,
+      "ask": {
+        "status": 200,
+        "response_mode": "domain_knowledge",
+        "confidence": 0.421,
+        "processing_path": "knowledge_graph",
+        "external_sources": 1
+      },
+      "kg": {
+        "nodes": 257,
+        "edges": 194,
+        "python_node": "presente"
+      },
+      "top_level_keys": 76
+    },
+    "defect_found_and_fixed": "La ri-cert ha rivelato un difetto REALE dell'epic: i 4 SECURITY_STORE erano maintenance-gated, quindi in maintenance mode ensure_admin_user() falliva e l'app non partiva (lifespan -> RuntimeError: users.json write refused/maintenance_freeze). Corretto: security store esplicitamente maintenance_required=False (il freeze copre canonical + sidecar evolutivi, non il bootstrap auth) con test che coprono sia la nuova policy sia l'integrita' dell'autorizzazione writer.",
+    "manifest": "11de6092… invariato"
+  },
+  "_p0_state_superseded_2026-09-27_19th": "ffbce5f9ab36068f774bf18f275b6b4e6e3263536bedc3adea9e69d798e27200",
+  "_recert_2026-09-27_19th": {
+    "artifact": "backend/state.json",
+    "sha256": "b12262bf3cf3e535ff9d114f81f8073e9f65a845ccf8dbc07e0988d6d7509038",
+    "bytes": 6301329,
+    "stack": "0 uvicorn / 0 run.sh, porta 8000 libera (morte reale verificata via pgrep+lsof)",
+    "stability": "4/4 campioni a 30s, mtime invariato",
+    "restore": "probe isolato su copia: health 200, maintenance True, POST /ask 'cos e il Python?' -> domain_knowledge conf 0.421, external_sources 1, confidence_breakdown {source 0.0, evidence 0.421, coherence 0.2105, reasoning 0.0}, KG 257 nodi, nodo Python presente, 76 chiavi top-level, canonical byte-invariato",
+    "determinism": "6 subprocess, 6 PYTHONHASHSEED distinti -> 1 solo set di hash",
+    "known_scarto": "in cold-boot isolato /ask NON emette processing_path (None) pur con restore esplicito; scarto dichiarato, la catena /ask -> adaptive -> router non e' lineare in cold start. La cert P1 sul server live lo riporta popolato",
+    "superseded": "ffbce5f9ab36068f774bf18f275b6b4e6e3263536bedc3adea9e69d798e27200"
+  },
+  "_p0_state_superseded_2026-09-27_20th": "b12262bf3cf3e535ff9d114f81f8073e9f65a845ccf8dbc07e0988d6d7509038",
+  "_recert_2026-09-27_20th": "20a ricert. Causa del drift da b12262bf: scritture in-process del singleton _sm durante i run di esperimento della sessione precedente (corpus UR_ACV ingerito sul percorso reale; +1 edge KG 194->195; 6.301.329 -> 6.337.201 B). Stack REAL-DEAD: 0 uvicorn, 0 run.sh, porta 8000 libera. Blob stabile 4/4 campioni a stack fermo e invariato su tutti i batch di regressione rieseguiti (auth, cognitive x13, router/orchestrator/P1/R12-continuum, reuse/evolution, m8/persistenza, release candidate): 0 scritture. Restore verificato in isolamento: RESTORE_OK True, /health 200 maintenance_mode true, POST /api/v1/ask \"cos'e' il Python?\" -> domain_knowledge conf 0.421, external_sources 1, transparency.processing_path knowledge_graph, KG 257/195, Python presente, 76 chiavi top-level. Audit contenuto: 0 edge same_as, 0 self_correction.contradictions -> lavoro identita' rimasto isolato. Manifest invariato 11de6092. Scarto 19a (processing_path None in cold boot) CHIUSO.",
+  "_recert_2026-09-27_20th_supersedes": "b12262bf3cf3e535ff9d114f81f8073e9f65a845ccf8dbc07e0988d6d7509038",
+  "_p0_state_superseded_2026-09-27_20th_irrecoverable": "f24a5b665c1ba708a96a2dc62f92f7af56b73e7708a978514037eae6d0814f94",
+  "_p0_state_superseded_2026-09-27_drift_e46c": "e46c5724",
+  "_recert_2026-09-27_21st": "21a ricert. Certifica d8186f681fc9a2e15c03febd191706bb5f419939e07132ed1164694f99c534cb (6.341.419 B, mtime 13:06:07), stabile 4/4 campioni a stack fermo. PRECEDENZA: f24a5b66 (20a) e' SUPERSEDED AND IRRECOVERABLE — riscritto tra le 10:42 e le 13:06 da cause non separabili: stack run.sh->uvicorn avviato alle 12:56:46 SENZA AEON_MAINTENANCE_MODE (maintenance_mode: false) con periodic_save_loop ~30s, E una probe di isolamento che avviava main() sui path live (il flush gs.persist(force=True) di shutdown scrive SEMPRE, anche in maintenance mode). Nessuna copia pristina esiste; i .bak sono precedenti; manifest invariato 11de6092. NON ricostruirlo. e46c5724 e' il blob di drift live, sostituito dal flush di drain SIGTERM in d8186f68. FERMO: SIGTERM a run.sh+uvicorn, 0 processi su 3 campioni, porte 8000/3000 libere. Copia di sicurezza: ~/AEON_quarantine/state_d8186f68_20260927_1306/state.json (hash verificato identico). RESTORE ISOLATO (probe_restore_isolated.py, SAVE_PATH ri-puntato sulla copia): restore_ok True, /health 200 maintenance_mode true, POST /api/v1/ask \"cos'e' il Python?\" -> 200 domain_knowledge conf 0.421, external_sources 1, transparency.processing_path knowledge_graph, KG 257/195, Python presente, 76 chiavi top-level. GATE1 confinamento: VERIFIED (hash live identico prima/dopo). GATE2 nessuna scrittura: FAILED — +487.735 B scritti sul canonical di destinazione (d8186f68 -> 40762aa4): il flush di shutdown non e' gommato dalla maintenance mode. FINDING: la protezione non e' la maintenance mode ma l'impossibilita' di far bootare main() con SAVE_PATH sul file live.",
+  "_recert_2026-09-27_21st_supersedes": "f24a5b665c1ba708a96a2dc62f92f7af56b73e7708a978514037eae6d0814f94",
+  "_p0_state_superseded_2026-09-28_22nd_P0_read_path": "d8186f681fc9a2e15c03febd191706bb5f419939e07132ed1164694f99c534cb",
+  "_recert_2026-09-28_22nd_P0_read_path": {
+    "at": "2026-09-28T05:03:00",
+    "canonical_prefix16": "527ea30967fefc0b",
+    "canonical_size": 6445815,
+    "canonical_mtime": "2026-09-28 05:01:46",
+    "blob": "22nd RI-CERT — task P0 \"COSA HO APPRESO abstention nonostante KG\". Fair freeze after stopping stacks 20103/20110 and 22243/22250 (restart by user at 05:01:09 overwrote the intermediate 70df2b6e). Stack REAL-DEAD, canonical stable 3/3 identical samples, mtime 05:01:46. Restore isolated probe_gate1.py: /health 200, ask \"cos'e il Python?\" domain_knowledge conf 0.421, KG 257/195, what-i-learned validati 203 tot 251 relazioni 195 acquisizioni 257 quality 0.37; state_axes signal245 candidate251 validated203 acquired9 consolidated3 with labels subset of counts; GATE1 byte-identical before/after. d8186f68 (21st) preserved as _p0_state_superseded_2026-09-28_22nd_P0_read_path."
+  },
+  "_p0_state_superseded_2026-10-06_recertF": "527ea30967fefc0b5094e9ee40fdfde3ba063231e8eaee10fa6276fbca3cb02c",
+  "_recert_2026-10-06_recertF": {
+    "at": "2026-10-06T04:55:00",
+    "canonical_prefix16": "b32c9a2ded1df85b",
+    "canonical_size": 6469977,
+    "canonical_mtime": "2026-09-30 (frozen at RUNTIME LAUNCH GOVERNANCE)",
+    "blob": "26th RI-CERT (Domain F). SUPERSEDES 527ea309 (22nd, 2026-09-28) which was in drift vs the live blob since the launch-governance freeze. Stack run.sh 35712 -> uvicorn 35718 stopped (SIGTERM, REAL-DEAD: pgrep 0, ports 8000/3000 free); blob stable 3/3 samples at stack stopped. Restore isolated (probe_recertF_restore.py, SAVE_PATH re-pointed to copy BEFORE importing main, AEON_ALLOW_DEV_BYPASS=1): /health 200 maintenance_mode true policy read_only; ask \"cos e il Python?\" -> 200 conf 0.411 processing_path knowledge_graph external_sources 1; KG 257 nodes / 195 edges, Python present; GATE1 canonical byte-identical before/after (b32c9a2d). M8 CERTIFIED_STATE updated to b32c9a2d. NOTE: this is a read_only runtime, so shutdown flush was skipped (launch_read_only force=True) -> no canonical writes.",
+    "previous_authority": "527ea30967fefc0b5094e9ee40fdfde3ba063231e8eaee10fa6276fbca3cb02c"
+  },
+  "_users_reconciled_2026-10-06_recertF": {
+    "at": "2026-10-06T04:55:00",
+    "observed_sha256": "2235e1e970f11f3a94f07944fc4ed6a1a3d4f2f016624df9d116649ddf9a7260",
+    "observed_size": 410,
+    "previous_fingerprint": {
+      "mtime": 1786901232.0,
+      "sha256": "3f3af74a445076fd21b1e35532973df32963475664295c7790e6432382b12733",
+      "size": 158333
+    },
+    "note": "Fingerprint is an observation, not authority. Stale 158333 B entry predated the AUTH CONTINUITY RCA (2026-09-28) which documented the historical auth store replacement; the live store is the 410 B one bootstrapped 2026-09-27. No auth semantics changed here."
+  },
+  "_p0_state_superseded_2026-10-27_o1_stamp": "b32c9a2ded1df85b934eef5079a2b0d5d25b916becdb6db1ad694fce2e49961e",
+  "_recert_2026-10-27_o1_stamp": {
+    "at": "2026-10-27T23:35:00",
+    "canonical_prefix16": "7bb55c357d8ae107",
+    "canonical_size": 6402480,
+    "blob": "backend/state.json",
+    "previous_authority": "b32c9a2ded1df85b934eef5079a2b0d5d25b916becdb6db1ad694fce2e49961e",
+    "cause": "O1-declare (FASE G cleanup plan, applied on explicit user GO): the 152 generated-class edges were stamped with metadata.evidence_class='generated' + classifier_rule. Between the superseded blob (b32c9a2d..., pre-image 935ae940...) and this certified blob the pre-existing restore noise filter dropped one generated edge pair (nodes 257->255, edges 195->194, generated edges 153->152); endpoints referenced by that rule were re-derivable, so the edge set itself was NOT reset.",
+    "audit": "Restore-verified on isolated copy (boot probe /health 200, stamped_generated=152, census 36 extracted / 152 generated / 0 absent / 6 no_rule, consolidated 188, nodes 255). Pre-image backup ~/AEON_quarantine/fase_g_preimage_20261027_233548 (MANIFEST.sha256 verified). Canonical live manifest probe re-run: MANIFEST_SHA256 7e2030ba... users.json byte-identical (2235e1e9...). Stack verified REAL-DEAD via pgrep/lsof before freeze."
+  },
+  "_recert_2026-10-28_o3_o6": {
+    "at": "2026-10-28T00:15:00",
+    "canonical_prefix16": "1105ec3d195a8ec4",
+    "canonical_size": 6405687,
+    "blob": "backend/state.json",
+    "previous_authority": "7bb55c357d8ae10784432c21d6980f220a2ec65a0569d57ff4e39733384e6655",
+    "cause": "FASE G cleanup executed on explicit user GO ('go su tutte le opzioni'): O3 requeue — the 11 stale pre-R6/R7 conflicting candidates (all compatible under certified assess_pair semantics, O1-stamped) requeued state=conflicting -> pending with stamp of the original contradiction record; O6 retire — the 2 orphan edges (rules 3bbe66c13f07 / d7e39afe5ee8 reference candidates no longer validated) marked e['obsolete']=True + metadata knowledge_state='obsolete' with lineage (superseded_by=None). One working copy, one atomic os.replace at stack REAL-DEAD (pgrep 0, ports 8000/3000 free). O1 stamps untouched; O4/O5 no-ops by data; O7 BLOCKED per plan (gap D5 open). Candidate partition now {validated 203, pending 17, rejected 31, conflicting 0} = 251; persisted edges 194 (192 visible to live census: the edges property filters obsolete-marked).",
+    "audit": "Post-swap shasum live = 1105ec3d..., users.json byte-identical (2235e1e9..., 410 B). Manifest probe re-run on live post-swap: MANIFEST_SHA256 8dd29a07cf775ce1ad1f6f015c38b3085f7f97ed650397aa5951c2c42bbf5ee4 (bae80ee6 / 7e2030ba superseded additively). Observed live counters: validated_without_consolidated_relation 17 (extracted 2 / generated 15, all subject_not_in_graph); edges_referencing_nonvalidated_candidates 2 (both pending); duplicates total 51 by_state {pending 3, rejected 5, validated 43}. Pre-image 7bb55c35 frozen in ~/AEON_quarantine/fase_g_o3_preimage_20261028_001527 (MANIFEST.sha256, rollback = os.replace of pre-image, byte-identical primitive proven on scratch). M8 CERTIFIED_STATE and audit_registry CURRENT_CERTIFIED updated to 1105ec3d; historical 27a block retained."
+  },
+  "_p0_state_superseded_2026-11-07_source_recovery": "1105ec3d195a8ec41bc2dee209dc44979fad096ab981402726918db0d343ad36",
+  "_recert_2026-11-07_source_recovery": {
+    "at": "2026-11-07T12:50:00",
+    "canonical_prefix16": "99b2f6a9d4012fbe",
+    "canonical_size": 18331828,
+    "blob": "backend/state.json",
+    "previous_authority": "1105ec3d195a8ec41bc2dee209dc44979fad096ab981402726918db0d343ad36",
+    "cause": "Historical source recovery on explicit user GO ('Sì, applica'): the Alfabit book (retained text in file_parser, 443356 chars, 224 units) and 13 core/*.py modules re-processed through /source-continuum (KAE, INV-11) on an isolated copy of 1105ec3d, with the two producer fixes of the same day (entity dedup crash, sentence-initial capitals). Result: verified nodes 3 -> 124, relation evidence coverage 19.5% -> 40.9%, node coverage 31% -> 53%, edges verified against source 20 -> 78, validated candidates 203 -> 270 (+1028 rejected candidates recorded, duplicates same-source 51 -> 319). Unrecoverable signal nodes NOT retired.",
+    "procedure": "stack stopped (pgrep 0, ports 8000/3000 free), canonical stable 3/3, pre-image + MANIFEST.sha256 in ~/AEON_quarantine/state_1105ec3d_preimage_recovery_20261107_124409 (verified), recovered blob restore-verified isolated read_only (health alive, KG 359/258, /ask Python domain_knowledge 0.411 knowledge_graph ext 1, UR 0.523), atomic os.replace, permissions restored 644",
+    "rollback": "cp the pre-image state.json back over backend/state.json (sha256 1105ec3d195a8ec4...) with the stack stopped"
+  },
+  "_p0_state_superseded_2026-12-17_f09_recert": "99b2f6a9d4012fbe51de2181220ffd212e0be376ce14e50c756f2cc3faf8ba3a",
+  "_recert_2026-12-17_f09_recert": {
+    "at": "2026-12-17T18:31:31",
+    "canonical_prefix16": "6d73bc9cc235f27a",
+    "canonical_size": 63072139,
+    "blob": "backend/state.json",
+    "previous_authority": "99b2f6a9d4012fbe51de2181220ffd212e0be376ce14e50c756f2cc3faf8ba3a",
+    "cause": "Owner GO \"go\" at release-governance closure (F-09 D3 Option 3): recertify the frozen canonical after the live authorised dev stack was stopped and drained; F-07 retrieval fix and F-15 CEI contract fix are already in the codebase, no canonical content was edited by this recert.",
+    "procedure": "stack stopped (run.sh PID 92838 + uvicorn PID 92844 + frontend node PID 92952 terminated; ports 8000/3000 free; pgrep 0), canonical stable 3/3 (sha256 6d73bc9c..., 63072139 B), pre-image + MANIFEST.sha256 in ~/AEON_quarantine/state_6d73bc9c_recert_20261217_183131 (verified), manifest unchanged 11de6092..., hash pins re-measured on the frozen blob; no canonical write occurred",
+    "rollback": "cp the pre-image state.json back over backend/state.json (sha256 99b2f6a9d4012fbe...) with the stack stopped"
+  },
+  "_p0_state_superseded_2026-12-19_recert": "6d73bc9cc235f27a8faf8a95c8bd3b39c22c0d20291c3db8afd8f78e80f67f8c",
+  "_recert_2026-12-19_recert": {
+    "at": "2026-12-19T07:39:50",
+    "canonical_prefix16": "e46a674cbafa41fc",
+    "canonical_size": 63100546,
+    "blob": "backend/state.json",
+    "previous_authority": "6d73bc9cc235f27a8faf8a95c8bd3b39c22c0d20291c3db8afd8f78e80f67f8c",
+    "void_intermediates": {
+      "8caf1639994b6791": "first freeze at 07:39:50; invalidated by an external stack restart (run.sh PID 2411, uvicorn 2417, from interactive zsh PID 1062, 07:41:44); copy retained in ~/AEON_quarantine/state_8caf1639_recert_20261219_073950",
+      "c009c846faa1ea3a": "that stack's write at 07:42:30 (not certified)",
+      "37e523bcab3d1a1f": "second restart (run.sh PID 2706, uvicorn 2712, 07:45:46) wrote during the next validation (not certified)",
+      "70ee3e2100237d62": "freeze after stopping PID 2706 (63,097,883 B, 07:43:09); invalidated by the 07:47:13 SIGTERM drain flush; copy retained in ~/AEON_quarantine/state_70ee3e21_recert_20261219_074428"
+    },
+    "cause": "Owner GO 'fix all problem': the external live ./run.sh --persist stacks rewrote the canonical after the 31a re-cert (first PID 60938, then restarts at 07:41:44 PID 2411 and 07:45:46 PID 2706 launched from the interactive zsh PID 1062). Each writer was stopped (SIGTERM to run.sh) and drained; after the last stop the stack was relaunched read-only (run.sh PID 2852, uvicorn 2859; /health persistence_policy=read_only, canonical_write_capability=false) so the canonical stays byte-stable while the service remains available. Recert preserves the evolved canonical; no canonical content was edited by this recert.",
+    "procedure": "writer stack REAL-DEAD (pgrep --persist empty, ports free), then read-only stack started on 8000/3000; canonical stable 3/3 over 62s with the read-only stack serving (sha256 e46a674c..., 63100546 B, mtime 2026-12-19 07:47:13), pre-image + MANIFEST.sha256 in ~/AEON_quarantine/state_e46a674c_recert_20261219_074848 (state.json, state.json.manifest, state.json.manifest.json), manifest unchanged 11de6092..., content pins re-measured identical on the frozen blob (KG 730 nodes/466 edges, census 564 real-evidence nodes, linkage/duplicates/producers/verification unchanged), hash pins updated; no canonical write occurred",
+    "rollback": "cp the pre-image state.json back over backend/state.json (sha256 6d73bc9cc235f27a8faf8a95c8bd3b39c22c0d20291c3db8afd8f78e80f67f8c) with the stack stopped"
+  }
+}

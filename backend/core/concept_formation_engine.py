@@ -2,13 +2,57 @@ from __future__ import annotations
 
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
 from core.abstraction_engine import AbstractionEngine
 from core.pattern_detection import PatternDetectionEngine
+from core.stable_dict import StableDict
+
+# A concept's ``historical_versions`` is a record of CHANGES. It is bounded so
+# that one long-lived concept cannot grow the persisted state without limit;
+# the number of entries dropped is kept in ``properties`` so the total count
+# stays truthful.
+MAX_HISTORICAL_VERSIONS = 100
+DECAY_CONFIDENCE_THRESHOLD = 0.15
+_DROPPED_KEY = "historical_versions_dropped"
+_DECAY_REASON = "decay"
+
+
+def _is_tick_decay(entry: Any) -> bool:
+    """A bare decay marker: no payload beyond version/time/reason and the
+    collapse bookkeeping. Entries that carry data are never collapsed."""
+    return (
+        isinstance(entry, dict)
+        and entry.get("reason") == _DECAY_REASON
+        and set(entry) <= {"version", "time", "reason", "last_time", "collapsed_ticks"}
+    )
+
+
+def collapse_decay_runs(versions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Collapse each run of consecutive bare decay markers into ONE entry.
+
+    Before 2026-11-14 the runtime appended a decay marker on every evolution
+    tick (about one a minute) for as long as a concept stayed decayed, so a
+    single decay episode was stored thousands of times. The collapsed entry
+    keeps what the run actually recorded: the first time, the last time and
+    how many ticks it spanned. Entries of any other kind, and their order, are
+    untouched. Idempotent.
+    """
+    out: List[Dict[str, Any]] = []
+    for entry in versions:
+        if _is_tick_decay(entry) and out and _is_tick_decay(out[-1]):
+            head = out[-1]
+            head["collapsed_ticks"] = (
+                int(head.get("collapsed_ticks") or 1)
+                + int(entry.get("collapsed_ticks") or 1)
+            )
+            head["last_time"] = entry.get("last_time", entry.get("time"))
+            continue
+        out.append(dict(entry) if _is_tick_decay(entry) else entry)
+    return out
 
 
 @dataclass
@@ -49,14 +93,33 @@ class FormedConcept:
             "properties": {k: str(v)[:40] for k, v in self.properties.items()},
             "relations": self.relations[-5:],
             "origin_events": self.origin_events[-3:],
-            "historical_versions_count": len(self.historical_versions),
+            "historical_versions_count": self.versions_recorded(),
         }
+
+    def versions_recorded(self) -> int:
+        """Versions ever recorded: the ones kept plus the ones dropped by the
+        bound."""
+        return len(self.historical_versions) + int(self.properties.get(_DROPPED_KEY) or 0)
+
+    def record_version(self, reason: str, when: float, **payload: Any) -> None:
+        """Append one version and keep the history bounded."""
+        self.historical_versions.append({
+            "version": self.versions_recorded() + 1,
+            "time": when,
+            "reason": reason,
+            **payload,
+        })
+        overflow = len(self.historical_versions) - MAX_HISTORICAL_VERSIONS
+        if overflow > 0:
+            del self.historical_versions[:overflow]
+            self.properties[_DROPPED_KEY] = (
+                int(self.properties.get(_DROPPED_KEY) or 0) + overflow)
 
 
 class ConceptFormationEngine:
     def __init__(self, embed_fn: Callable = lambda x: np.zeros(64),
                  similarity_threshold: float = 0.6) -> None:
-        self.concepts: Dict[str, FormedConcept] = {}
+        self.concepts: Dict[str, FormedConcept] = StableDict()
         self.pattern_detector = PatternDetectionEngine(
             similarity_threshold=similarity_threshold,
         )
@@ -368,31 +431,42 @@ class ConceptFormationEngine:
         ))
         contradiction = sim < threshold
         if contradiction:
-            concept.historical_versions.append({
-                "version": len(concept.historical_versions) + 1,
-                "time": time.time(),
-                "reason": "contradiction_detected",
-                "previous_embedding": concept.embedding.tolist(),
-            })
+            concept.record_version(
+                "contradiction_detected", time.time(),
+                previous_embedding=concept.embedding.tolist(),
+            )
             self._contradictions_resolved += 1
         return contradiction, sim
 
     def evolve_concepts(self, current_time: float) -> int:
+        """One evolution tick. Returns how many concepts ENTERED the decayed
+        state on this tick.
+
+        A decay version is recorded once per decay episode: on the tick that
+        takes a concept below ``DECAY_CONFIDENCE_THRESHOLD``, or on the first
+        tick that finds an already-decayed concept with no decay record. A
+        concept that merely stays decayed changes nothing and records nothing.
+        Confidence and stability dynamics are unchanged.
+        """
         evolved = 0
         for c in self.concepts.values():
+            # legacy state: one marker per tick. Checked on the tail only, so
+            # it costs nothing once a history has been collapsed.
+            hv = c.historical_versions
+            if len(hv) > 1 and _is_tick_decay(hv[-1]) and _is_tick_decay(hv[-2]):
+                c.historical_versions = collapse_decay_runs(hv)
+            was_decayed = c.confidence < DECAY_CONFIDENCE_THRESHOLD
             age = current_time - c.last_updated
             if age > 3600 and c.stability > 0.8:
                 c.confidence = min(1.0, c.confidence + 0.01)
             if age > 86400 and c.experience_count < 2:
                 c.confidence = max(0.1, c.confidence - c.decay_rate)
                 c.stability = max(0.1, c.stability - c.decay_rate * 0.5)
-            if c.confidence < 0.15:
-                c.historical_versions.append({
-                    "version": len(c.historical_versions) + 1,
-                    "time": current_time,
-                    "reason": "decay",
-                })
-                evolved += 1
+            if c.confidence < DECAY_CONFIDENCE_THRESHOLD:
+                last = c.historical_versions[-1] if c.historical_versions else None
+                if not was_decayed or not _is_tick_decay(last):
+                    c.record_version(_DECAY_REASON, current_time)
+                    evolved += 1
         return evolved
 
     def get_emergent_concepts(self) -> List[FormedConcept]:

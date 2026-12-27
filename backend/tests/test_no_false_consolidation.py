@@ -18,8 +18,8 @@ import uuid
 
 import pytest
 
-from core.knowledge_object import KnowledgeObject, KnowledgeObjectStore
 from core.knowledge_levels import consolidation_pct
+from core.knowledge_object import KnowledgeObject, KnowledgeObjectStore
 
 
 def _high_familiarity_object(n_docs: int = 6, confidence: float = 0.9):

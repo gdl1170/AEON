@@ -97,7 +97,7 @@ class EvidenceSynthesizer:
             if not nodes:
                 continue
             best = max(nodes, key=lambda n: n.weight)
-            sources = list(set(n.source_origin for n in nodes))
+            sources = list(dict.fromkeys(n.source_origin for n in nodes))
             claims.append(PrimaryClaim(
                 concept=concept,
                 content=best.content[:300],

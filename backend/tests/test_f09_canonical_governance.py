@@ -147,6 +147,8 @@ def test_status_json_cli_is_machine_readable(tmp_path, capsys):
 # ── live_canonical optics and guard policy ──────────────────────────────────
 
 class _FakeItem:
+    nodeid = "tests/test_fake.py::test_fake"
+
     def __init__(self, marked: bool):
         self._marked = marked
         self.added = []

@@ -11,6 +11,7 @@ import asyncio
 from types import SimpleNamespace
 
 import api.routes.state as state_routes
+from core.state_manager import get_state
 
 
 class _Thought:
@@ -30,7 +31,7 @@ def _kg(n_nodes, n_verified):
 
 def test_cognitive_state_counts_come_from_the_live_graph_and_questions(monkeypatch):
     monkeypatch.setattr(state_routes, "knowledge_graph", _kg(10, 4))
-    monkeypatch.setattr(state_routes.state, "total_questions", 7, raising=False)
+    monkeypatch.setattr(get_state().state, "total_questions", 7, raising=False)
     out = asyncio.run(state_routes.aeon_cognitive_state())
     assert out["total_concepts"] == 10
     assert out["verified_concepts"] == 4
@@ -39,11 +40,11 @@ def test_cognitive_state_counts_come_from_the_live_graph_and_questions(monkeypat
 
 
 def test_cognitive_state_moves_when_the_graph_grows(monkeypatch):
-    monkeypatch.setattr(state_routes.state, "total_questions", 1, raising=False)
+    monkeypatch.setattr(get_state().state, "total_questions", 1, raising=False)
     monkeypatch.setattr(state_routes, "knowledge_graph", _kg(2, 1))
     before = asyncio.run(state_routes.aeon_cognitive_state())
     monkeypatch.setattr(state_routes, "knowledge_graph", _kg(5, 4))
-    monkeypatch.setattr(state_routes.state, "total_questions", 2, raising=False)
+    monkeypatch.setattr(get_state().state, "total_questions", 2, raising=False)
     after = asyncio.run(state_routes.aeon_cognitive_state())
     assert after["total_concepts"] > before["total_concepts"]
     assert after["knowledge_growth"] > before["knowledge_growth"]
@@ -62,7 +63,7 @@ def test_internal_thoughts_include_the_cognitive_tick(monkeypatch):
         awake_thoughts=[_Thought(1, 100.0), _Thought(2, 200.0, resolved=True), _Thought(3, 300.0)],
         state=SimpleNamespace(total_internal_thoughts=6305),
     )
-    monkeypatch.setattr(state_routes._sm, "runtime", runtime, raising=False)
+    monkeypatch.setattr(get_state(), "runtime", runtime, raising=False)
     out = asyncio.run(state_routes.internal_thoughts())
     assert out["total_generated"] >= 6305
     assert out["sources"]["cognitive_tick"] == 6305
@@ -72,7 +73,7 @@ def test_internal_thoughts_include_the_cognitive_tick(monkeypatch):
 
 
 def test_internal_thoughts_without_runtime_still_answers(monkeypatch):
-    monkeypatch.setattr(state_routes._sm, "runtime", None, raising=False)
+    monkeypatch.setattr(get_state(), "runtime", None, raising=False)
     out = asyncio.run(state_routes.internal_thoughts())
     assert out["sources"]["cognitive_tick"] == 0
     assert isinstance(out["recent_thoughts"], list)

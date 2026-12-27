@@ -4,6 +4,8 @@
 NEEDS_SAVED_STATE = (
     "tests/experimental/test_experimental_answer_mode.py",
     "tests/experimental/test_experimental_benchmark.py",
+    "tests/experimental/test_g1_evidence_relation.py::test_g3_evidence_relation_uses_aliases",
+    "tests/experimental/test_g1_semantic_integrity.py::test_semantic_integrity_unanchored_bare_tokens_not_promoted",
     "tests/experimental/test_g2_chain.py",
     "tests/test_anchored_neurons_follow_kg.py",
     "tests/test_b3_encoder_degraded.py::test_blob_with_other_dimension_degrades_ask_health_and_trace",
